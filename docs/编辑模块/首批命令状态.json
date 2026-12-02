@@ -1,0 +1,140 @@
+[
+  {
+    "command": "gis.ref-editor.g1-a1",
+    "title": "开启编辑",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g1-a2",
+    "title": "保存编辑",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g1-a3",
+    "title": "结束编辑",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g2-a1",
+    "title": "要素选择",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g2-a2",
+    "title": "属性",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g2-a3",
+    "title": "清除",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g2-a4",
+    "title": "缩放至",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g2-a5",
+    "title": "选择图层",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g3-a1",
+    "title": "创建要素",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g3-a2",
+    "title": "修改要素",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g3-a3",
+    "title": "删除要素",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g4-a1",
+    "title": "编辑折点",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g4-a2",
+    "title": "修整要素",
+    "status": "placeholder",
+    "acceptance": "算法未迁移"
+  },
+  {
+    "command": "gis.ref-editor.g4-a3",
+    "title": "合并",
+    "status": "placeholder",
+    "acceptance": "算法未迁移"
+  },
+  {
+    "command": "gis.ref-editor.g4-a4",
+    "title": "分割",
+    "status": "placeholder",
+    "acceptance": "算法未迁移"
+  },
+  {
+    "command": "gis.ref-editor.g4-a5",
+    "title": "替换几何",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g5-a1",
+    "title": "移动要素",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g5-a2",
+    "title": "移动至",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g5-a3",
+    "title": "对齐要素",
+    "status": "placeholder",
+    "acceptance": "算法未迁移"
+  },
+  {
+    "command": "gis.ref-editor.g5-a4",
+    "title": "旋转",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g5-a5",
+    "title": "缩放",
+    "status": "limited",
+    "acceptance": "WPF用户手测待验收"
+  },
+  {
+    "command": "gis.ref-editor.g5-a6",
+    "title": "变换",
+    "status": "placeholder",
+    "acceptance": "算法未迁移"
+  },
+  {
+    "command": "gis.ref-editor.g6-a1",
+    "title": "捕捉设置",
+    "status": "placeholder",
+    "acceptance": "算法未迁移"
+  }
+]

@@ -1,0 +1,52 @@
+{
+  "fullSuite": {
+    "tests": 417,
+    "failures": 7,
+    "errors": 2,
+    "skipped": 0,
+    "passed": false,
+    "seconds": 138.83,
+    "failedTests": [
+      "test_related_map_tools_share_overlay_and_clear_on_mode_change (test_gis_live_preview_20261109.LiveGISPreviewTests.test_related_map_tools_share_overlay_and_clear_on_mode_change)",
+      "test_overview_and_detailed_zoom_boundaries_match (test_gis_v2_core.Zoom8MapMigrationContract.test_overview_and_detailed_zoom_boundaries_match)",
+      "test_project_cache_ignores_mcp_zero_data (test_release_boundary_tiles.ReleaseBoundaryContract.test_project_cache_ignores_mcp_zero_data)",
+      "test_release_sources_do_not_advertise_density_dots (test_release_boundary_tiles.ReleaseBoundaryContract.test_release_sources_do_not_advertise_density_dots)",
+      "test_shared_edge_is_snapped_once (test_release_boundary_tiles.ReleaseBoundaryContract.test_shared_edge_is_snapped_once)",
+      "test_measure_results_do_not_leave_transient_webgl_shapes (test_ribbon_preview_cleanup_20261109.RibbonAndGISCleanupTests.test_measure_results_do_not_leave_transient_webgl_shapes)",
+      "test_42_ui_governance_and_drawing_assets (test_service.TestGISService.test_42_ui_governance_and_drawing_assets)"
+    ],
+    "errorTests": [
+      "test_v3_optional_marker_style_and_groups_round_trip (test_map_bookmarks_schema.MapBookmarkSchemaTests.test_v3_optional_marker_style_and_groups_round_trip)",
+      "test_low_zoom_tile_keeps_real_boundaries_and_skips_subpixel (test_release_boundary_tiles.ReleaseBoundaryContract.test_low_zoom_tile_keeps_real_boundaries_and_skips_subpixel)"
+    ]
+  },
+  "followUp": {
+    "tests": 6,
+    "passed": true,
+    "failures": 0,
+    "errors": 0,
+    "testNames": [
+      "test_service.TestGISService.test_38_diagnostic_assets_and_singleton_script",
+      "test_service.TestGISService.test_42_ui_governance_and_drawing_assets",
+      "test_extension_arch.ExtensionArchitectureTests.test_host_load_order",
+      "test_gis_live_preview_20261109.LiveGISPreviewTests.test_scripts_load_before_consumers_and_styles_present",
+      "test_ribbon_reference.RibbonCatalogTests.test_reference_is_bundled_local_no_external_code",
+      "test_ribbon_preview_cleanup_20261109.RibbonAndGISCleanupTests.test_authoritative_tool_lifecycle_remains"
+    ]
+  },
+  "resolvedAfterFullRun": [
+    "test_42_ui_governance_and_drawing_assets (test_service.TestGISService.test_42_ui_governance_and_drawing_assets)"
+  ],
+  "unresolved": [
+    "test_related_map_tools_share_overlay_and_clear_on_mode_change (test_gis_live_preview_20261109.LiveGISPreviewTests.test_related_map_tools_share_overlay_and_clear_on_mode_change)",
+    "test_overview_and_detailed_zoom_boundaries_match (test_gis_v2_core.Zoom8MapMigrationContract.test_overview_and_detailed_zoom_boundaries_match)",
+    "test_project_cache_ignores_mcp_zero_data (test_release_boundary_tiles.ReleaseBoundaryContract.test_project_cache_ignores_mcp_zero_data)",
+    "test_release_sources_do_not_advertise_density_dots (test_release_boundary_tiles.ReleaseBoundaryContract.test_release_sources_do_not_advertise_density_dots)",
+    "test_shared_edge_is_snapped_once (test_release_boundary_tiles.ReleaseBoundaryContract.test_shared_edge_is_snapped_once)",
+    "test_measure_results_do_not_leave_transient_webgl_shapes (test_ribbon_preview_cleanup_20261109.RibbonAndGISCleanupTests.test_measure_results_do_not_leave_transient_webgl_shapes)",
+    "test_v3_optional_marker_style_and_groups_round_trip (test_map_bookmarks_schema.MapBookmarkSchemaTests.test_v3_optional_marker_style_and_groups_round_trip)",
+    "test_low_zoom_tile_keeps_real_boundaries_and_skips_subpixel (test_release_boundary_tiles.ReleaseBoundaryContract.test_low_zoom_tile_keeps_real_boundaries_and_skips_subpixel)"
+  ],
+  "unresolvedCount": 8,
+  "allProjectPassed": false
+}

@@ -1,0 +1,192 @@
+/* ZEROGIS Right Dock Panel Manager (GWRightDock)
+   Mirrors B3 attribute-table tabbar + popover switcher pattern with "详情" branding,
+   delayed-release Hide, and immediate-release Close All. */
+
+#right-dock{
+  position:relative;
+}
+#right-dock .gw-v5-dock-tabs{
+  display:none!important;
+}
+.rdock-bar{
+  display:flex;align-items:center;gap:6px;min-height:39px;height:39px;
+  padding:0 8px 0 10px;flex:none;
+  border-bottom:1px solid var(--gw-line,#344c63);
+  background:var(--gw-panel-hi,#1d3249);
+  user-select:none;-webkit-user-select:none;
+}
+.rdock-brand{
+  display:inline-flex;align-items:center;gap:6px;flex:none;
+  font-size:12px;font-weight:700;color:var(--gw-text,#e6eef8);
+  padding-right:6px;border-right:1px solid var(--gw-line,#344c63);
+  white-space:nowrap;
+}
+.rdock-brand svg{
+  width:14px;height:14px;stroke:var(--gw-brand,#61aee9);fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;
+}
+.rdock-tabs{
+  display:flex;align-items:stretch;gap:3px;flex:1;min-width:0;
+  height:100%;overflow-x:auto;overflow-y:hidden;padding-top:4px;
+}
+.rdock-tabs::-webkit-scrollbar{display:none}
+.rdock-tab{
+  display:inline-flex;align-items:center;gap:5px;flex:none;max-width:136px;
+  height:100%;padding:0 6px 0 10px;border-radius:6px 6px 0 0;
+  border:1px solid transparent;border-bottom:0;
+  background:transparent;color:var(--gw-subtext,#a7bdce);
+  font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap;
+  transition:background .12s ease,color .12s ease;
+}
+.rdock-tab:hover:not(.active){
+  background:var(--zg-hover,#2b5065);color:var(--gw-text,#e6eef8);
+}
+.rdock-tab.active{
+  background:var(--gw-panel,#142135);color:var(--gw-text,#ffffff);
+  border-color:var(--gw-line,#344c63);
+  box-shadow:inset 0 2px 0 var(--gw-brand,#197cae);
+  font-weight:700;
+}
+.rdock-tab-label{
+  overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+.rdock-tab-x{
+  width:17px;height:17px;border-radius:4px;border:0;padding:0;
+  background:transparent;color:var(--gw-subtext,#8ea4b8);
+  display:grid;place-items:center;cursor:pointer;flex:none;font-size:12px;line-height:1;
+}
+.rdock-tab-x:hover{
+  background:color-mix(in srgb,var(--gw-danger,#c34d55) 18%,transparent);
+  color:var(--gw-danger,#f18383);
+}
+.rdock-menu-btn{
+  width:24px;height:24px;border-radius:6px;flex:none;
+  border:1px solid var(--gw-line,#344c63);background:var(--gw-panel,#142135);
+  color:var(--gw-subtext,#a7bdce);display:grid;place-items:center;
+  cursor:pointer;padding:0;transition:background .12s ease,color .12s ease,border-color .12s ease;
+}
+.rdock-menu-btn:hover,.rdock-menu-btn[aria-expanded="true"]{
+  background:var(--zg-hover,#2b5065);color:var(--gw-brand,#61aee9);
+  border-color:var(--gw-brand,#197cae);
+}
+.rdock-menu-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.rdock-actions{
+  display:flex;align-items:center;gap:2px;flex:none;margin-left:2px;
+  padding-left:6px;border-left:1px solid var(--gw-line,#344c63);
+}
+.rdock-action-btn{
+  width:26px;height:26px;border-radius:6px;border:1px solid transparent;
+  background:transparent;color:var(--gw-subtext,#a7bdce);
+  display:grid;place-items:center;cursor:pointer;padding:0;
+  transition:background .12s ease,color .12s ease,border-color .12s ease;
+}
+.rdock-action-btn:hover{
+  background:var(--zg-hover,#2b5065);color:var(--gw-text,#ffffff);
+  border-color:var(--gw-line-active,#5681a1);
+}
+.rdock-action-btn.rdock-close-all:hover{
+  background:color-mix(in srgb,var(--gw-danger,#c34d55) 18%,transparent);
+  color:var(--gw-danger,#f18383);
+  border-color:color-mix(in srgb,var(--gw-danger,#c34d55) 45%,transparent);
+}
+.rdock-action-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Popover Switcher Menu (modeled after B3 attribute-table switcher) */
+.rdock-menu{
+  position:absolute;top:42px;right:8px;z-index:1900;
+  width:276px;max-width:calc(100% - 16px);max-height:380px;
+  display:flex;flex-direction:column;gap:8px;padding:12px;
+  border-radius:12px;border:1px solid var(--zg-border,#405d76);
+  background:var(--zg-panel,#162a3d);color:var(--zg-ink,#e7f2fa);
+  box-shadow:var(--zg-shadow,0 18px 46px rgba(0,0,0,.38));
+}
+.rdock-menu[hidden]{display:none!important}
+.rdock-menu-title{font-size:12.5px;font-weight:700;color:var(--zg-ink,#e7f2fa)}
+.rdock-menu-search{
+  width:100%;height:32px;padding:0 10px;border-radius:8px;font-size:12px;
+  border:1.5px solid var(--gw-brand,#197cae);background:var(--gw-input,#132438);
+  color:var(--gw-text,#e6eef8);outline:none;
+}
+.rdock-menu-list{
+  flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px;
+}
+.rdock-menu-group{
+  font-size:10.5px;font-weight:600;color:var(--gw-subtext,#8ea4b8);
+  padding:4px 2px 2px;
+}
+.rdock-menu-row{
+  display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;
+  border:1px solid transparent;background:var(--gw-panel-hi,#1d3249);
+  color:var(--gw-text,#e6eef8);cursor:pointer;font-size:12px;
+  transition:background .12s ease,border-color .12s ease;
+}
+.rdock-menu-row:hover{
+  background:var(--zg-hover,#2b5065);border-color:var(--gw-line-active,#5681a1);
+}
+.rdock-menu-row.active{
+  border-color:var(--gw-brand,#197cae);
+  background:color-mix(in srgb,var(--gw-brand,#197cae) 15%,transparent);
+}
+.rdock-menu-row-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rdock-menu-row-sub{font-size:10.5px;color:var(--gw-subtext,#a7bdce);white-space:nowrap}
+.rdock-menu-row-x{
+  width:22px;height:22px;border-radius:5px;border:1px solid var(--gw-line,#344c63);
+  background:var(--gw-panel,#142135);color:var(--gw-subtext,#a7bdce);
+  display:grid;place-items:center;cursor:pointer;padding:0;font-size:12px;flex:none;
+}
+.rdock-menu-row-x:hover{
+  border-color:var(--gw-danger,#c34d55);color:var(--gw-danger,#f18383);
+  background:color-mix(in srgb,var(--gw-danger,#c34d55) 14%,transparent);
+}
+.rdock-menu-empty{
+  padding:14px 8px;text-align:center;font-size:11.5px;color:var(--gw-subtext,#8ea4b8);
+}
+
+/* Light theme tuning */
+:root[data-gw-theme="light"] .rdock-bar{
+  background:#edf3f9!important;border-color:#c7d6e5!important;
+}
+:root[data-gw-theme="light"] .rdock-brand{
+  color:#1b2e43!important;border-color:#c7d6e5!important;
+}
+:root[data-gw-theme="light"] .rdock-tab.active{
+  background:#ffffff!important;color:#124d7a!important;border-color:#c7d6e5!important;
+}
+:root[data-gw-theme="light"] .rdock-tab:hover:not(.active){
+  background:#e1ecf6!important;color:#1b2e43!important;
+}
+:root[data-gw-theme="light"] .rdock-menu-btn{
+  background:#ffffff!important;border-color:#bfd0e0!important;color:#355670!important;
+}
+:root[data-gw-theme="light"] .rdock-menu-btn:hover,
+:root[data-gw-theme="light"] .rdock-menu-btn[aria-expanded="true"]{
+  background:#e4f0fb!important;border-color:#1a669f!important;color:#1a669f!important;
+}
+:root[data-gw-theme="light"] .rdock-actions{border-color:#c7d6e5!important}
+:root[data-gw-theme="light"] .rdock-action-btn{color:#355670!important}
+:root[data-gw-theme="light"] .rdock-action-btn:hover{
+  background:#e1ecf6!important;color:#1b2e43!important;border-color:#b4c9dc!important;
+}
+:root[data-gw-theme="light"] .rdock-action-btn.rdock-close-all:hover{
+  background:#fdecef!important;color:#b42836!important;border-color:#e5b2b8!important;
+}
+:root[data-gw-theme="light"] .rdock-menu{
+  background:#ffffff!important;color:#1b2e43!important;border-color:#c4d4e3!important;
+  box-shadow:0 16px 40px rgba(26,56,82,.18)!important;
+}
+:root[data-gw-theme="light"] .rdock-menu-search{
+  background:#ffffff!important;color:#1b2e43!important;border-color:#1a669f!important;
+}
+:root[data-gw-theme="light"] .rdock-menu-row{
+  background:#f2f6fa!important;color:#1b2e43!important;
+}
+:root[data-gw-theme="light"] .rdock-menu-row:hover{
+  background:#e5f0fa!important;border-color:#8cbbe0!important;
+}
+:root[data-gw-theme="light"] .rdock-menu-row.active{
+  background:#e3f0fb!important;border-color:#1a669f!important;
+}
+:root[data-gw-theme="light"] .rdock-menu-row-x{
+  background:#ffffff!important;border-color:#c8d7e4!important;color:#4a637a!important;
+}

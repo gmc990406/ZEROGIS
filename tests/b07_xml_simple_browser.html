@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>B07 QML SLD 安全与往返转换验证</title>
+<style>body{margin:0;font:14px/1.6 "Microsoft YaHei UI",sans-serif;background:#f5f7fb;color:#163d54}main{max-width:960px;margin:24px auto;background:white;padding:24px;border-radius:10px}pre{white-space:pre-wrap;overflow-wrap:anywhere}#status{font-size:18px;font-weight:700}</style></head>
+<body><main><h2>ZEROGIS B07 · QML/SLD 单符号转换测试</h2><p>独立浏览器 DOMParser，禁止外链与 XML 实体，仅测试点/线/面安全简单符号子集。</p><p id="status">测试中</p><pre id="details"></pre></main>
+<script src="../web/gw-decor07.js"></script><script src="../web/gw-b07-xml.js"></script>
+<script>
+const rows=[];
+function assert(v,name){if(!v)throw Error(name)}
+function test(name,fn){try{fn();rows.push({name,ok:true})}catch(e){rows.push({name,ok:false,error:e.message})}}
+const good={schema:"zerogis.symbol-preset",version:1,color:"#336699",opacity:.6,weight:2.5,radius:7,
+ decoration:{marker:"circle",strokeColor:"#121212",strokeWidth:1.5,dash:"solid",pattern:"solid"}};
+for(const kind of ["point","line","polygon"]){
+ let data={...good,decoration:{...good.decoration}};
+ if(kind==="point")data.decoration.marker="diamond";
+ if(kind==="line")data.decoration.dash="dashdot";
+ test("QML "+kind+" 往返",()=>{
+  const xml=GWB07XML.qmlExport(data,kind),parsed=GWB07XML.read(xml,kind,"qml");
+  assert(parsed.color===data.color,"QML颜色不一致");
+  assert(Math.abs(parsed.opacity-data.opacity)<.01,"QML透明度不一致");
+  if(kind==="point")assert(parsed.decoration.marker==="diamond","QML形状不一致");
+  if(kind==="line")assert(parsed.decoration.dash==="dashdot","QML虚线不一致");
+ });
+ test("SLD "+kind+" 往返",()=>{
+  const xml=GWB07XML.sldExport(data,kind),parsed=GWB07XML.read(xml,kind,"sld");
+  assert(parsed.color===data.color,"SLD颜色不一致");
+  assert(Math.abs(parsed.opacity-data.opacity)<.01,"SLD透明度不一致");
+  if(kind==="point")assert(parsed.decoration.marker==="diamond","SLD形状不一致");
+  if(kind==="line")assert(parsed.decoration.dash==="dashdot","SLD虚线不一致");
+ });
+}
+test("QML 多层符号不应静默导入",()=>{
+ const xml=GWB07XML.qmlExport(good,"polygon").replace("</symbols>","<symbol name=\"1\" type=\"fill\"/></symbols>");
+ try{GWB07XML.read(xml,"polygon","qml");throw Error("未拒绝多层QML")}catch(e){assert(e.message.includes("仅支持"),e.message)}
+});
+test("QML 分类表达式不应冒充单符号",()=>{
+ const xml=GWB07XML.qmlExport(good,"polygon").replace('type="singleSymbol"','type="categorizedSymbol"');
+ try{GWB07XML.read(xml,"polygon","qml");throw Error("未拒绝无字段的分类QML")}catch(e){assert(e.message.includes("分类必须是单一合法字段名"),e.message)}
+});
+test("XML 实体必须禁止",()=>{
+ const xml='<!DOCTYPE foo [ <!ENTITY xxe SYSTEM "file:///secret"> ]><qgis></qgis>';
+ try{GWB07XML.read(xml,"polygon","qml");throw Error("未拒绝 XXE")}catch(e){assert(e.message.includes("不允许"),e.message)}
+});
+test("XML 外链及 SVG 必须禁止",()=>{
+ const xml=GWB07XML.qmlExport(good,"polygon").replace("</layer>",'<svg href="https://example.org/icon.svg"/></layer>');
+ try{GWB07XML.read(xml,"polygon","qml");throw Error("未拒绝SVG")}catch(e){assert(e.message.includes("不允许"),e.message)}
+});
+test("SLD 多规则不应静默导入",()=>{
+ const xml=GWB07XML.sldExport(good,"polygon").replace("</se:Rule>","</se:Rule><se:Rule><se:PolygonSymbolizer/></se:Rule>");
+ try{GWB07XML.read(xml,"polygon","sld");throw Error("未拒绝多规则")}catch(e){assert(e.message.includes("仅支持"),e.message)}
+});
+test("含分类配置不能强行导出",()=>{
+ try{GWB07XML.sldExport({...good,categorized:{field:"ZDDM"}},"polygon");throw Error("未拒绝分类")}catch(e){assert(e.message.includes("不能无损"),e.message)}
+});
+test("样式文本 XSS 不进入 DOM",()=>{
+ const xml=GWB07XML.qmlExport(good,"point").replace('value="circle"','value="&lt;img src=x onerror=alert(1)&gt;"');
+ try{GWB07XML.read(xml,"point","qml");throw Error("未拒绝非法形状")}catch(e){assert(e.message.includes("未支持"),e.message)}
+});
+window.__B07XMLTEST={rows,pass:rows.filter(x=>x.ok).length,fail:rows.filter(x=>!x.ok).length};
+document.querySelector("#status").textContent="通过 "+window.__B07XMLTEST.pass+" / "+rows.length;
+document.querySelector("#details").textContent=JSON.stringify(rows,null,2);
+</script></body></html>

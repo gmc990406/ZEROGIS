@@ -1,0 +1,183 @@
+/* ZEROGIS V5 map annotations — unified explorer and MapLibre popups; all colors theme-aware. */
+#right-dock .dock-tabs.gw-v5-dock-tabs{height:auto;min-height:38px;flex-wrap:wrap;padding:6px 6px 4px;gap:4px}
+#right-dock .gw-v5-dock-tabs .dock-tab{padding:5px 8px;min-height:28px;font-size:11px;white-space:nowrap}
+#left-markers:has(.gw-v5-pane){padding:10px 9px;overflow:auto}
+.gw-v5-pane{font:11px var(--zg-ui-font, "Microsoft YaHei", sans-serif);color:var(--zg-ink,var(--text));min-height:0}
+.gw-v5-headline{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px}
+.gw-v5-headline b{font-size:13px}
+.gw-v5-headline small,.gw-v5-meta{font-size:10px;color:var(--zg-muted,var(--muted))}
+.gw-v5-filter{display:grid;grid-template-columns:1fr;gap:7px;margin-bottom:8px}
+.gw-v5-filter label,.gw-v5-editor label{display:flex;flex-direction:column;gap:5px;font-size:10px;color:var(--zg-muted,var(--muted));min-width:0}
+.gw-v5-filter select,.gw-v5-filter input,.gw-v5-editor :is(input,textarea,select){box-sizing:border-box;width:100%;min-height:31px;min-width:0;
+ background:var(--zg-panel,var(--surface));color:var(--zg-ink,var(--text));border:1px solid var(--zg-border,var(--border));
+ border-radius:6px;padding:6px 8px;font:11px var(--zg-ui-font,"Microsoft YaHei",sans-serif)}
+.gw-v5-editor textarea{resize:vertical;min-height:62px}
+.gw-v5-filter :is(select,input):focus-visible,.gw-v5-editor :is(input,textarea,select):focus-visible{
+ outline:2px solid var(--zg-focus,#6aafe0);outline-offset:1px}
+.gw-v5-toolbar{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 9px}
+.gw-v5-toolbar button,.gw-v5-detail-actions button,.gw-v5-detail-title button,
+.gw-v5-confirm button,.gw-v5-card-mini{border:1px solid var(--zg-border,var(--border));border-radius:5px;
+ background:var(--zg-raised,var(--surface2));color:var(--zg-ink,var(--text));font:10px var(--zg-ui-font,"Microsoft YaHei",sans-serif);
+ padding:5px 7px;min-height:26px;cursor:pointer}
+.gw-v5-toolbar button:disabled{opacity:.45;cursor:default}
+.gw-v5-toolbar button:hover:not(:disabled),.gw-v5-detail-actions button:hover,.gw-v5-card-mini:hover{
+ background:var(--zg-hover,var(--surface3));border-color:var(--zg-focus,#78bce3)}
+.gw-v5-confirm{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:7px;background:var(--zg-raised,var(--surface2));
+ border:1px solid var(--zg-focus,#6db5db);border-radius:6px}
+.gw-v5-confirm b{font-size:10px;flex:1}
+.gw-v5-meta{margin:7px 0}
+.gw-v5-cards{display:grid;gap:6px;margin-bottom:10px}
+.gw-v5-card{display:flex;align-items:center;gap:5px;min-height:48px;padding:6px 5px;
+ border-radius:6px;border:1px solid var(--zg-border,var(--border));background:var(--zg-panel,var(--surface))}
+.gw-v5-card-focus{border-color:var(--zg-focus,#4b97bd);box-shadow:inset 0 0 0 1px var(--zg-focus,#4b97bd)}
+.gw-v5-card input[type="checkbox"]{width:15px;height:15px;flex:none;accent-color:var(--zg-focus,#2678a7);cursor:pointer}
+.gw-v5-card-main{display:flex;gap:6px;align-items:center;flex:1;min-width:0;border:0;background:none;color:inherit;text-align:left;padding:0;cursor:pointer}
+.gw-v5-card-symbol{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:5px;color:var(--gw-v5-color,#197cae);
+ background:var(--zg-raised,var(--surface2))}
+.gw-v5-card-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.gw-v5-card-copy b{font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.gw-v5-card-copy small{font-size:10px;color:var(--zg-muted,var(--muted));white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.gw-v5-card-mini{flex:none;font-size:9px;padding:3px 4px;min-height:23px}
+.gw-v5-empty{padding:15px 9px;text-align:center;color:var(--zg-muted,var(--muted))}
+.gw-v5-detail{border:1px solid var(--zg-border,var(--border));background:var(--zg-raised,var(--surface2));border-radius:8px;
+ padding:10px;display:grid;gap:9px}
+.gw-v5-detail-title{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.gw-v5-detail-title b{font-size:12px;overflow-wrap:anywhere}
+.gw-v5-detail p{margin:0;line-height:1.6;overflow-wrap:anywhere;color:var(--zg-ink,var(--text))}
+.gw-v5-detail-actions{display:flex;gap:6px;flex-wrap:wrap}
+.gw-v5-detail-actions .gw-v5-primary{background:var(--zg-focus,#2576a4);border-color:var(--zg-focus,#2576a4);color:#fff}
+.gw-v5-detail-actions .gw-v5-danger{color:var(--gw-danger,#d95c61);border-color:var(--gw-danger,#d95c61)}
+.gw-v5-icon-caption{color:var(--zg-muted,var(--muted));font-size:10px}
+.gw-v5-icon-library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gw-v5-icon-option{display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:center;min-height:52px;
+ border:1px solid var(--zg-border,var(--border));border-radius:6px;color:var(--zg-ink,var(--text));
+ background:var(--zg-panel,var(--surface));cursor:pointer;padding:4px;font-size:9px}
+.gw-v5-icon-option.selected{border-color:var(--zg-focus,#2576a4);box-shadow:0 0 0 1px var(--zg-focus,#2576a4) inset;
+ background:var(--zg-hover,var(--surface3))}
+.gw-v5-icon{pointer-events:none}
+/* Force MapLibre's default Popup text to obey the same palette in BOTH themes. */
+:root[data-gw-theme] .maplibregl-popup-content,
+:root[data-gw-theme] .maplibregl-popup-content .gw-map-note-popup{background:var(--zg-panel)!important;color:var(--zg-ink)!important}
+:root[data-gw-theme] .maplibregl-popup-content{border:1px solid var(--zg-border)!important;box-shadow:var(--zg-shadow,0 6px 25px #0003)}
+:root[data-gw-theme] .gw-map-note-popup :is(p,strong,span){color:var(--zg-ink)!important}
+:root[data-gw-theme] .gw-map-note-popup p{font-size:11px;opacity:1!important}
+:root[data-gw-theme] .gw-map-note-popup button{background:var(--zg-raised)!important;color:var(--zg-ink)!important;
+ border:1px solid var(--zg-border)!important}
+:root[data-gw-theme] .maplibregl-popup-close-button{color:var(--zg-ink)!important}
+:root[data-gw-theme=light] .maplibregl-popup-tip{border-top-color:#fff}
+:root[data-gw-theme=dark] .maplibregl-popup-tip{border-top-color:#162a3d}
+.gw-map-pin-button{display:flex;align-items:center;gap:4px;border:0;background:none;padding:0;color:var(--zg-ink,#203c50);
+ cursor:pointer;font:11px var(--zg-ui-font,"Microsoft YaHei",sans-serif)}
+.gw-map-pin-icon{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;
+ background:var(--gw-pin-color,#197cae);color:#fff;box-shadow:0 2px 7px #0007;border:1.5px solid #fff}
+.gw-map-pin-text{background:var(--zg-panel,#fff);color:var(--zg-ink,#1b3347);border:1px solid var(--zg-border,#bed1df);
+ border-radius:6px;padding:4px 7px;font-size:11px;white-space:nowrap;max-width:175px;overflow:hidden;text-overflow:ellipsis;
+ box-shadow:0 2px 8px #0003}
+.gw-map-pin-button:hover .gw-map-pin-icon,.gw-map-pin-button:focus-visible .gw-map-pin-icon{
+ outline:2px solid var(--zg-focus,#157da8);outline-offset:1px}
+.gw-measure-endpoint{border-radius:7px;display:flex;gap:4px;align-items:center;padding:3px 5px;
+ background:var(--zg-panel,#fff);color:var(--zg-ink,#1b3347);border:1px solid var(--zg-border,#b9cada);
+ box-shadow:0 2px 9px #0004;white-space:nowrap;font-size:11px;pointer-events:none}
+.gw-measure-endpoint::before{content:"";display:block;width:9px;height:9px;border-radius:50%;
+ background:var(--gw-endpoint-color,#168dc6);border:1px solid #fff}
+.gw-measure-result-tag{display:flex;align-items:center;gap:5px;background:var(--zg-panel,#fff);
+ color:var(--zg-ink,#1b3347);border:2px solid var(--gw-selected-color,#1686b7);
+ padding:5px 8px;border-radius:7px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.gw-measure-result-tag[data-selected="true"]{border-color:#ffba30;box-shadow:0 0 0 2px #ffba3088}
+.gw-v5-context{position:fixed;z-index:7200;min-width:165px;padding:8px;border-radius:9px;
+ background:var(--zg-panel,#fff);color:var(--zg-ink,#1b3347);border:1px solid var(--zg-border,#c5d7e2);
+ box-shadow:var(--zg-shadow,0 12px 30px #0005);display:grid;gap:6px}
+.gw-v5-context b{font-size:11px}
+.gw-v5-context button{padding:7px 10px;border-radius:5px;border:1px solid var(--zg-border,#bcc);
+ background:var(--zg-raised,#eaf0f5);color:var(--gw-danger,#cf4247);cursor:pointer;text-align:left;font-size:11px}
+:root[data-gw-theme=light] .gw-measure-endpoint,:root[data-gw-theme=light] .gw-measure-result-tag,
+:root[data-gw-theme=light] .gw-map-pin-text{color:#20364a;background:#fff}
+:root[data-gw-theme=dark] .gw-measure-endpoint,:root[data-gw-theme=dark] .gw-measure-result-tag,
+:root[data-gw-theme=dark] .gw-map-pin-text{color:#e7f2fa;background:#162a3d}
+
+
+/* V5.1 — Dock remains fixed height; only list scrolls. Never grow the right panel with editor controls. */
+#left-markers:has(.gw-v5-pane){
+ display:flex;flex-direction:column;min-height:0;overflow:hidden;
+ padding:9px 8px;
+}
+.gw-v5-pane{height:100%;flex:1 1 auto;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.gw-v5-pane .gw-v5-headline,
+.gw-v5-pane .gw-v5-filter,
+.gw-v5-pane .gw-v5-toolbar,
+.gw-v5-pane .gw-v5-meta,
+.gw-v5-pane .gw-v5-confirm{flex:0 0 auto}
+.gw-v5-pane .gw-v5-cards{
+ display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+ margin:0 0 5px;overscroll-behavior:contain;
+ /* scrollbar unified by zerogis-theme-contract.css */
+}
+.gw-v5-pane .gw-v5-card{display:flex;margin:0 0 4px;padding:4px 4px;min-height:40px;max-height:44px}
+.gw-v5-pane .gw-v5-card-copy b{font-size:11px}
+.gw-v5-pane .gw-v5-card-copy small{font-size:10px}
+.gw-v5-pagebar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:5px;
+ min-height:32px;margin-top:3px;padding-top:4px;border-top:1px solid var(--zg-border,var(--border));
+ font-size:10px;color:var(--zg-muted,var(--muted))}
+.gw-v5-pagebar button{border:1px solid var(--zg-border,var(--border));border-radius:5px;
+ background:var(--zg-raised,var(--surface2));color:var(--zg-ink,var(--text));padding:4px 9px;cursor:pointer;font-size:10px}
+.gw-v5-pagebar button:disabled{opacity:.4;cursor:default}
+.gw-v5-summary{flex:0 0 auto;max-height:112px;min-height:0;overflow-y:auto}
+.gw-v5-summary:empty{display:none}
+.gw-v51-compact-detail{max-height:106px;padding:7px;gap:5px}
+.gw-v51-compact-detail .gw-v5-detail-title b{font-size:11px}
+.gw-v51-compact-detail p{font-size:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gw-v51-compact-detail .gw-v5-detail-actions button{min-height:23px;padding:3px 7px}
+.gw-v51-dialog-backdrop{z-index:6500}
+.gw-v51-dialog{width:min(650px,calc(100vw - 34px));max-height:min(85vh,820px);
+ color:var(--zg-ink,var(--gw-text));background:var(--zg-panel,var(--gw-panel));
+ border:1px solid var(--zg-border,var(--gw-line));border-radius:12px;overflow:hidden}
+.gw-v51-dialog .gw-dialog-head,.gw-v51-dialog .gw-dialog-foot{
+ background:var(--zg-raised,var(--gw-panel));color:var(--zg-ink,var(--gw-text));
+ border-color:var(--zg-border,var(--gw-line))}
+.gw-v51-dialog .gw-dialog-head h3{color:var(--zg-ink,var(--gw-text))}
+.gw-v51-dialog .gw-dialog-body{min-height:0;overflow-y:auto}
+.gw-v51-form{display:grid;gap:12px}
+.gw-v51-form label{display:flex;flex-direction:column;gap:5px;font-size:11px;
+ color:var(--zg-ink,var(--gw-text));font-weight:550}
+.gw-v51-form :is(input,textarea,select){width:100%;box-sizing:border-box;min-height:35px;
+ color:var(--zg-ink,var(--gw-text));background:var(--zg-panel,var(--gw-input));
+ border:1px solid var(--zg-border,var(--gw-line));border-radius:6px;
+ padding:7px 10px;font:12px var(--zg-ui-font,"Microsoft YaHei",sans-serif)}
+.gw-v51-form input[type=color]{height:39px;padding:4px}
+.gw-v51-form textarea{resize:vertical;min-height:95px}
+.gw-v51-form :is(input,textarea,select):focus-visible{outline:2px solid var(--zg-focus,#177a9b)}
+.gw-v51-dialog-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gw-v51-dialog-note{font-size:11px;color:var(--zg-muted,var(--muted));line-height:1.6}
+.gw-v51-dialog .gw-v5-icon-library{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.gw-v51-dialog .gw-v5-icon-option{min-height:62px}
+@media(max-width:640px){.gw-v51-dialog-grid{grid-template-columns:1fr}}
+
+
+/* V5.2: the MapLibre triangular tip was rendering as a black two-piece backdrop.
+   Remove it ONLY from map annotation popups, and let MapLibre auto-select anchors. */
+.maplibregl-popup.gw-map-note-popup-container .maplibregl-popup-tip{display:none!important;border:0!important}
+.maplibregl-popup.gw-map-note-popup-container .maplibregl-popup-content{
+ border-radius:10px!important;overflow-wrap:anywhere;max-width:min(290px,calc(100vw - 28px));
+ box-shadow:0 5px 20px #0003!important
+}
+:root[data-gw-theme="light"] .gw-map-note-popup-container .maplibregl-popup-content{
+ background:#fff!important;color:#20374b!important;border:1px solid #bed1e3!important
+}
+:root[data-gw-theme="dark"] .gw-map-note-popup-container .maplibregl-popup-content{
+ background:#182d40!important;color:#f2f7fd!important;border:1px solid #49697f!important
+}
+.gw-v52-line-preview{height:0;border-top:3px solid var(--zg-focus,#2384ba);margin:3px 0 8px}
+
+/* Unified explorer page: one list and one selection toolbar for positions and measurements. */
+#left-markers{min-height:0;overflow:hidden;padding:9px 8px}
+#left-markers:not([hidden]){display:flex;flex-direction:column}
+#left-markers .gw-v5-overview{flex:none;color:var(--gw-subtext);font-size:10px;margin:-4px 0 9px}
+#left-markers .gw-v5-card{display:grid;grid-template-columns:18px minmax(0,1fr) repeat(3,auto);grid-template-rows:auto auto;gap:5px;max-height:none;min-height:62px;padding:6px}
+#left-markers .gw-v5-card>[data-v5-check]{grid-column:1;grid-row:1;align-self:center}
+#left-markers .gw-v5-card>.gw-v5-card-main{grid-column:2/-1;grid-row:1}
+#left-markers .gw-v5-card>[data-v5-action="locate"]{grid-column:3;grid-row:2}
+#left-markers .gw-v5-card>[data-v5-action="toggle"]{grid-column:4;grid-row:2}
+#left-markers .gw-v5-card>[data-v5-action="edit"]{grid-column:5;grid-row:2}
+#left-markers .gw-v5-card-mini{min-height:24px;font-size:10px;padding:3px 7px}
+#left-markers .gw-v5-card-copy{min-width:0}
+#left-markers .gw-v5-headline{flex:none}

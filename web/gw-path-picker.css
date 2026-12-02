@@ -1,0 +1,32 @@
+/* Uniform ZEROGIS path explorer layered cleanly over .gw-explorer (file-browser-v05.css). */
+.zg-path-picker-backdrop{z-index:7000!important}
+.zg-path-picker{width:min(1020px,95vw);height:min(680px,88vh);max-height:88vh}
+.zg-path-picker .gw-exp-filter{grid-template-columns:minmax(0,1fr) 110px 75px}
+.zg-pp-save-form{
+ display:grid;grid-template-columns:1.35fr 1fr;gap:10px;padding:9px 11px;
+ border:1px solid var(--gw-line);border-radius:7px;background:var(--gw-panel-hi);
+}
+.zg-pp-save-form label{
+ display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:var(--gw-subtext);min-width:0;
+}
+.zg-pp-save-form input{
+ height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--gw-line-active);
+ background:var(--gw-input);color:var(--gw-text);font:12px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;box-sizing:border-box;
+}
+.zg-pp-save-form input:focus{outline:none;border-color:var(--gw-brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--gw-brand) 20%,transparent)}
+.zg-pp-save-form .gw-sel-trigger{height:30px;font-size:12px;border-radius:6px}
+.zg-path-picker .gw-explorer-row[data-folder="true"].selected{
+ background:var(--gw-panel-hi);outline:1px solid var(--gw-brand);outline-offset:-1px;
+}
+
+/* Standalone MapLibre research page shares this chooser without importing app themes. */
+body[data-theme="light"] .zg-path-picker-backdrop{
+ --gw-panel:#ffffff;--gw-panel-hi:#f2f6fb;--gw-input:#ffffff;--gw-text:#18334a;
+ --gw-line:#c8d8e6;--gw-line-active:#9bb8d0;--gw-brand:#117fac;--gw-subtext:#536c84;
+ --gw-accent:#117fac;--gw-danger:#dc2626;
+}
+body[data-theme="dark"] .zg-path-picker-backdrop{
+ --gw-panel:#16283c;--gw-panel-hi:#1c3148;--gw-input:#122133;--gw-text:#e4f1ff;
+ --gw-line:#2d455e;--gw-line-active:#416384;--gw-brand:#42c0ed;--gw-subtext:#9ab6cc;
+ --gw-accent:#42c0ed;--gw-danger:#f87171;
+}

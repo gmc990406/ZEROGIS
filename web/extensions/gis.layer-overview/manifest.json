@@ -1,0 +1,27 @@
+{
+  "id": "gis.layer-overview",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "capabilities": [
+    "ui.commands",
+    "ui.ribbon",
+    "gis.readonly"
+  ],
+  "requires": [],
+  "commands": [
+    {
+      "id": "gis.layer-overview.summary",
+      "title": "当前图层信息",
+      "category": "扩展工具",
+      "icon": "layers"
+    }
+  ],
+  "ribbon": [
+    {
+      "tab": "地图",
+      "group": "扩展工具",
+      "command": "gis.layer-overview.summary",
+      "icon": "layers"
+    }
+  ]
+}

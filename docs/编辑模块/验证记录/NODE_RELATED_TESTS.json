@@ -1,0 +1,37 @@
+[
+  {
+    "test": "test_extensions.js",
+    "exit": 0,
+    "output": "EXTENSION_HOST_TEST_PASS {\"core\":3,\"events\":11,\"plugins\":0}\nSPECIAL_PASTE_DISPATCH_PASS web\nSPECIAL_PASTE_DISPATCH_PASS release\\web\n"
+  },
+  {
+    "test": "test_map_selection_ui.js",
+    "exit": 0,
+    "output": "P2_CIRCLE_POINTER_GESTURE_SHAPELY_AND_STALE_DOCUMENT_PASS\nSELECTION_CATEGORY_COMMANDS_PASS\nZOOM_SELECTED_PASS web\nGLASS_SHIELD_MULTI_STAGE_QUEUE_PASS web\nZOOM_SELECTED_PASS release\\web\nGLASS_SHIELD_MULTI_STAGE_QUEUE_PASS release\\web\n"
+  },
+  {
+    "test": "test_p3_clipboard.js",
+    "exit": 0,
+    "output": "CLIPBOARD_DOCUMENT_PARITY_PASS web\nCLIPBOARD_DOCUMENT_PARITY_PASS release\\web\n"
+  },
+  {
+    "test": "test_p3_map_overlays.js",
+    "exit": 0,
+    "output": "P3_MARKER_DOCUMENT_ISOLATION_AND_LOCAL_GRAPHIC_SNAPSHOT_PASS\n"
+  },
+  {
+    "test": "test_map_tools_v1.js",
+    "exit": 0,
+    "output": "MAP_TOOLS_V1_FORMAT_SNAP_MARKER_AND_SWIPE_GUARD_PASS\n"
+  },
+  {
+    "test": "test_map_navigation_v2.js",
+    "exit": 0,
+    "output": "P2_PER_DOCUMENT_VIEW_HISTORY_BOOKMARKS_SCALE_AND_CIRCLE_GEOMETRY_PASS\n"
+  },
+  {
+    "test": "test_zgis_snapshot.js",
+    "exit": 0,
+    "output": "ZGIS_SNAPSHOT_UNKNOWN_CRS_TABLE_PRESERVED_AND_INCOMPLETE_WARNING_PASS {\"checks\":9}\n"
+  }
+]

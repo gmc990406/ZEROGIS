@@ -1,0 +1,619 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZEROGIS · 全产品迁移路线图 · 2026-11-06</title>
+<style>
+:root{color-scheme:light;--bg:#f5f8fb;--nav:#edf3f8;--paper:#fff;--ink:#182c42;--muted:#607589;--stroke:#d9e4ef;--primary:#087b99;--accent:#14a5a2;--code:#edf3f8;--strong:#edf7f7}
+:root.night{color-scheme:dark;--bg:#0e1a29;--nav:#142237;--paper:#172a42;--ink:#dceaf5;--muted:#adc1d3;--stroke:#344d63;--primary:#7dc7e1;--accent:#61d7c8;--code:#102039;--strong:#153d4b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.75 "Segoe UI","Microsoft YaHei",Arial,sans-serif}
+header{height:64px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--stroke);background:var(--paper);padding:0 28px}
+.brand{display:flex;gap:13px;align-items:center;font-weight:800;letter-spacing:.06em}.mark{width:35px;height:35px;border-radius:11px;background:linear-gradient(135deg,#174a67,#06a1aa);color:#fff;display:grid;place-items:center;font-size:21px;box-shadow:0 4px 16px #07637a38}
+header small{display:block;color:var(--muted);font-size:10px;letter-spacing:.22em;font-weight:600}.actions{display:flex;gap:10px}
+button{border:1px solid var(--stroke);background:var(--paper);color:var(--ink);border-radius:8px;padding:7px 13px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--primary)}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1600px;margin:auto;min-height:calc(100vh - 64px)}
+aside{background:var(--nav);border-right:1px solid var(--stroke);padding:26px 18px;position:sticky;top:64px;height:calc(100vh - 64px);overflow:auto}
+.aside-title{font-size:12px;letter-spacing:.13em;font-weight:800;margin:3px 7px 16px;color:var(--muted)}
+input{display:block;width:100%;background:var(--paper);color:var(--ink);border:1px solid var(--stroke);border-radius:8px;padding:11px;outline:none;font:inherit;margin-bottom:14px}
+aside a{display:block;padding:8px 12px;margin:2px 0;border-radius:7px;text-decoration:none;color:var(--ink);font-size:12px;line-height:1.55}aside a:hover{background:var(--paper);color:var(--primary)}
+main{padding:24px 48px 90px;min-width:0}article{background:var(--paper);padding:40px 50px;border:1px solid var(--stroke);border-radius:16px;box-shadow:0 12px 38px #152e4d0a;max-width:1100px;margin:auto}
+h1{font-size:29px;line-height:1.36;margin:0 0 22px;letter-spacing:-.015em}h2{font-size:22px;border-bottom:1px solid var(--stroke);padding:26px 0 12px;margin-top:40px;scroll-margin-top:84px}h3{font-size:16px;padding-left:12px;border-left:3px solid var(--accent);margin-top:28px;scroll-margin-top:84px}p{margin:10px 0}hr{border:0;border-top:1px solid var(--stroke);margin:25px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0 24px;font-size:12px;display:block;overflow-x:auto}
+td,th{border:1px solid var(--stroke);padding:8px 11px;vertical-align:top;min-width:85px}th{background:var(--nav);text-align:left}tr:nth-child(even){background:color-mix(in srgb,var(--nav),transparent 75%)}
+code{font-family:Consolas,ui-monospace,monospace;background:var(--code);border-radius:4px;padding:2px 4px;overflow-wrap:anywhere;font-size:.92em}
+pre{background:var(--code);border:1px solid var(--stroke);overflow:auto;padding:20px;border-radius:10px;line-height:1.55}pre code{background:transparent;padding:0;overflow-wrap:normal}
+strong{color:var(--ink)}a{color:var(--primary)}blockquote{background:var(--strong);border-left:4px solid var(--accent);margin:18px 0;padding:10px 20px;border-radius:4px 10px 10px 4px}
+li{margin:4px 0}small,.caption{color:var(--muted)}.metrics{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+.metric{background:var(--nav);padding:9px 13px;border-radius:9px;min-width:135px}.metric b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.metric span{font-size:11px;color:var(--muted)}
+@media(max-width:1000px){.layout{grid-template-columns:210px 1fr}main{padding:14px}article{padding:25px}}@media(max-width:750px){.layout{display:block}aside{position:relative;top:auto;height:auto;max-height:190px;border-right:0;border-bottom:1px solid var(--stroke)}header{padding:0 12px}main{padding:8px}article{padding:17px;border-radius:8px}h1{font-size:22px}}
+@media print{header,aside{display:none!important}.layout{display:block}main{padding:0}article{border:0;box-shadow:none;padding:0}pre,table{break-inside:avoid}h2,h3{break-after:avoid}@page{size:A4;margin:15mm}}
+</style></head><body>
+<header><div class="brand"><span class="mark">Z</span><div>ZEROGIS <small>PYTHON_CODE → WINDOWS WORKSTATION / FULL PRODUCT MIGRATION</small></div></div><div class="actions"><button id="theme">切换日夜</button><button onclick="window.print()">打印 / 导出PDF</button></div></header>
+<div class="layout"><aside><div class="aside-title">迁移章节导航</div><input id="filter" placeholder="搜索章节..."><nav id="toc"><a href="#section-1" title="0. 盘点口径与基线（已只读检查）" data-search="0. 盘点口径与基线（已只读检查）">0. 盘点口径与基线（已只读检查）</a>
+<a href="#section-2" title="1. 总路线：先可用平台，再用户工作流，后高级计算与扩展" data-search="1. 总路线：先可用平台，再用户工作流，后高级计算与扩展">1. 总路线：先可用平台，再用户工作流，后高级计算与扩展</a>
+<a href="#section-3" title="2. 19 个阶段的实施任务与验收门禁" data-search="2. 19 个阶段的实施任务与验收门禁">2. 19 个阶段的实施任务与验收门禁</a>
+<a href="#section-4" title="00 · 源码/功能全量登记与“同步锚点”【必须首先完成】" data-search="00 · 源码/功能全量登记与“同步锚点”【必须首先完成】">00 · 源码/功能全量登记与“同步锚点”【必须首先完成】</a>
+<a href="#section-5" title="01 · 平台骨架、登录会话、权限入口及跨端基础" data-search="01 · 平台骨架、登录会话、权限入口及跨端基础">01 · 平台骨架、登录会话、权限入口及跨端基础</a>
+<a href="#section-6" title="02 · 工程管理与工作空间/文档生命周期" data-search="02 · 工程管理与工作空间/文档生命周期">02 · 工程管理与工作空间/文档生命周期</a>
+<a href="#section-7" title="03 · 桌面整体 UI、导航、停靠面板与通用控件" data-search="03 · 桌面整体 ui、导航、停靠面板与通用控件">03 · 桌面整体 UI、导航、停靠面板与通用控件</a>
+<a href="#section-8" title="04 · 数据目录、数据连接与导入导出基础" data-search="04 · 数据目录、数据连接与导入导出基础">04 · 数据目录、数据连接与导入导出基础</a>
+<a href="#section-9" title="05 · 地图文档、导航、选择、识别与图层生命周期" data-search="05 · 地图文档、导航、选择、识别与图层生命周期">05 · 地图文档、导航、选择、识别与图层生命周期</a>
+<a href="#section-10" title="06 · 属性表、数据查询与关系操作（只读优先）" data-search="06 · 属性表、数据查询与关系操作（只读优先）">06 · 属性表、数据查询与关系操作（只读优先）</a>
+<a href="#section-11" title="07 · 符号系统、标注与地图表达" data-search="07 · 符号系统、标注与地图表达">07 · 符号系统、标注与地图表达</a>
+<a href="#section-12" title="08 · 工具箱、执行器、参数面板与统一结果管线" data-search="08 · 工具箱、执行器、参数面板与统一结果管线">08 · 工具箱、执行器、参数面板与统一结果管线</a>
+<a href="#section-13" title="09 · 空间分析全族（矢量、栅格、统计与预处理）" data-search="09 · 空间分析全族（矢量、栅格、统计与预处理）">09 · 空间分析全族（矢量、栅格、统计与预处理）</a>
+<a href="#section-14" title="10 · 质检体系、规则方案、运行记录与报告" data-search="10 · 质检体系、规则方案、运行记录与报告">10 · 质检体系、规则方案、运行记录与报告</a>
+<a href="#section-15" title="11 · 编辑系统、捕捉、字段计算、事务与撤销/重做" data-search="11 · 编辑系统、捕捉、字段计算、事务与撤销/重做">11 · 编辑系统、捕捉、字段计算、事务与撤销/重做</a>
+<a href="#section-16" title="12 · 专业制图、页面布局、地图册和成果输出" data-search="12 · 专业制图、页面布局、地图册和成果输出">12 · 专业制图、页面布局、地图册和成果输出</a>
+<a href="#section-17" title="13 · 专项业务子系统、行业项目类型与项目模板" data-search="13 · 专项业务子系统、行业项目类型与项目模板">13 · 专项业务子系统、行业项目类型与项目模板</a>
+<a href="#section-18" title="14 · 系统管理、用户/角色/租户/组织/权限/配置与后台" data-search="14 · 系统管理、用户/角色/租户/组织/权限/配置与后台">14 · 系统管理、用户/角色/租户/组织/权限/配置与后台</a>
+<a href="#section-19" title="15 · 在线状态、消息、远程服务与自动更新" data-search="15 · 在线状态、消息、远程服务与自动更新">15 · 在线状态、消息、远程服务与自动更新</a>
+<a href="#section-20" title="16 · 内置助手、Python终端、MCP和自动化" data-search="16 · 内置助手、python终端、mcp和自动化">16 · 内置助手、Python终端、MCP和自动化</a>
+<a href="#section-21" title="17 · 完整插件生态、热加载、打包与产品扩展SDK" data-search="17 · 完整插件生态、热加载、打包与产品扩展sdk">17 · 完整插件生态、热加载、打包与产品扩展SDK</a>
+<a href="#section-22" title="18 · 全功能对齐、原始项目演进监测与正式持续同步" data-search="18 · 全功能对齐、原始项目演进监测与正式持续同步">18 · 全功能对齐、原始项目演进监测与正式持续同步</a>
+<a href="#section-23" title="3. 跨阶段“全面覆盖矩阵”：不止 Ribbon" data-search="3. 跨阶段“全面覆盖矩阵”：不止 ribbon">3. 跨阶段“全面覆盖矩阵”：不止 Ribbon</a>
+<a href="#section-24" title="4. 一条源功能如何从“发现”变成“已同步”？" data-search="4. 一条源功能如何从“发现”变成“已同步”？">4. 一条源功能如何从“发现”变成“已同步”？</a>
+<a href="#section-25" title="5. 两边功能长期保持同步的实际机制" data-search="5. 两边功能长期保持同步的实际机制">5. 两边功能长期保持同步的实际机制</a>
+<a href="#section-26" title="5.1 设置两个可追踪的版本基线" data-search="5.1 设置两个可追踪的版本基线">5.1 设置两个可追踪的版本基线</a>
+<a href="#section-27" title="5.2 每次发现源项目变化时" data-search="5.2 每次发现源项目变化时">5.2 每次发现源项目变化时</a>
+<a href="#section-28" title="5.3 不应强求两份工程逐行同步" data-search="5.3 不应强求两份工程逐行同步">5.3 不应强求两份工程逐行同步</a>
+<a href="#section-29" title="6. 每阶段统一实施单位与验收交付" data-search="6. 每阶段统一实施单位与验收交付">6. 每阶段统一实施单位与验收交付</a>
+<a href="#section-30" title="7. 可执行的近期顺序（第一轮批次定义）" data-search="7. 可执行的近期顺序（第一轮批次定义）">7. 可执行的近期顺序（第一轮批次定义）</a>
+<a href="#section-31" title="8. 角色/Skills与责任划分（现有7个Skills可直接用）" data-search="8. 角色/skills与责任划分（现有7个skills可直接用）">8. 角色/Skills与责任划分（现有7个Skills可直接用）</a>
+<a href="#section-32" title="9. 对这份路线图的边界说明" data-search="9. 对这份路线图的边界说明">9. 对这份路线图的边界说明</a></nav></aside><main><div class="metrics">
+<div class="metric"><b>19</b><span>迁移阶段（00—18）</span></div>
+<div class="metric"><b>2,868</b><span>只读源码及配置快照文件</span></div>
+<div class="metric"><b>153</b><span>源码目录组</span></div>
+<div class="metric"><b>295</b><span>ZEROGIS 当前 GEP 命令</span></div>
+</div><article><h1>ZEROGIS ← python_code 全产品功能迁移顺序与双项目同步路线图</h1>
+<p><strong>版本</strong>：规划 v1.0 · 2026-11-06<br />
+<strong>源工程（只读）</strong>：<code>C:\python_code\ztgeo_desktop</code><br />
+<strong>目标工程</strong>：<code>C:\Users\Administrator\Desktop\test\Web+WebGIS+WPF+QGIS+MVVM+Python</code><br />
+<strong>范围</strong>：全部用户可感知功能 + 使这些功能正常运行的公共平台能力 + 业务子系统 + 服务端 + 插件、配置、协议和数据兼容；<strong>绝非只迁 GIS 算法或 Ribbon 按钮</strong>。</p>
+<blockquote>
+<p><strong>唯一交付目标：功能对齐、数据语义一致、工作流程可替代、源项目持续变更可追踪。</strong> 不是复制 Qt/PyQGIS/WPF UI，也不是在 ZEROGIS 引入原工程的 Python 环境和动态库。全部原始数据只读，任何写回必须经过独立授权和回滚设计。</p>
+</blockquote>
+<blockquote>
+<p><strong>用户确认的 UI 冻结要求（2026-11-06）</strong>：ZEROGIS 当前 UI 风格很好，<strong>无需整体改版</strong>。在 00—18 全部迁移阶段，<code>python_code</code> 的界面只用于理解入口和交互语义，禁止复制其 Qt/Qtitan 窗口外观、颜色、排版或控件形态。新增页面、弹窗、面板与工具须符合 <code>docs/统一UI设计规范.md</code> 的最新 <strong>v1.8「迁移期 UI 风格冻结」</strong>，优先复用现有 GWUI / Scheme B / 双主题控件。全局风格变更需要用户另行批准。</p>
+</blockquote>
+<hr />
+<h2 id="section-1">0. 盘点口径与基线（已只读检查）</h2>
+<p>这份路线图来自真实项目目录、<code>src/README.md</code>、<code>shell_navigation_provider.py</code>、GEP manifests 与现有迁移台账的静态检查；尚<strong>未逐一运行</strong>源项目全部命令，以下细项是<strong>迁移覆盖计划</strong>，不是“原功能已逐个确认可用”的断言。</p>
+<table>
+<thead>
+<tr>
+<th>盘点维度</th>
+<th style="text-align:right">本轮核实</th>
+<th>解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>源工程纳入初步快照的文件</td>
+<td style="text-align:right"><strong>2,868</strong></td>
+<td><code>src/</code> 与 <code>plugins/subsystems/</code> 下的 .py/.json/.yaml/.yml/.toml，排除虚拟环境、Git、缓存；<strong>不含资源图标/模板/GPKG/QGZ等二进制</strong></td>
+</tr>
+<tr>
+<td>其中 Python 文件</td>
+<td style="text-align:right"><strong>2,865</strong></td>
+<td>代码文件数 ≠ 真实功能数</td>
+</tr>
+<tr>
+<td>基于目录聚合的源码组</td>
+<td style="text-align:right"><strong>153</strong></td>
+<td>附《模块目录覆盖索引》，逐组进一步查入口/接口和调用链</td>
+</tr>
+<tr>
+<td>ZEROGIS 现有 GEP 命令目录</td>
+<td style="text-align:right"><strong>295</strong></td>
+<td>其中 290 条属于 7 个当前预装插件，另 5 条系统管理命令在未预装 manifest</td>
+</tr>
+<tr>
+<td>源 Ribbon 历史命令参考</td>
+<td style="text-align:right"><strong>292</strong></td>
+<td>来自现有旧版对照文档，不覆盖右键、后台、子系统等；<strong>不是全功能总数</strong></td>
+</tr>
+<tr>
+<td>源工程大层级</td>
+<td style="text-align:right"><strong>framework、zeros、plugins、desktop、server、share、product_public_api</strong></td>
+<td>后续路线图按真实职责拆分，不按单纯文件数排序</td>
+</tr>
+</tbody>
+</table>
+<p><strong>必须先认清的两个事实</strong>：</p>
+<ol>
+<li><code>python_code</code> 是完整的平台产品：客户端工程/系统/插件/目录/工具箱/地图/编辑/制图、服务端、业务子系统都在范围内。只对照 Ribbon 会严重漏项。</li>
+<li>ZEROGIS 当前 GEP v1 <strong>只支持前端可信预装命令/Ribbon/只读 GIS 能力</strong>，并没有源工程等价的后端热加载插件、系统管理后端或跨端授权沙箱。路线图明确把这些缺口列在早期平台与后期插件专项，不假装现成。</li>
+</ol>
+<p><strong>基线文件</strong>（存放 ZERO-Data，源工程始终只读）：</p>
+<ul>
+<li><code>python_code_迁移参考文件只读快照_20261106.csv</code>：逐文件路径、字节数、SHA256（用于以后识别新增/修改/删除）。</li>
+<li><code>python_code_模块覆盖索引_20261106.csv</code>：153 组目录、代表文件及“待逐功能核验”标记。</li>
+<li>目标项目已有 <code>docs/ZEROGIS_移植命令台账.csv</code>：295 个 GEP 命令身份及现有状态，后续不得覆盖人工验收结论。</li>
+</ul>
+<hr />
+<h2 id="section-2">1. 总路线：先可用平台，再用户工作流，后高级计算与扩展</h2>
+<pre><code class="language-text">阶段 00 全面盘点与统一契约
+    ↓
+阶段 01 公共平台/会话/服务接口/权限底座
+    ↓
+阶段 02 工程生命周期与文档模型 ──→ 阶段 03 桌面Shell、Ribbon、Form与停靠面板
+    ↓                                      ↓
+阶段 04 数据源/目录/数据库/导入 ─────→ 阶段 05 地图图层、导航、地图文档与交互
+                                                ↓
+                           阶段 06 属性/表/查询 ──→ 阶段 07 符号标注/地图呈现
+                                                ↓
+                           阶段 08 工具箱/处理任务/输出/执行器
+                                                ↓
+                         ┌──────────────────────┴─────────────────────┐
+                         ↓                                            ↓
+                 阶段 09 空间分析                           阶段 10 质检与方案
+                         └──────────────┬─────────────────────────────┘
+                                        ↓
+                              阶段 11 编辑、拓扑、事务/撤销
+                                        ↓
+                              阶段 12 制图、布局与成果输出
+                                        ↓
+                              阶段 13 业务子系统/工程模板
+                                        ↓
+                     阶段 14 系统管理/多租户/权限/后台管理
+                                        ↓
+                        阶段 15 在线协作/通知/更新/跨端服务
+                                        ↓
+                      阶段 16 Python终端/助手/MCP/自动化
+                                        ↓
+                  阶段 17 热加载/扩展SDK/兼容/发布生命周期
+                                        ↓
+                    阶段 18 全量对齐、压力验收、持续同步
+</code></pre>
+<p>注意：<strong>01/02/03/04 可以拆分并行开发</strong>，但它们的基础契约必须先一致。09 分析、10 质检可在 08 完成后并行；11 写入/编辑需要独立安全审批；15/16/17 可提前做小型技术预研但不得提前宣称可用。以上编号是<strong>建议实施顺序，不等于开发天数或现成完成度</strong>。</p>
+<h2 id="section-3">2. 19 个阶段的实施任务与验收门禁</h2>
+<h3 id="section-4">00 · 源码/功能全量登记与“同步锚点”【必须首先完成】</h3>
+<p><strong>功能范围</strong>：不仅登记 Ribbon，还要梳理 Backstage/文件菜单、标题栏/快捷命令、右键菜单、目录节点、停靠面板、对话框、属性表操作、后台任务、服务端接口、产品公开 API、插件贡献、工程类型和热加载子系统。
+<strong>参考</strong>：<code>src/README.md</code>、<code>src/desktop/app/main.py</code>、<code>shell_navigation_provider.py</code>、<code>src/framework/core/application/actions</code>、<code>src/product_public_api</code>、<code>src/plugins</code>、<code>plugins/subsystems</code>。
+<strong>交付</strong>：以可追溯 ID 建立统一功能目录；每一项有来源文件+函数/入口、触发位置、类别、参数、后端职责、所在阶段与当前实现状态；关联 295 GEP 台账但不局限于它。
+<strong>验收</strong>：153 个源码目录组全部被明确标注“需移植 / 等价适配 / 平台替代 / 第三方依赖待评审 / 不适用（附理由）”，不能有未分类死角；执行一次源和目标基线指纹记录。</p>
+<h3 id="section-5">01 · 平台骨架、登录会话、权限入口及跨端基础</h3>
+<p><strong>应包含</strong>：模块装配/IoC/事件总线/命令上下文、运行时状态、权限拦截/鉴权、租户上下文、基础审计、配置及密钥、HTTP/TCP/本地 IPC 协议、服务启动/失败/断线恢复、统一日志、异常和取消。
+<strong>源证据</strong>：<code>src/framework/core/{modules,dependency,event_bus,authorization,configuration,background_jobs,hotload,logging}</code>；<code>src/zeros/core/{auth,authorization,configuration,multitenancy}</code>；<code>src/desktop/app/login</code>；<code>src/server/app</code>；<code>src/share/{interfaces,models,protocol}</code>。
+<strong>目标承载</strong>：现有 WPF、GEP、<code>server/main.py</code>、<code>server/diagnostics.py</code>、<code>task_runtime.py</code>；新增安全能力需独立契约，不直接照搬原 Python 服务架构。
+<strong>验收门槛</strong>：登录、游客/未登录、权限拒绝、会话失效、错误恢复、后台任务与日志全链路可追踪；不能把当前开发用本地账号当成可对外生产的完整认证系统。</p>
+<h3 id="section-6">02 · 工程管理与工作空间/文档生命周期</h3>
+<p><strong>应包含</strong>：新建工程、工程类型/模板、创建参数及默认值、最近工程、打开/关闭、保存/另存为、项目资源目录、工程与地图文档关联、事务恢复、失败回滚、未保存提醒、重新进入会话/多工程切换、数据源相对路径和迁移。
+<strong>源证据</strong>：<code>src/desktop/app/project/</code>、<code>src/zeros/core4client/project/</code>（含 <code>qmxd</code>）、<code>src/zeros/core4client/ui/document_*.py</code>、<code>src/zeros/gis/map/mapdocument/</code>。
+<strong>目标承载</strong>：新增显式版本化 Workspace/Project 文档格式及管理服务；保留 ZEROGIS 现有地图 Tab/图层状态。
+<strong>验收门槛</strong>：保存-退出-重开内容、样式、图层顺序和路径均一致；崩溃恢复和移动工程目录测试；原工程格式有导入器/转换报告，<strong>不宣称可以无损打开原QGIS工程直到实测</strong>。</p>
+<h3 id="section-7">03 · 桌面整体 UI、导航、停靠面板与通用控件</h3>
+<p><strong>应包含</strong>：Backstage 文件菜单、Ribbon 全部页面和下拉、全局工具/数据/命令搜索、标题栏控件、状态栏、窗口/多文档、停靠布局、内容管理、目录/工具箱视图、属性与任务面板、快捷键、右键菜单、拖放/多选、待机/阻塞等待、提示通知、通用表单、辅助/设置页、主题及外观选项。
+<strong>源证据</strong>：<code>src/zeros/ribbon/</code>、<code>src/zeros/docking_panel/</code>、<code>src/zeros/core4client/ui/</code>、<code>src/zeros/core4client/ztgeo_ui/</code>、<code>src/desktop/app/shell_navigation_provider.py</code>、<code>src/desktop/app/search/</code>。
+<strong>目标承载</strong>：<strong>原样保持</strong>现有 ZEROGIS 主窗口、标题栏、Ribbon、两主题、面板、Tab、状态栏的整体视觉；沿用 HTML/CSS/JS、GWUI/GWInteraction、Scheme B、Windows WPF。在相同控件和页面结构中补齐业务流程，不以源项目的 Qt 界面为设计参考。新增复杂 Form 也必须复用现有样式、四角圆角和统一交互规则，不得自行设计新风格。详见 <code>docs/统一UI设计规范.md</code> v1.8。
+<strong>验收门槛</strong>：每个可见控件有正确命令、真实状态与行为；日夜无布局和字号变化；真实 WPF 工作区/最大化/多屏幕、焦点、拖拽、输入和等待体验通过。</p>
+<h3 id="section-8">04 · 数据目录、数据连接与导入导出基础</h3>
+<p><strong>应包含</strong>：目录树、资源管理、数据仓库、项目数据浏览、本地文件和拖放、数据库浏览/连接、数据格式识别与元数据、数据预览、资源分类、字段和类型、连接认证信息、坐标系统识别、GDB/SHP/GeoJSON/GeoPackage/栅格/表格、条件格式 VCT/MDB/PGeo、WMS/WMTS/WFS/XYZ 连接、文件读写策略、数据替换与路径保存。
+<strong>源证据</strong>：<code>src/zeros/gis/catalog/</code>、<code>src/zeros/gis/geodata/</code>、<code>src/zeros/gis/map/viewnavigation/layer/</code>。
+<strong>目标承载</strong>：现有 Web 文件浏览器/Native GDAL 服务、C++ GIS Core 和 Python安全网关，扩展统一数据源/Provider 协议。
+<strong>验收门槛</strong>：多选文件与图层、元数据正确、CRS不猜测、失败格式诚实提示、大GDB无UI卡顿、源数据只读；跨数据源关闭/重开不漏连接句柄。</p>
+<h3 id="section-9">05 · 地图文档、导航、选择、识别与图层生命周期</h3>
+<p><strong>应包含</strong>：新建/打开多地图、底图/图层组、图层排序/可见/删除/复制粘贴、地图范围/缩放历史/全图/定位/书签、点/框/圆/多边形选择、识别弹窗、测量、标记、卷帘、地图对比、地图服务、鼠标/键盘/右键、撤销操作状态、图层与文档同步。
+<strong>源证据</strong>：<code>src/zeros/gis/map/{mapdocument,mapcontents,viewnavigation,actions,graphics,markers}</code>；<code>src/product_public_api/map/{contents,navigation,selection,identify,compare,swipe}</code>。
+<strong>目标承载</strong>：MapLibre + C++ MVT + 单 GWInteraction，保持原有 viewport epoch 取消及稳定 FID。
+<strong>验收门槛</strong>：真实数据要素数量与视口一致、多地图相互隔离、操作状态不串台、移动视口旧请求真实取消，内存/503/504和大数据准确度可复核。</p>
+<h3 id="section-10">06 · 属性表、数据查询与关系操作（只读优先）</h3>
+<p><strong>应包含</strong>：属性表打开/分页/过滤/排序/多选、字段统计、记录定位、按属性/位置查询、字段显示和列宽偏好、双视图、导出表、表连接/关联、批量结果展示；字段新增、字段计算、单元格编辑等<strong>写操作只能先显示为待授权/只读预览</strong>。
+<strong>源证据</strong>：<code>src/zeros/gis/map/editor/{attribute_table,attribute_selection,attribute_relationships,field_calculation}</code>、<code>src/zeros/gis/map/viewnavigation/selection</code>。
+<strong>目标承载</strong>：现有属性表分页、GDAL调度器交互预留槽、查询API与Native OGR。
+<strong>验收门槛</strong>：大GDB首批分页迅速且分页稳定、FID不漂移，排序/字段/过滤正确；地图双向选择一致；不中断视口也能打开属性表。</p>
+<h3 id="section-11">07 · 符号系统、标注与地图表达</h3>
+<p><strong>应包含</strong>：图层风格、分类/分级与唯一值、符号库、颜色/线型/填充、图层透明度、标注表达式、显示比例尺、图例预览、符号导入导出、图层树前置图例、标记与地图覆盖。
+<strong>源证据</strong>：<code>src/zeros/gis/map/{symbology,labeling,graphics}</code>，与 <code>mapcontents</code>、地图文档保存逻辑关联。
+<strong>目标承载</strong>：MapLibre Style / HTML 符号编辑，避免复用 QGIS 原生样式对象；必要时建立明确转换器。
+<strong>验收门槛</strong>：同一图层/比例尺下分类结果与表达语义一致，保存重开不丢符号/标签，日夜主题不改变GIS专业配色数据。</p>
+<h3 id="section-12">08 · 工具箱、执行器、参数面板与统一结果管线</h3>
+<p><strong>应包含</strong>：工具箱搜索/分类/收藏、工具参数表单、运行历史、进度/取消、批处理/模型化、输入输出选择、矢量与栅格格式转换、输出目标/临时数据、过程日志、后台队列、资源限制、HTML/表格/图层结果统一呈现。
+<strong>源证据</strong>：<code>src/zeros/gis/toolbox/{processing,application,domain,session,presentation,ui}</code>；<code>src/zeros/core4client/background_jobs/</code>；<code>src/framework/core/background_jobs/</code>。
+<strong>目标承载</strong>：已有 Task Center / GDAL_WORK，增加<strong>受控业务执行器</strong>与 schema，不创建第二套任务管理器。
+<strong>验收门槛</strong>：真正运行一个长任务，显示准确进度，取消旧任务能终止子进程，重试/错误/输出数据一致，扩展新工具无需改主窗口代码。</p>
+<h3 id="section-13">09 · 空间分析全族（矢量、栅格、统计与预处理）</h3>
+<p><strong>应包含</strong>：提取/选择、缓冲区、叠加相交/裁剪/擦除/联合/融合/差集、最近邻/距离矩阵、空间连接、分区/交叉/分类统计、栅格统计/计算/重分类、坡度坡向、密度、中心、最小包络、投影/几何修复、空间索引与高级处理。
+<strong>源证据</strong>：<code>src/zeros/gis/spatial_analysis/</code>、<code>src/product_public_api/map/spatial_analysis/</code>；源 Ribbon 对照的 63 条分析命令需逐项分类。
+<strong>目标承载</strong>：可复核 C++ GDAL/OGR/合法开源数学库 + Native进程协议，Python只编排安全任务。
+<strong>验收门槛</strong>：同一输入和CRS的几何/属性/要素数量、误差容差、边界谓词、NoData/单位等可证明一致；真数据压力与结果都通过。</p>
+<h3 id="section-14">10 · 质检体系、规则方案、运行记录与报告</h3>
+<p><strong>应包含</strong>：质检方案管理/导入导出、几何合法性、空/退化/自交/孔洞/拓扑关系、面域覆盖/缝隙/越界、线网连通/端点、点线面关系、关联数量、检查参数、错误记录定位、可视化复核、分批/全量检查、结果表/HTML/Excel等报告。
+<strong>源证据</strong>：<code>src/zeros/gis/spatial_quality/{inspection,plans,shared}</code>、<code>src/zeros/core4client/spatial_quality/</code>；质检 Ribbon 82 命令是入口清单，不代表完整服务。
+<strong>目标承载</strong>：通用规则定义 schema + C++/GIS worker + Task Center + 结果模型，可复用 09 的拓扑和 06 的属性结果。
+<strong>验收门槛</strong>：规则每条都有应检出/不应检出的真实样本，错误要素可定位与复核，方案与报告序列化一致，取消后的状态明确。</p>
+<h3 id="section-15">11 · 编辑系统、捕捉、字段计算、事务与撤销/重做</h3>
+<p><strong>应包含</strong>：编辑会话与权限、点/线/面创建和多种草图、捕捉/拓扑、节点/折点编辑、修剪、移动/旋转/缩放/变换、合并/分割/替换几何、对齐、字段计算、表格编辑、批量更新、脏数据缓存、保存计划、事务/回滚、撤销重做、工程关闭保护、文件GDB写入限制与失败恢复。
+<strong>源证据</strong>：<code>src/zeros/gis/map/editor/{tools,snapping,session,create,split,merge,trim,transform,field_calculation,attribute_table,attribute_relationships}</code>。
+<strong>目标承载</strong>：GWInteraction+临时编辑图层，Native或隔离写入服务；必须专门设计可审计写操作和回滚边界，不直接覆盖原GDB。
+<strong>验收门槛</strong>：真实数据副本上做增删改及多次Undo/Redo、交叉捕捉、重开结果校验、断电/故障模拟、源文件哈希未变；高风险写入能力需独立用户授权后才能开发。</p>
+<h3 id="section-16">12 · 专业制图、页面布局、地图册和成果输出</h3>
+<p><strong>应包含</strong>：新建布局/页面管理、地图框/定位、比例尺/指北针/图例、文本/图形/表格/图片、元素属性、排列对齐/组/锁定、模板、打印与PDF/SVG/图片导出、系列制图/地图册、打印纸张/分辨率/色彩。
+<strong>源证据</strong>：<code>src/zeros/gis/cartography/{layout_management,layout_page,mapframe,layout_elements,layout_properties,layout_editing,output}</code>。
+<strong>目标承载</strong>：Web编辑面板 + 可控渲染/导出服务，不能只把地图截屏当高精度制图。
+<strong>验收门槛</strong>：地图比例尺、经纬/投影、纸张毫米尺寸、输出DPI、跨页元素、文本溢出与地理位置一致，实测打印或导出文件可打开。</p>
+<h3 id="section-17">13 · 专项业务子系统、行业项目类型与项目模板</h3>
+<p><strong>应包含</strong>：源现有热加载业务包 <code>data_import</code>、<code>space_editor</code>，含数据导入子模块、识别展示、结构/建筑调查项目模板与资源；<code>src/zeros/business/{building_table,surface_parcel_survey}</code>；<code>core4client/project/qmxd</code> 及其他项目定义/资源/行业专用表单。
+<strong>源证据</strong>：<code>plugins/subsystems/{data_import,space_editor}/subsystem.json</code>、<code>src/zeros/business/</code>、<code>src/zeros/core4client/project/{business,definition,qmxd}</code>。
+<strong>目标承载</strong>：业务插件独立命名空间/工作区类型/数据schema/安装清单与用户权限；<strong>不能直接执行原Python子系统包</strong>。
+<strong>验收门槛</strong>：每种项目类型完整新建/打开/数据导入/识别/提交/重新载入闭环；核对模板文件（QGZ/GPKG等）和原版业务规则，不因为快照只收录.py而遗漏二进制资源。</p>
+<h3 id="section-18">14 · 系统管理、用户/角色/租户/组织/权限/配置与后台</h3>
+<p><strong>应包含</strong>：账户管理、用户、角色、授权和租户、组织结构、功能开关、系统/客户端配置、密码/安全、审计/操作记录、通知配置、子系统登记/启停/许可与管理后台。
+<strong>源证据</strong>：<code>src/zeros/core{4server,4client}/{users,roles,organizations,authorization,multitenancy,management,configuration}</code>、<code>src/desktop/app/account/</code>、<code>src/desktop/app/subsystem/</code>、<code>src/server/app/</code>。
+<strong>目标承载</strong>：明确后端数据库和权限边界；原GEP系统管理 5 个 manifest 命令目前<strong>未预装</strong>，须完成完整系统能力后才注册。
+<strong>验收门槛</strong>：权限在后端真正拒绝未授权请求；用户/角色/租户数据隔离、审计、无越权和敏感字段泄露，生命周期可恢复。不得用一个本地 admin/123456 替代生产认证。</p>
+<h3 id="section-19">15 · 在线状态、消息、远程服务与自动更新</h3>
+<p><strong>应包含</strong>：消息中心/聊天/通知/未读、在线会话与连接恢复、服务端推送和TCP/HTTP通讯、版本接口、程序更新检查/下载/备份/安装/失败回退、离线策略与配置。
+<strong>源证据</strong>：<code>src/desktop/app/{online,update,login}</code>、<code>src/zeros/core4client/{online,remote}</code>、<code>src/zeros/core4server/{im,notifications}</code>、<code>src/server/app/api/{routes,modules}</code>、<code>src/share/protocol/</code>。
+<strong>目标承载</strong>：明确本地/远程服务边界、HTTPS/TLS/证书、后端身份鉴权；更新器独立受签名和回退保护。
+<strong>验收门槛</strong>：离线及断网恢复、重连幂等、不重复消息、旧版本兼容、更新包签名/备份/失败回退可复核；未经批准不开启外网服务。</p>
+<h3 id="section-20">16 · 内置助手、Python终端、MCP和自动化</h3>
+<p><strong>应包含</strong>：助手面板、文档/操作辅助、脚本调用、Python终端、自动化任务、agent MCP适配、API runtime公开能力、命令搜索与自然语言触发、后台执行事件/日志/进度。
+<strong>源证据</strong>：<code>src/zeros/core4client/assistant/</code>、<code>src/zeros/python_terminal/</code>、<code>src/zeros/python_support/</code>、<code>src/agent_mcp/</code>、<code>src/zeros/core4client/api_runtime/</code>、<code>src/product_public_api/</code>。
+<strong>目标承载</strong>：分权限与作用域的受控命令执行、独立的工具协议；禁止给予不可信插件任意shell、本机文件或DLL加载能力。
+<strong>验收门槛</strong>：任务输入输出/权限确认、超时取消、审计留痕、恢复与失败隔离；安全边界先于AI自动执行能力。</p>
+<h3 id="section-21">17 · 完整插件生态、热加载、打包与产品扩展SDK</h3>
+<p><strong>应包含</strong>：系统/业务插件注册、依赖版本与能力声明、热加载启停/异常隔离、扩展命令/面板/项目类型/服务贡献、子系统打包/安装/升级/卸载、状态迁移、服务端同步、数字签名、插件SDK和公共API向后兼容。
+<strong>源证据</strong>：<code>src/framework/core/{plugins,hotload,modules}</code>、<code>src/zeros/core4client/{hotload,subsystem_packaging}</code>、<code>src/desktop/app/{runtime_plugins,subsystem}</code>、<code>plugins/subsystems/</code>。
+<strong>目标承载</strong>：以<strong>现有 GEP 前端注册表为起点</strong>，独立设计签名包、明确许可的能力升级、受控后端worker与权限审批；不能把当前v1 UI插件说成等价完整热加载体系。
+<strong>验收门槛</strong>：冲突/依赖/卸载/崩溃隔离、非信任插件拒绝、版本升级与回退、服务句柄释放，至少一个完整业务子系统端到端演示。</p>
+<h3 id="section-22">18 · 全功能对齐、原始项目演进监测与正式持续同步</h3>
+<p><strong>应包含</strong>：剩余“无Ribbon入口”的系统行为核对、源功能与目标功能双向追踪、兼容数据版本、资源包差异、全量集成回归、长周期大数据压力与用户工作流验收、发布策略、回归基线、差异处置与后续增量移植。
+<strong>参考</strong>：全部 source 域、阶段00快照、目标 manifest/模块索引、业务契约及每阶段报告。
+<strong>验收门槛</strong>：每个目录组有明确归属，每项<strong>可观察的功能</strong>有单独状态（等价/保留为独立实现/源端无此功能/未迁/偏差待裁决），源发布版本和 ZEROGIS 发布版本一对一有基线及差异报告；最后一份“已同步”报告不允许留下未确认的用户可见功能缺口。</p>
+<hr />
+<h2 id="section-23">3. 跨阶段“全面覆盖矩阵”：不止 Ribbon</h2>
+<table>
+<thead>
+<tr>
+<th>源项目功能面</th>
+<th>主要源码根</th>
+<th>目标阶段</th>
+<th>是否常常缺失在 Ribbon 清单</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>宿主启动、窗口、配置、回退</td>
+<td><code>src/desktop/app</code>，<code>src/framework/core/runtime</code></td>
+<td>01、03、15</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>登录/退出/会话/账户</td>
+<td><code>desktop/app/login</code>、<code>account</code>、<code>core4server/auth</code></td>
+<td>01、14</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>工作空间/工程/项目类型/QMXD</td>
+<td><code>core4client/project</code>，<code>desktop/app/project</code></td>
+<td>02、13</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>Ribbon/Backstage/搜索/快捷键</td>
+<td><code>zeros/ribbon</code>，<code>desktop/app/shell_navigation_provider.py</code></td>
+<td>03</td>
+<td>部分</td>
+</tr>
+<tr>
+<td>停靠面板/文档/右键菜单</td>
+<td><code>zeros/core4client/ui</code>，<code>zeros/docking_panel</code></td>
+<td>03、05</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>目录、资源浏览、连接</td>
+<td><code>zeros/gis/catalog</code>、<code>geodata</code></td>
+<td>04</td>
+<td>部分</td>
+</tr>
+<tr>
+<td>多地图/图层/导航/选择/识别</td>
+<td><code>zeros/gis/map</code>、<code>product_public_api/map</code></td>
+<td>05</td>
+<td>部分</td>
+</tr>
+<tr>
+<td>属性表/过滤/统计/字段/关系</td>
+<td><code>zeros/gis/map/editor/attribute_*</code></td>
+<td>06、11</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>符号库/标注与地图表达</td>
+<td><code>zeros/gis/map/symbology</code>、<code>labeling</code></td>
+<td>07</td>
+<td>部分</td>
+</tr>
+<tr>
+<td>工具箱/参数/输出格式/批任务</td>
+<td><code>zeros/gis/toolbox</code>、<code>core4client/background_jobs</code></td>
+<td>08</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>空间分析/栅格</td>
+<td><code>zeros/gis/spatial_analysis</code></td>
+<td>09</td>
+<td>否（但隐藏服务也在内）</td>
+</tr>
+<tr>
+<td>规则方案/质检与报告</td>
+<td><code>zeros/gis/spatial_quality</code></td>
+<td>10</td>
+<td>部分</td>
+</tr>
+<tr>
+<td>事务式编辑/捕捉/撤销</td>
+<td><code>zeros/gis/map/editor</code></td>
+<td>11</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>专业制图和成果输出</td>
+<td><code>zeros/gis/cartography</code></td>
+<td>12</td>
+<td>部分</td>
+</tr>
+<tr>
+<td>行业工程/导入/空间编辑业务包</td>
+<td><code>plugins/subsystems</code>、<code>zeros/business</code></td>
+<td>13</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>用户/角色/组织/多租户/后台</td>
+<td><code>zeros/core4server</code>、<code>desktop/app/subsystem</code></td>
+<td>14</td>
+<td>部分</td>
+</tr>
+<tr>
+<td>在线聊天/消息/更新</td>
+<td><code>core4client/online</code>、<code>desktop/app/update</code></td>
+<td>15</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>Python终端/助手/MCP/公开API</td>
+<td><code>zeros/python_terminal</code>、<code>core4client/assistant</code>、<code>agent_mcp</code>、<code>product_public_api</code></td>
+<td>16</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td>依赖注入/后台模块/热加载/SDK</td>
+<td><code>framework/core</code>、<code>core4client/hotload</code></td>
+<td>01、17</td>
+<td><strong>是</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>补充盘点范围</strong>：项目内 <code>*.qgz</code>、<code>*.gpkg</code>、SVG/ICO、Qt资源、字体、样式/模板、SQL、数据库迁移、子系统签名清单、Web资源、官方文档与测试数据均需要在对应阶段做<strong>非代码资源审计</strong>；源文件快照中的2,868个文本源码文件不是全部资源。</p>
+<hr />
+<h2 id="section-24">4. 一条源功能如何从“发现”变成“已同步”？</h2>
+<table>
+<thead>
+<tr>
+<th>状态编号</th>
+<th>管理状态</th>
+<th>可核查证据</th>
+<th>是否可标“功能完成”</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F0</td>
+<td>源入口已发现</td>
+<td>源菜单/文件/符号/路由 ID</td>
+<td>否</td>
+</tr>
+<tr>
+<td>F1</td>
+<td>已读取真实调用链</td>
+<td>参考实现、参数默认值、输入输出及副作用</td>
+<td>否</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>等价契约已确认</td>
+<td>行为映射、CRS/字段/拓扑/异常/权限等</td>
+<td>否</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>基础功能已接入</td>
+<td>GEP/服务/Native代码、只读或写入权限声明</td>
+<td>否</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>结果一致单测通过</td>
+<td>参考样本和正确数值/结果图层</td>
+<td>否</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>Windows UI+大数据验收通过</td>
+<td>实机窗口、异常、取消、性能对照证据</td>
+<td><strong>可申请验收</strong></td>
+</tr>
+<tr>
+<td>F6</td>
+<td>双项目版本发布对账</td>
+<td>用户验收/发布包/回退包/源目标版本映射</td>
+<td><strong>是，限定本版本</strong></td>
+</tr>
+</tbody>
+</table>
+<p>跨产品“等价实现”可用不同UI/不同算法库，但必须能证明<strong>用户工作结果、数据和错误边界一致</strong>。仅对话框、菜单或GEP命令注册成功，仍只到F3或更低。</p>
+<h2 id="section-25">5. 两边功能长期保持同步的实际机制</h2>
+<h3 id="section-26">5.1 设置两个可追踪的版本基线</h3>
+<ul>
+<li><strong>源端</strong>：<code>python_code</code> 的可识别版本/提交或“只读文件快照SHA”，记录采集日期、范围及 manifest/子系统版本；不可直接强制更改它。</li>
+<li><strong>目标端</strong>：ZEROGIS 的 release版本 + GEP registry状态 + 扩展 API schema版本 + 功能验收清单。</li>
+<li><strong>映射表</strong>：每个功能的稳定<code>source_feature_id</code>、源入口/调用链、<code>target_command_id</code>、目标模块、phase、源版本、目标版本、F0-F6状态、差异与证据；没有Ribbon的服务能力也必须有feature_id。</li>
+</ul>
+<h3 id="section-27">5.2 每次发现源项目变化时</h3>
+<ol>
+<li><strong>只读</strong>对比新旧源快照：新增/修改/删除的文件、接口、插件manifest、项目模板、配置、静态资源。</li>
+<li>将受影响的源目录回溯到功能ID/调用链；不能因为某文件没改就认定行为没变（依赖可能变化）。</li>
+<li>把变化分为 <strong>新增功能 / 既有行为调整 / 问题修复 / 删除或废弃 / 仅内部重构 / 资源与协议变化</strong>。</li>
+<li>在迁移台账生成新的“差异待评估”工单；涉及安全/二进制数据/兼容格式时先做架构评审。</li>
+<li>按依赖顺序更新目标代码与对照测试，在新版本验收后更新双项目映射。目标即使暂时落后，也必须显示“待同步”而不是默默忽略。</li>
+<li>每次目标发布附“源基线版本—ZEROGIS版本—已同步/有差异/不适用/待移植”报告，明确未完成的影响。</li>
+</ol>
+<p><strong>建议同步节奏</strong>：每一次源工程合并/正式版本发布触发一次功能差异扫描；目标每个开发批次合并前和发布前再扫描一次。这是推荐流程，不代表已经配置了后台自动监听任务。</p>
+<h3 id="section-28">5.3 不应强求两份工程逐行同步</h3>
+<ul>
+<li><strong>必须同步</strong>：用户可见工作流、业务规则与数据含义、可复用的公开接口、输出格式、错误处理、权限行为、必要的配置与模板。</li>
+<li><strong>不应机械同步</strong>：Qt/QGIS窗口实现、UI库、Python解释器私有逻辑、老项目独占的开发依赖或无法用于WPF的原生插件。</li>
+<li><strong>必须显式裁决</strong>：源功能依赖商业Qt组件/第三方许可、不安全脚本执行、线上服务账号、数据库写权限、特定QGIS算法/复杂坐标规则等，不可未经确认就宣称“已经迁移”。</li>
+<li><strong>不要双向覆盖数据</strong>：工程共享是数据格式适配的独立目标，不是把两边数据库/文件互相强制写入。</li>
+</ul>
+<h2 id="section-29">6. 每阶段统一实施单位与验收交付</h2>
+<p>建议一个“批次”只处理同一工作流的一组功能（不等于一个按钮），例如“工程新建→保存→关闭→打开→恢复”作为一个批次，或“数据源选择→图层加载→属性表→选择定位”作为一个批次。跨模块的大型功能拆成垂直闭环，不允许仅为了进度把几十个按钮一起标记ready。</p>
+<p>每批必须提交：</p>
+<ol>
+<li><strong>SPEC</strong>：按 <code>docs/ZEROGIS_单功能移植工单模板.md</code>，对照源调用链+输入/输出/CRS/权限+差异。</li>
+<li><strong>代码与 UI</strong>：只改批准范围；沿用 GWExtensions/GWUI/GWInteraction、Task Center、C++ GIS Core、集中诊断。<strong>默认 U0/U1 保持现有UI不变或最小扩展</strong>；需要新增复杂 Form 则使用已有控件先做日/夜两版原型；全局视觉改版 U3 须用户单独批准。</li>
+<li><strong>测试</strong>：参考期望/Native计算/网关权限/插件生命周期/日夜/WPF真机/大数据冷热与取消；记录失败。</li>
+<li><strong>项目台账</strong>：更新 GEP 295条已有命令（若对应）、新增非Ribbon feature台账的F0-F6状态、目标版本及证据。</li>
+<li><strong>发布</strong>：整套正式包、测试报告、性能对比、回滚和数据未修改证明。</li>
+</ol>
+<p><strong>最优起步建议</strong>：先完成00的非Ribbon全域清单；然后第一个真正的<strong>端到端业务闭环选“新建工程→添加本地数据→保存→关闭→重新打开→恢复图层/符号/CRS”</strong>。这条链路会一次性暴露工程、UI、数据源、地图、权限、服务、诊断之间的关键缺口，比先单独移植任意一个空间分析按钮更适合全产品迁移。</p>
+<hr />
+<h2 id="section-30">7. 可执行的近期顺序（第一轮批次定义）</h2>
+<table>
+<thead>
+<tr>
+<th>批次</th>
+<th>推荐优先事项</th>
+<th>成功交付后解锁</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>第00阶段：源全量入口与非Ribbon专项登记、基线快照/资源清单/映射ID</td>
+<td>消除“只迁按钮”的漏项</td>
+</tr>
+<tr>
+<td>B</td>
+<td>第01/02阶段：会话状态+新建/打开/保存/恢复工程</td>
+<td>产品可持续工作的主生命周期</td>
+</tr>
+<tr>
+<td>C</td>
+<td>第03/04/05阶段：目录/数据源/地图文档/图层/右键/多选</td>
+<td>核心GIS浏览工作流</td>
+</tr>
+<tr>
+<td>D</td>
+<td>第06/07阶段：属性表/条件查询/样式/标注/图例</td>
+<td>数据检索与表达闭环</td>
+</tr>
+<tr>
+<td>E</td>
+<td>第08阶段：工具箱/参数表单/后台任务/进度/取消/标准输出</td>
+<td>各类分析和质检的公共执行平台</td>
+</tr>
+<tr>
+<td>F</td>
+<td>第09/10阶段：只读空间分析+质检方案/结果复核</td>
+<td>专业算法批量移植</td>
+</tr>
+<tr>
+<td>G</td>
+<td>第11阶段：编辑事务、捕捉、撤销与数据输出</td>
+<td>安全数据编辑能力</td>
+</tr>
+<tr>
+<td>H</td>
+<td>第12/13阶段：专业制图输出和业务子系统</td>
+<td>行业完整交付</td>
+</tr>
+<tr>
+<td>I</td>
+<td>第14/15阶段：系统管理、在线通知、远程服务、更新</td>
+<td>双端平台与管理闭环</td>
+</tr>
+<tr>
+<td>J</td>
+<td>第16/17阶段：终端/助手/自动化及可验证的扩展SDK</td>
+<td>高级生态</td>
+</tr>
+<tr>
+<td>K</td>
+<td>第18阶段：所有功能对账、真机/真数据/异常/高负载验收</td>
+<td>可签署的版本同步结论</td>
+</tr>
+</tbody>
+</table>
+<p>对源工程发生的重大缺陷修复、严重权限问题或关键数据格式变更，应<strong>插队到正在实施的当前批次</strong>而不是等到K批次；先评估用户数据安全和回归范围。</p>
+<h2 id="section-31">8. 角色/Skills与责任划分（现有7个Skills可直接用）</h2>
+<table>
+<thead>
+<tr>
+<th>工作</th>
+<th>主要Skill</th>
+<th>不可替代的验收证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>总体计划/台账</td>
+<td><code>zerogis-migration-lead</code></td>
+<td>来源到目标功能映射和依赖关系</td>
+</tr>
+<tr>
+<td>原参考取证</td>
+<td><code>zerogis-reference-reader</code></td>
+<td>源函数、调用链、参数与副作用</td>
+</tr>
+<tr>
+<td>插件/Ribbon</td>
+<td><code>zerogis-gep-plugin</code></td>
+<td>GEP注册/冲突/启停/点击回归</td>
+</tr>
+<tr>
+<td>Native/文件/算法</td>
+<td><code>zerogis-native-gdal</code></td>
+<td>C++/GDAL结果、CRS、FID</td>
+</tr>
+<tr>
+<td>UI和交互</td>
+<td><code>zerogis-wpf-ui</code></td>
+<td>WPF两主题/全窗口/所有Form/状态栏</td>
+</tr>
+<tr>
+<td>空间计算与质检</td>
+<td><code>zerogis-spatial-algorithms</code></td>
+<td>输入/输出/几何差异与错误样本</td>
+</tr>
+<tr>
+<td>测试和发布</td>
+<td><code>zerogis-performance-qa</code></td>
+<td>性能、真实GIS数据、取消、发布/回退</td>
+</tr>
+</tbody>
+</table>
+<p>当前治理入口：<code>AGENTS.md</code> + <code>docs/ZEROGIS_移植架构与强制约束_v1.md</code>。源项目不允许修改，工作产物放 ZERO-Data。</p>
+<hr />
+<h2 id="section-32">9. 对这份路线图的边界说明</h2>
+<ul>
+<li>本轮已经确认了<strong>源码目录范围和可见主功能族</strong>；<strong>尚未逐文件、逐命令执行并验证 2,865 个 .py 文件背后的全部行为</strong>。所以不能用本文件直接宣称“所有功能均已审计完成”。真正的100%覆盖要经过00和18两道门禁。</li>
+<li>源文件数、153目录组、295目标命令和旧292 Ribbon入口是<strong>四种不同口径</strong>，不能相加当功能总数。</li>
+<li>平台内部框架文件有大量不直接对应用户功能的通用逻辑；源内复用框架应该按照“能力等价”迁移，避免无意义按文件翻译。</li>
+<li>源二进制模板、数据库schema、插件资源、手册和许可信息还需补充资源快照；全部业务子系统也需逐个打开说明文件核查依赖。</li>
+<li>本轮只交付迁移文档与静态基线，<strong>尚未新增任何功能实现或宣称源目标已同步</strong>。</li>
+</ul>
+<p><strong>下一步任务单</strong>：执行阶段00：对参考工程 <code>shell_navigation_provider + action_registry + panel registrations + catalog/toolbox providers + plugin/subsystem metadata + API routes</code> 全入口进行独立功能清单审计，建立稳定 source_feature_id，再从批次B开始开发。</p>
+</article></main></div>
+<script>
+const root=document.documentElement;
+const mode=localStorage.getItem("zerogis-roadmap-theme");
+if(mode==="dark")root.classList.add("night");
+document.getElementById("theme").onclick=()=>{root.classList.toggle("night");localStorage.setItem("zerogis-roadmap-theme",root.classList.contains("night")?"dark":"light")};
+document.getElementById("filter").addEventListener("input",e=>{const value=e.target.value.toLowerCase().trim();document.querySelectorAll("#toc a").forEach(a=>{a.hidden=!!value&&!a.dataset.search.includes(value)})});
+</script></body></html>

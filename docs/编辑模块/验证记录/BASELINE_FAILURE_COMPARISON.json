@@ -1,0 +1,41 @@
+[
+  {
+    "file": "server/project_store.py",
+    "unchangedFromBefore": true
+  },
+  {
+    "file": "tests/test_map_bookmarks_schema.py",
+    "unchangedFromBefore": true
+  },
+  {
+    "file": "tests/test_release_boundary_tiles.py",
+    "unchangedFromBefore": true
+  },
+  {
+    "file": "release/web/map-tools-v1.js",
+    "unchangedFromBefore": false
+  },
+  {
+    "file": "web/app.js",
+    "assertionToken": "showPath(\"distance\",[S.measureStart],e.latlng)",
+    "beforeContains": true,
+    "afterContains": true
+  },
+  {
+    "file": "web/app.js",
+    "assertionToken": "估算距离",
+    "beforeContains": true,
+    "afterContains": true
+  },
+  {
+    "file": "web/maplibre-native.js",
+    "assertionToken": "src.overview?8:0",
+    "beforeContains": false,
+    "afterContains": false
+  },
+  {
+    "file": "release/server/gis_core_client.py",
+    "function": "index_cache_dir",
+    "unchangedFunction": true
+  }
+]

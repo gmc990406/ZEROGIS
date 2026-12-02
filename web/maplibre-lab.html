@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WebGL 原生地图 · ZEROGIS</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="/maplibre-lab.css">
+<link rel="stylesheet" href="/gw-path-picker.css">
+<script src="/vendor/maplibre-gl.js" defer></script>
+<script src="/vendor/terra-draw.bundle.js" defer></script>
+<script src="/gw-path-picker.js" defer></script>
+<script src="/maplibre-lab.js" defer></script>
+</head>
+<body data-theme="light">
+<header class="topbar">
+  <div class="topmark"><span class="logo">G</span><div><b>GeoWorkspace <em>Studio</em></b><small>GIS / WEBGL RESEARCH</small></div></div>
+  <div class="top-actions"><span id="engine-pill" class="status-pill">正在检查 GPU</span>
+    <button id="theme" type="button" class="light-button">切换日夜</button>
+    <a href="/" class="link-back">返回现有工作站</a></div>
+</header>
+<section class="layout">
+<aside class="sidebar">
+  <div class="panel-title"><span class="micro">RESEARCH BUILD / V2</span><h1>WebGL 矢量地图</h1>
+    <p>真实 GDB → C++/GDAL → MVT → MapLibre。原始数据只读；现有 Leaflet 不受影响。</p></div>
+  <div id="login-panel" class="auth-box" hidden>
+    <h3>请登录本地工作站</h3>
+    <input id="username" placeholder="用户名" autocomplete="username" value="admin">
+    <input id="password" type="password" placeholder="密码" autocomplete="current-password">
+    <button id="login" type="button" class="primary">登录</button><p id="login-message" class="muted"></p>
+  </div>
+  <section class="side-section">
+    <h2>01 · 本地数据源</h2>
+    <label for="path">GIS 数据路径 <small>GDB / GPKG / SHP</small></label>
+    <textarea id="path" rows="3" spellcheck="false" placeholder="输入本机 .gdb 文件夹绝对路径或 .gpkg 文件路径"></textarea>
+    <button id="browse-path" type="button" class="secondary">浏览 GIS 数据路径…</button>
+    <button id="read-layers" type="button" class="secondary">读取源图层</button>
+    <label for="layer">选择空间图层</label>
+    <select id="layer"><option value="">请先读取图层</option></select>
+    <div id="index-panel" class="index-panel" hidden>
+      <div class="index-title"><strong>该图层缺少快速空间索引</strong><span>只读准备</span></div>
+      <p id="index-note">为避免百万级 GDB 每次生成瓦片都扫描全表，需要先准备一次空间索引。</p>
+      <div id="index-progress-shell" class="index-progress-shell" role="progressbar"
+           aria-label="只读空间索引进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <div id="index-progress" class="index-progress"></div>
+      </div>
+      <div class="index-buttons">
+        <button id="index-build" type="button">开始建立索引</button>
+        <button id="index-cancel" type="button" hidden>取消任务</button>
+      </div>
+    </div>
+    <button id="add-source" type="button" class="primary">连接 MVT 地图</button>
+  </section>
+  <section class="side-section">
+    <h2>02 · 地图交互</h2>
+    <div class="actions-grid">
+      <button id="fit" type="button">定位数据</button><button id="nav" type="button">平移 / 识别</button>
+      <button data-draw="point" type="button">绘制点</button><button data-draw="linestring" type="button">绘制线</button>
+      <button data-draw="polygon" type="button">绘制面</button><button data-draw="select" type="button">选择草稿</button>
+    </div>
+    <button id="clear-draw" type="button" class="quiet">清空临时绘制</button>
+    <p class="hint">Terra Draw 只用于临时草稿，不写入原始权籍数据库。</p>
+  </section>
+  <section class="side-section">
+    <h2>03 · 原始数据查询</h2>
+    <div class="stat-grid">
+      <div><span>渲染引擎</span><strong id="render-engine">—</strong></div>
+      <div><span>C++ Core</span><strong id="core-version">—</strong></div>
+      <div><span>瓦片加载</span><strong id="tile-state">—</strong></div>
+      <div><span>工作数据</span><strong id="source-count">0</strong></div>
+    </div>
+    <div id="properties" class="properties">选择地图中的 GDB 要素，即可通过原始 FID 查询其完整属性与几何。</div>
+  </section>
+  <footer class="side-foot">免费开源 · 本地运行 · 独立依赖 · 预研环境</footer>
+</aside>
+<main class="map-wrap">
+  <div id="map" role="application" aria-label="MapLibre GL JS WebGL 矢量地图"></div>
+  <div class="map-status">
+    <span class="status-dot" id="signal"></span><span id="message">等待地图初始化</span>
+    <span id="coords"></span>
+  </div>
+  <div id="warn" class="map-alert" hidden></div>
+</main>
+</section>
+</body>
+</html>

@@ -1,0 +1,1190 @@
+{
+  "id": "gis.ref-cartography",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "requires": [],
+  "capabilities": [
+    "ui.commands",
+    "ui.ribbon",
+    "gis.readonly"
+  ],
+  "commands": [
+    {
+      "id": "gis.ref-cartography.g1-a1",
+      "title": "新建布局",
+      "category": "布局",
+      "icon": "map",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "new-layout",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g2-a1",
+      "title": "添加页面",
+      "category": "页面",
+      "icon": "plus-circle",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-page",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g2-a2",
+      "title": "插入页面",
+      "category": "页面",
+      "icon": "plus",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "insert-page",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g2-a3",
+      "title": "删除页面",
+      "category": "页面",
+      "icon": "x",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "delete-page",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g2-a4",
+      "title": "页面属性",
+      "category": "页面",
+      "icon": "settings-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "page-properties",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g3-a1",
+      "title": "添加地图框",
+      "category": "地图框",
+      "icon": "map",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-map-frame",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g3-a2",
+      "title": "激活地图内容",
+      "category": "地图框",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "activate-map-frame",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g3-a3",
+      "title": "使用当前范围",
+      "category": "地图框",
+      "icon": "maximize",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "use-current-extent",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g3-a4",
+      "title": "地图框属性",
+      "category": "地图框",
+      "icon": "settings-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "map-frame-properties",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g4-a1",
+      "title": "添加图例",
+      "category": "地图整饰",
+      "icon": "list-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "legend",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g4-a2",
+      "title": "添加比例尺",
+      "category": "地图整饰",
+      "icon": "ruler",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "scale-bar",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g4-a3",
+      "title": "添加指北针",
+      "category": "地图整饰",
+      "icon": "map-pinned",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "north-arrow",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g4-a3.item1",
+      "title": "选择指北针样式",
+      "category": "地图整饰",
+      "icon": "palette",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "north-arrow-gallery",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a1",
+      "title": "添加文本",
+      "category": "内容元素",
+      "icon": "file-json",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-text",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a1.item1",
+      "title": "普通文本",
+      "category": "内容元素",
+      "icon": "file-json",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "plain-text",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a1.item2",
+      "title": "动态文本",
+      "category": "内容元素",
+      "icon": "file-json",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "dynamic-text",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a2",
+      "title": "添加图片",
+      "category": "内容元素",
+      "icon": "file-json",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-image",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a3",
+      "title": "添加图形",
+      "category": "内容元素",
+      "icon": "pentagon",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-shape",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a3.item1",
+      "title": "矩形",
+      "category": "内容元素",
+      "icon": "file-json",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "rectangle",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a3.item2",
+      "title": "椭圆",
+      "category": "内容元素",
+      "icon": "file-json",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "ellipse",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a3.item3",
+      "title": "折线",
+      "category": "内容元素",
+      "icon": "file-json",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "polyline",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a3.item4",
+      "title": "多边形",
+      "category": "内容元素",
+      "icon": "file-json",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "polygon",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a3.item5",
+      "title": "箭头",
+      "category": "内容元素",
+      "icon": "file-json",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "arrow",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g5-a4",
+      "title": "添加属性表",
+      "category": "内容元素",
+      "icon": "table-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-attribute-table",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a1",
+      "title": "选择与移动",
+      "category": "排版",
+      "icon": "mouse-pointer-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "select-move",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a2",
+      "title": "对齐",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "align",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a2.item1",
+      "title": "左对齐",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "left",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a2.item2",
+      "title": "水平居中",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "center-horizontal",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a2.item3",
+      "title": "右对齐",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "right",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a2.item4",
+      "title": "顶端对齐",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "top",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a2.item5",
+      "title": "垂直居中",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "center-vertical",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a2.item6",
+      "title": "底端对齐",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "bottom",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a3",
+      "title": "分布",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "distribute",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a3.item1",
+      "title": "水平分布",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "horizontal",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a3.item2",
+      "title": "垂直分布",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "vertical",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a4",
+      "title": "相同大小",
+      "category": "排版",
+      "icon": "maximize",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "match-size",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a4.item1",
+      "title": "等宽",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "width",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a4.item2",
+      "title": "等高",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "height",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a4.item3",
+      "title": "等大",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "same",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a5",
+      "title": "前后顺序",
+      "category": "排版",
+      "icon": "layers",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "order",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a5.item1",
+      "title": "置顶",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "front",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a5.item2",
+      "title": "上移一层",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "forward",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a5.item3",
+      "title": "下移一层",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "backward",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a5.item4",
+      "title": "置底",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "back",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a6",
+      "title": "组合",
+      "category": "排版",
+      "icon": "boxes",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "group",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a6.item1",
+      "title": "组合",
+      "category": "排版",
+      "icon": "boxes",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "group",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a6.item2",
+      "title": "取消组合",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "ungroup",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a7",
+      "title": "锁定",
+      "category": "排版",
+      "icon": "lock-keyhole",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "lock",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a7.item1",
+      "title": "锁定",
+      "category": "排版",
+      "icon": "lock-keyhole",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "lock",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g6-a7.item2",
+      "title": "解除锁定",
+      "category": "排版",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "unlock",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g7-a1",
+      "title": "地图系列设置",
+      "category": "系列制图",
+      "icon": "settings-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "map-series-settings",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g7-a2",
+      "title": "预览地图系列",
+      "category": "系列制图",
+      "icon": "map",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "map-series-preview",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g7-a3",
+      "title": "导出地图册",
+      "category": "系列制图",
+      "icon": "file-down",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "export-atlas",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g8-a1",
+      "title": "导出",
+      "category": "输出",
+      "icon": "file-down",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "export",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g8-a1.item1",
+      "title": "导出PDF",
+      "category": "输出",
+      "icon": "file-down",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "pdf",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g8-a1.item2",
+      "title": "导出图片",
+      "category": "输出",
+      "icon": "file-down",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "image",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g8-a1.item3",
+      "title": "导出SVG",
+      "category": "输出",
+      "icon": "file-down",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "svg",
+      "page": "制图"
+    },
+    {
+      "id": "gis.ref-cartography.g8-a2",
+      "title": "打印",
+      "category": "输出",
+      "icon": "file-down",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "print",
+      "page": "制图"
+    }
+  ],
+  "ribbon": [
+    {
+      "tab": "制图",
+      "group": "布局",
+      "command": "gis.ref-cartography.g1-a1",
+      "icon": "map",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "new-layout",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "页面",
+      "command": "gis.ref-cartography.g2-a1",
+      "icon": "plus-circle",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-page",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "页面",
+      "command": "gis.ref-cartography.g2-a2",
+      "icon": "plus",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "insert-page",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "页面",
+      "command": "gis.ref-cartography.g2-a3",
+      "icon": "x",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "delete-page",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "页面",
+      "command": "gis.ref-cartography.g2-a4",
+      "icon": "settings-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "page-properties",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "地图框",
+      "command": "gis.ref-cartography.g3-a1",
+      "icon": "map",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-map-frame",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "地图框",
+      "command": "gis.ref-cartography.g3-a2",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "activate-map-frame",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "地图框",
+      "command": "gis.ref-cartography.g3-a3",
+      "icon": "maximize",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "use-current-extent",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "地图框",
+      "command": "gis.ref-cartography.g3-a4",
+      "icon": "settings-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "map-frame-properties",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "地图整饰",
+      "command": "gis.ref-cartography.g4-a1",
+      "icon": "list-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "legend",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "地图整饰",
+      "command": "gis.ref-cartography.g4-a2",
+      "icon": "ruler",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "scale-bar",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "地图整饰",
+      "command": "gis.ref-cartography.g4-a3",
+      "icon": "map-pinned",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "north-arrow",
+      "children": [
+        {
+          "label": "选择指北针样式",
+          "icon": "palette",
+          "command": "gis.ref-cartography.g4-a3.item1",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "制图",
+      "group": "内容元素",
+      "command": "gis.ref-cartography.g5-a1",
+      "icon": "file-json",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-text",
+      "children": [
+        {
+          "label": "普通文本",
+          "icon": "file-json",
+          "command": "gis.ref-cartography.g5-a1.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "动态文本",
+          "icon": "file-json",
+          "command": "gis.ref-cartography.g5-a1.item2",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "制图",
+      "group": "内容元素",
+      "command": "gis.ref-cartography.g5-a2",
+      "icon": "file-json",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-image",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "内容元素",
+      "command": "gis.ref-cartography.g5-a3",
+      "icon": "pentagon",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-shape",
+      "children": [
+        {
+          "label": "矩形",
+          "icon": "file-json",
+          "command": "gis.ref-cartography.g5-a3.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "椭圆",
+          "icon": "file-json",
+          "command": "gis.ref-cartography.g5-a3.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "折线",
+          "icon": "file-json",
+          "command": "gis.ref-cartography.g5-a3.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "多边形",
+          "icon": "file-json",
+          "command": "gis.ref-cartography.g5-a3.item4",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "箭头",
+          "icon": "file-json",
+          "command": "gis.ref-cartography.g5-a3.item5",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "制图",
+      "group": "内容元素",
+      "command": "gis.ref-cartography.g5-a4",
+      "icon": "table-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "add-attribute-table",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "排版",
+      "command": "gis.ref-cartography.g6-a1",
+      "icon": "mouse-pointer-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "select-move",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "排版",
+      "command": "gis.ref-cartography.g6-a2",
+      "icon": "sliders-horizontal",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "align",
+      "children": [
+        {
+          "label": "左对齐",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a2.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "水平居中",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a2.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "右对齐",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a2.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "顶端对齐",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a2.item4",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "垂直居中",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a2.item5",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "底端对齐",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a2.item6",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "制图",
+      "group": "排版",
+      "command": "gis.ref-cartography.g6-a3",
+      "icon": "sliders-horizontal",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "distribute",
+      "children": [
+        {
+          "label": "水平分布",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a3.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "垂直分布",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a3.item2",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "制图",
+      "group": "排版",
+      "command": "gis.ref-cartography.g6-a4",
+      "icon": "maximize",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "match-size",
+      "children": [
+        {
+          "label": "等宽",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a4.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "等高",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a4.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "等大",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a4.item3",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "制图",
+      "group": "排版",
+      "command": "gis.ref-cartography.g6-a5",
+      "icon": "layers",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "order",
+      "children": [
+        {
+          "label": "置顶",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a5.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "上移一层",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a5.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "下移一层",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a5.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "置底",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a5.item4",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "制图",
+      "group": "排版",
+      "command": "gis.ref-cartography.g6-a6",
+      "icon": "boxes",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "group",
+      "children": [
+        {
+          "label": "组合",
+          "icon": "boxes",
+          "command": "gis.ref-cartography.g6-a6.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "取消组合",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a6.item2",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "制图",
+      "group": "排版",
+      "command": "gis.ref-cartography.g6-a7",
+      "icon": "lock-keyhole",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "lock",
+      "children": [
+        {
+          "label": "锁定",
+          "icon": "lock-keyhole",
+          "command": "gis.ref-cartography.g6-a7.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "解除锁定",
+          "icon": "sliders-horizontal",
+          "command": "gis.ref-cartography.g6-a7.item2",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "制图",
+      "group": "系列制图",
+      "command": "gis.ref-cartography.g7-a1",
+      "icon": "settings-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "map-series-settings",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "系列制图",
+      "command": "gis.ref-cartography.g7-a2",
+      "icon": "map",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "map-series-preview",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "系列制图",
+      "command": "gis.ref-cartography.g7-a3",
+      "icon": "file-down",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "export-atlas",
+      "children": []
+    },
+    {
+      "tab": "制图",
+      "group": "输出",
+      "command": "gis.ref-cartography.g8-a1",
+      "icon": "file-down",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "export",
+      "children": [
+        {
+          "label": "导出PDF",
+          "icon": "file-down",
+          "command": "gis.ref-cartography.g8-a1.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "导出图片",
+          "icon": "file-down",
+          "command": "gis.ref-cartography.g8-a1.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "导出SVG",
+          "icon": "file-down",
+          "command": "gis.ref-cartography.g8-a1.item3",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "制图",
+      "group": "输出",
+      "command": "gis.ref-cartography.g8-a2",
+      "icon": "file-down",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/cartography/cartography_group_builders.py",
+      "referenceKey": "print",
+      "children": []
+    }
+  ],
+  "summary": {
+    "mainButtons": 28,
+    "subItems": 30,
+    "commandCount": 58,
+    "real": 0,
+    "limited": 0,
+    "placeholder": 48,
+    "menus": 10
+  }
+}

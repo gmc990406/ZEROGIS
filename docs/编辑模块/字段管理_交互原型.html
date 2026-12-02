@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="zh-CN" data-gw-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZEROGIS 字段管理原型</title>
+<link rel="icon" href="../../web/zerogis-mark.svg">
+<link rel="stylesheet" href="../../web/design-system.css">
+<link rel="stylesheet" href="../../web/ui-governance-v13.css">
+<link rel="stylesheet" href="../../web/theme-night.css">
+<link rel="stylesheet" href="../../web/theme-day.css">
+<style>
+*{box-sizing:border-box}
+body{display:flow-root;margin:0;min-height:100vh;background:var(--gw-bg);color:var(--gw-text);font:13px var(--gw-font)}
+button,input,select{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gw-attr-focus);outline-offset:2px}
+[hidden]{display:none!important}
+.workbench.gw-dialog{width:min(1320px,calc(100% - 48px));max-height:none;margin:32px auto}
+.workbench .gw-dialog-head{padding:16px 24px;gap:16px;background:var(--gw-panel-hi)}
+.title h1{margin:0;font-size:21px;line-height:1.45}
+.title p{margin:2px 0 0;color:var(--gw-subtext)}
+.head-controls,.toolbar,.actions,.theme-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.head-controls>label{display:flex;align-items:center;gap:8px}
+.theme-buttons{gap:4px}
+.workbench button.gw-btn{min-height:32px;padding:5px 11px;white-space:nowrap}
+.theme-buttons [aria-pressed=true],.scope [aria-pressed=true]{box-shadow:inset 0 -2px var(--gw-brand);font-weight:700}
+.workbench input,.workbench select{min-height:32px;margin:0;padding:5px 8px}
+.workspace-body{display:grid;grid-template-columns:minmax(0,1fr) 344px;min-height:550px}
+.list-pane,.detail-pane{min-width:0}
+.list-pane{display:flex;flex-direction:column}
+.toolbar{padding:12px 16px;border-bottom:1px solid var(--gw-line)}
+.toolbar input{margin-left:auto;width:min(240px,100%)}
+.grid-wrap{overflow:auto;min-height:280px;max-height:534px;flex:1}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:638px;table-layout:fixed}
+th,td{padding:8px;text-align:left;border-bottom:1px solid var(--gw-line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+th{position:sticky;top:0;z-index:1;height:37px;font-size:12px;background:var(--gw-panel-hi)}
+td{height:39px;background:var(--gw-panel)}
+td:first-child,th:first-child{padding-left:16px}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--gw-attr-row-hover)}
+tbody tr[aria-selected=true] td{background:var(--gw-attr-select-bg);color:var(--gw-attr-select-text)}
+tbody tr[aria-selected=true] td:first-child{box-shadow:inset 3px 0 var(--gw-attr-select-line)}
+tbody tr:focus-visible{outline:none}
+tbody tr:focus-visible td:first-child{outline:2px solid var(--gw-attr-focus);outline-offset:-2px}
+.deleted td:first-child{text-decoration:line-through}
+.column-sort{display:flex;align-items:center;gap:5px;border:0;background:none;color:inherit;font-weight:700;padding:0;cursor:pointer}
+.grid-footer{padding:8px 16px;border-top:1px solid var(--gw-line);color:var(--gw-subtext)}
+.detail-pane{border-left:1px solid var(--gw-line);background:var(--gw-panel-hi);display:flex;flex-direction:column}
+.detail-head{min-height:66px;padding:14px 16px 12px;border-bottom:1px solid var(--gw-line)}
+.detail-head h2{margin:0;font-size:16px;overflow-wrap:anywhere}
+.detail-head p{margin:4px 0 0;color:var(--gw-subtext)}
+.scope{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--gw-line)}
+.properties{padding:12px 16px 16px;display:grid;align-content:start;gap:10px}
+.properties label:not(.check){display:grid;min-width:0;gap:4px}
+.properties input,.properties select{width:100%}
+.properties input:disabled,.properties select:disabled,.properties input[readonly]{opacity:.66}
+.properties input:disabled,.properties select:disabled{cursor:not-allowed}
+.two-up{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.properties .check{display:flex;align-items:center;gap:7px;min-height:24px}
+.properties .check input{width:15px;height:15px;min-height:0;accent-color:var(--gw-brand)}
+.properties .hint,.state{margin:0;font-size:12px;color:var(--gw-subtext);line-height:1.5}
+.properties .hint{padding-top:4px}
+#feedback{color:var(--text);font-weight:600;overflow-wrap:anywhere}
+.workbench .gw-dialog-foot{justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--gw-panel)}
+.status-area{display:grid;gap:3px}
+@media(max-width:900px){
+ .workbench.gw-dialog{width:calc(100% - 24px);margin:12px auto}
+ .workspace-body{grid-template-columns:minmax(0,1fr)}
+ .detail-pane{border-left:0;border-top:1px solid var(--gw-line)}
+ .properties{max-width:640px}
+ .grid-wrap{max-height:350px}
+}
+@media(max-width:600px){
+ .workbench .gw-dialog-head{align-items:flex-start;flex-direction:column;padding:12px 16px}
+ .toolbar input{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<main class="workbench gw-dialog" aria-labelledby="title">
+  <header class="gw-dialog-head">
+    <div class="title">
+      <h1 id="title">字段管理</h1>
+      <p id="source-summary">DBZD · GeoPackage</p>
+    </div>
+    <div class="head-controls">
+      <label>样例来源
+        <select id="source">
+          <option value="gpkg">GeoPackage</option>
+          <option value="gdb">FileGDB</option>
+          <option value="shp">Shapefile</option>
+          <option value="csv">CSV</option>
+        </select>
+      </label>
+      <div class="theme-buttons" role="group" aria-label="界面主题">
+        <button class="gw-btn gw-controlled" data-theme="light" aria-pressed="true">日间</button>
+        <button class="gw-btn gw-controlled" data-theme="dark" aria-pressed="false">夜间</button>
+      </div>
+    </div>
+  </header>
+  <div class="workspace-body">
+    <section class="list-pane" aria-label="字段清单">
+      <div class="toolbar" role="toolbar" aria-label="字段操作">
+        <button id="add" class="gw-btn gw-controlled"><span aria-hidden="true">＋</span> 新增字段</button>
+        <button id="remove" class="gw-btn gw-controlled">删除选中字段</button>
+        <button id="restore" class="gw-btn gw-controlled">还原所选</button>
+        <input id="filter" type="search" placeholder="搜索字段名或别名" aria-label="搜索字段名或别名">
+      </div>
+      <div class="grid-wrap" tabindex="0" aria-label="字段表滚动区域">
+        <table aria-label="字段列表">
+          <colgroup><col style="width:19%"><col style="width:19%"><col style="width:12%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:14%"></colgroup>
+          <thead><tr><th scope="col" id="sort-header" aria-sort="none"><button class="column-sort gw-controlled" id="sort">字段名 <span aria-hidden="true">↕</span></button></th>
+            <th scope="col">显示别名</th><th scope="col">类型</th><th scope="col">长度</th><th scope="col">小数位</th>
+            <th scope="col">可空</th><th scope="col">显示</th><th scope="col">状态</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="grid-footer" id="count"></div>
+    </section>
+    <section class="detail-pane" aria-labelledby="field-title">
+      <div class="detail-head">
+        <h2 id="field-title">字段属性</h2>
+        <p id="field-caption"></p>
+      </div>
+      <div class="scope" role="group" aria-label="字段设置范围">
+        <button type="button" class="gw-btn gw-controlled" data-scope="schema" aria-pressed="true">数据源结构</button>
+        <button type="button" class="gw-btn gw-controlled" data-scope="layer" aria-pressed="false">图层显示</button>
+      </div>
+      <div id="properties" class="properties"></div>
+    </section>
+  </div>
+  <footer class="gw-dialog-foot">
+    <div class="status-area">
+      <span id="feedback" role="status" aria-live="polite"></span>
+      <span class="state">交互原型 · 使用样例字段，保存仅在本页演示</span>
+    </div>
+    <div class="actions">
+      <button class="gw-btn gw-controlled" id="reset">放弃草稿</button>
+      <button class="gw-btn gw-primary gw-controlled" id="apply">演示保存</button>
+    </div>
+  </footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const profile = {
+  gpkg:{label:"GeoPackage",types:["文本","整数","长整数","小数","日期","日期时间"],width:255,scale:false,defaultValue:true,nullable:true,domains:false},
+  gdb:{label:"FileGDB",types:["文本","整数","小数","日期时间"],width:255,scale:false,defaultValue:true,nullable:false,domains:true},
+  shp:{label:"Shapefile",types:["文本","整数","长整数","小数","日期"],width:254,scale:true,defaultValue:false,nullable:false,domains:false},
+  csv:{label:"CSV",types:["文本"],width:0,scale:false,defaultValue:false,nullable:false,domains:false}
+};
+const example = [
+  ["OBJECTID","对象编号","长整数",0,0,false,true],
+  ["ZDDM","宗地代码","文本",19,0,false],
+  ["TDYT","土地用途","文本",40,0,true],
+  ["QLRMC","权利人名称","文本",80,0,true],
+  ["QSXZ","权属性质","文本",20,0,true],
+  ["ZDMJ","宗地面积","小数",18,2,true],
+  ["QLLX","权利类型","文本",32,0,true],
+  ["DJRQ","登记日期","日期",0,0,true],
+  ["YWH","业务号","文本",32,0,true],
+  ["ZT","状态","整数",0,0,true],
+  ["BZ","备注","文本",120,0,true]
+];
+let sourceKey = "gpkg";
+let fields = [];
+let baseline = [];
+let selected = "";
+let scope = "schema";
+let sortOrder = 0;
+let nextId = 0;
+let message = "";
+const current = () => fields.find(field => field.id === selected);
+const original = id => baseline.find(field => field.id === id);
+const changed = field => JSON.stringify(field) !== JSON.stringify(original(field.id));
+const draftCount = () => fields.filter(changed).length;
+const countOptions = (field, p) => ({
+  length: p.width > 0 && field.type === "文本",
+  scale: p.scale && field.type === "小数",
+  required: p.nullable && !original(field.id),
+  defaultValue: p.defaultValue,
+  domain: p.domains && ["文本","整数"].includes(field.type)
+});
+function setMessage(text) {
+  message = text;
+  updateFooter();
+}
+function updateFooter() {
+  const total = draftCount();
+  byId("reset").disabled = total === 0;
+  byId("apply").disabled = total === 0;
+  byId("feedback").textContent = message || (total ? total + " 个字段有待保存变更" : "无待保存变更");
+}
+function fromExample() {
+  const p = profile[sourceKey];
+  fields = example.filter(row=>sourceKey!=="csv"||!row[6]).map(([name, alias, type, length, precision, nullable, isSystem]) => ({
+    id:String(++nextId), name, alias, type:p.types.includes(type)?type:p.types.includes("日期时间")&&type==="日期"?"日期时间":p.types[0],
+    length:p.width&&(type==="文本"||p.scale&&type==="小数")?length:0, precision:p.scale?precision:0, nullable, isSystem:!!isSystem,
+    visible:true, editReadOnly:false, displayPrecision:precision, displayOrder:nextId, defaultValue:"", domain:"", deleted:false
+  }));
+  if(sourceKey==="shp") {
+    fields[0].name = "FID";
+    fields[0].type = "长整数";
+  }
+  baseline = structuredClone(fields);
+  selected = fields.find(field => field.name === "TDYT").id;
+  byId("filter").value = "";
+  sortOrder = 0;
+  message = "";
+  byId("source-summary").textContent = "DBZD · " + p.label;
+  renderAll();
+}
+function choose(id, propertyFocus = false) {
+  selected = id;
+  message = "";
+  renderAll();
+  if(propertyFocus) {
+    const name = byId("properties").querySelector("[data-property=name]:not(:disabled)");
+    name?.focus();
+    name?.select();
+  }
+}
+function renderGrid() {
+  const query = byId("filter").value.trim().toLocaleLowerCase();
+  const visible = fields.filter(field => [field.name, field.alias].some(value => value.toLocaleLowerCase().includes(query)));
+  if(sortOrder) visible.sort((a,b) => sortOrder * a.name.localeCompare(b.name,"zh-CN"));
+  else if(scope==="layer") visible.sort((a,b) => a.displayOrder-b.displayOrder);
+  const hasSelection = visible.some(field=>field.id===selected);
+  const children = visible.map(field => {
+    const tr = document.createElement("tr");
+    tr.dataset.field = field.id;
+    tr.tabIndex = field.id === selected || (!hasSelection && visible[0]===field) ? 0 : -1;
+    tr.setAttribute("aria-selected", String(field.id === selected));
+    if(field.deleted) tr.classList.add("deleted");
+    const state = field.deleted ? "待删除" : !original(field.id) ? "待新增" : changed(field) ? "待修改" : field.isSystem ? "受保护" : "—";
+    const values = [field.name||"未命名字段",field.alias||"—",field.type,field.length||"—",countOptions(field,profile[sourceKey]).scale?field.precision:"—",
+      field.nullable?"是":"否", field.visible?"是":"否",state];
+    for(const value of values) {
+      const td = tr.insertCell();
+      td.textContent = value;
+      td.title = value;
+    }
+    return tr;
+  });
+  if(!children.length) {
+    const tr = document.createElement("tr");
+    const td = tr.insertCell();
+    td.colSpan = 8;
+    td.textContent = "没有匹配的字段";
+    children.push(tr);
+  }
+  byId("rows").replaceChildren(...children);
+  byId("count").textContent = "显示 " + visible.length + " / " + fields.length + " 个字段";
+  byId("sort-header").setAttribute("aria-sort",["descending","none","ascending"][sortOrder+1]);
+  byId("sort").lastElementChild.textContent = sortOrder===1?"↑":sortOrder===-1?"↓":"↕";
+}
+function renderControls() {
+  const field = current();
+  byId("remove").disabled = !field || field.isSystem || field.deleted;
+  byId("restore").disabled = !field || !changed(field);
+  byId("field-title").textContent = field?.name || "字段属性";
+  byId("field-caption").textContent = field ? (field.deleted ? "待删除 · 保存前仍可还原" : field.isSystem ? "系统维护的原始标识" : "已选字段 · " + field.type) : "选择左侧字段以查看属性";
+  updateFooter();
+}
+function makeInput(field, key, label, {kind="text", disabled=false, max, choices} = {}) {
+  const wrapper = document.createElement("label");
+  const control = document.createElement(choices ? "select" : "input");
+  const caption = document.createElement("span");
+  caption.textContent = label;
+  control.dataset.property = key;
+  control.disabled = disabled || field.deleted;
+  if(choices) {
+    for(const value of choices) control.add(new Option(value||"未指定",value));
+  } else {
+    control.type = kind;
+    if(kind === "number") {
+      control.min = "0";
+      if(max) control.max = String(max);
+    } else if(max) control.maxLength = max;
+  }
+  if(kind === "checkbox") {
+    wrapper.className = "check";
+    control.checked = field[key];
+    wrapper.append(control, caption);
+  } else {
+    control.value = field[key];
+    wrapper.append(caption, control);
+  }
+  return wrapper;
+}
+function renderProperties() {
+  const field = current();
+  const p = profile[sourceKey];
+  const panel = byId("properties");
+  panel.replaceChildren();
+  if(!field) return;
+  const hint = document.createElement("p");
+  hint.className = "hint";
+  const saved = Boolean(original(field.id));
+  const protectedField = field.isSystem || field.deleted;
+  const cap = countOptions(field,p);
+  if(scope === "schema") {
+    const size = document.createElement("div");
+    size.className = "two-up";
+    size.append(makeInput(field,"length","长度",{kind:"number",max:p.width,disabled:protectedField||!cap.length}),
+      makeInput(field,"precision","小数位",{kind:"number",max:12,disabled:protectedField||!cap.scale}));
+    panel.append(
+      makeInput(field,"name","物理字段名",{disabled:protectedField,max:64}),
+      makeInput(field,"type","数据类型",{choices:[...new Set([...p.types,field.type])],disabled:protectedField||saved}),
+      size, makeInput(field,"nullable","允许空值",{kind:"checkbox",disabled:protectedField||!cap.required}),
+      makeInput(field,"defaultValue","默认值",{disabled:protectedField||!cap.defaultValue,max:120}));
+    if(cap.domain) panel.append(makeInput(field,"domain","值域",{choices:["","土地用途","权属性质","业务状态"],disabled:protectedField}));
+    hint.textContent = field.isSystem ? "系统字段的结构由数据源维护。" :
+      saved ? "已有记录的字段类型保持锁定。长度和小数位按来源能力验证，修改前需检查现有值。" :
+      "新增字段可选类型及有效范围随样例来源变化。";
+  } else {
+    panel.append(makeInput(field,"alias","显示别名",{max:80}), makeInput(field,"visible","在属性表中显示",{kind:"checkbox"}),
+      makeInput(field,"editReadOnly","属性表只读",{kind:"checkbox",disabled:field.isSystem}));
+    if(field.type==="小数") panel.append(makeInput(field,"displayPrecision","显示小数位",{kind:"number",max:12}));
+    const ordered = fields.filter(item=>!item.deleted).sort((a,b) => a.displayOrder-b.displayOrder);
+    const order = document.createElement("div");
+    order.className = "actions";
+    for(const [text, offset] of [["上移",-1],["下移",1]]) {
+      const button = document.createElement("button");
+      button.className = "gw-btn gw-controlled";
+      button.dataset.move = offset;
+      button.textContent = text;
+      const destination = ordered.indexOf(field)+offset;
+      button.disabled = field.deleted || destination<0 || destination>=ordered.length;
+      order.append(button);
+    }
+    panel.append(order);
+    hint.textContent = "显示别名、显隐、只读和显示顺序保存在当前图层。";
+  }
+  panel.append(hint);
+}
+function renderAll() { renderGrid(); renderControls(); renderProperties(); }
+function restoreSelected() {
+  const field = current();
+  if(!field) return;
+  const index = fields.indexOf(field);
+  const saved = original(field.id);
+  if(saved) {
+    const occupying = fields.find(item=>item!==field&&item.displayOrder===saved.displayOrder);
+    if(occupying) occupying.displayOrder=field.displayOrder;
+    fields[index] = structuredClone(saved);
+  }
+  else {
+    fields.splice(index,1);
+    selected = fields[Math.min(index,fields.length-1)]?.id || "";
+  }
+  message = "";
+  renderAll();
+}
+document.querySelectorAll("[data-theme]").forEach(button => button.addEventListener("click", () => {
+  document.documentElement.dataset.gwTheme = button.dataset.theme;
+  document.querySelectorAll("[data-theme]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+}));
+document.querySelectorAll("[data-scope]").forEach(button => button.addEventListener("click", () => {
+  scope = button.dataset.scope;
+  document.querySelectorAll("[data-scope]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+  renderGrid();
+  renderProperties();
+}));
+byId("source").addEventListener("change", event => {
+  if(draftCount()) {
+    event.currentTarget.value = sourceKey;
+    setMessage("请先保存或放弃本页草稿，再切换样例来源。");
+    return;
+  }
+  sourceKey = event.target.value;
+  fromExample();
+});
+byId("sort").addEventListener("click", () => { sortOrder = sortOrder===0?1:sortOrder===1?-1:0; renderGrid(); });
+byId("filter").addEventListener("input", renderGrid);
+byId("rows").addEventListener("click", event => {
+  const row = event.target.closest("[data-field]");
+  if(row&&row.dataset.field!==selected) {
+    choose(row.dataset.field);
+    byId("rows").querySelector('[aria-selected=true]')?.focus({preventScroll:true});
+  }
+});
+byId("rows").addEventListener("keydown", event => {
+  const row = event.target.closest("[data-field]");
+  if(!row) return;
+  if(event.key==="Enter"||event.key===" ") {
+    event.preventDefault();
+    choose(row.dataset.field,true);
+  }
+  if(!["ArrowUp","ArrowDown"].includes(event.key)) return;
+  const other = event.key==="ArrowUp"?row.previousElementSibling:row.nextElementSibling;
+  if(!other?.dataset.field) return;
+  event.preventDefault();
+  const id = other.dataset.field;
+  choose(id);
+  byId("rows").querySelector('[data-field="'+id+'"]')?.focus();
+});
+byId("properties").addEventListener("input", event => {
+  const key = event.target.dataset.property;
+  const field = current();
+  if(!key || !field || event.target.disabled) return;
+  field[key] = event.target.type === "checkbox" ? event.target.checked : event.target.type === "number" ? Number(event.target.value) : event.target.value;
+  if(key==="type") {
+    if(field.type!=="文本") field.length=0;
+    if(field.type!=="小数") field.precision=0;
+    if(!countOptions(field,profile[sourceKey]).domain) field.domain="";
+    renderProperties();
+    byId("properties").querySelector("[data-property=type]").focus();
+  }
+  message = "";
+  renderGrid();
+  renderControls();
+});
+byId("properties").addEventListener("click", event => {
+  const offset = Number(event.target.dataset.move);
+  if(!offset) return;
+  const ordered = fields.filter(item=>!item.deleted).sort((a,b) => a.displayOrder-b.displayOrder);
+  const field = current();
+  const other = ordered[ordered.indexOf(field)+offset];
+  if(!other||field.deleted) return;
+  [field.displayOrder,other.displayOrder]=[other.displayOrder,field.displayOrder];
+  sortOrder=0;
+  message="已调整当前图层的字段显示顺序。";
+  renderAll();
+});
+byId("add").addEventListener("click", () => {
+  const id = String(++nextId), p = profile[sourceKey];
+  fields.push({id,name:"",alias:"",type:p.types[0],length:p.width?64:0,precision:0,nullable:true,isSystem:false,
+    visible:true,editReadOnly:false,displayPrecision:2,displayOrder:nextId,defaultValue:"",domain:"",deleted:false});
+  byId("filter").value="";
+  document.querySelector("[data-scope=schema]").click();
+  choose(id,true);
+  byId("rows").querySelector('[data-field="'+id+'"]').scrollIntoView({block:"nearest"});
+});
+byId("remove").addEventListener("click", () => {
+  const field=current();
+  if(!field||field.isSystem) return;
+  if(!original(field.id)) { restoreSelected(); return; }
+  field.deleted=true;
+  setMessage("已标记删除 " + field.name + "。保存前可以还原。");
+  renderAll();
+});
+byId("restore").addEventListener("click", restoreSelected);
+byId("reset").addEventListener("click", () => {
+  fields=structuredClone(baseline);
+  if(!current()) selected=fields[0]?.id || "";
+  message="已放弃本页草稿。";
+  renderAll();
+});
+byId("apply").addEventListener("click", () => {
+  const p = profile[sourceKey];
+  const live = fields.filter(field=>!field.deleted);
+  const names = new Set();
+  for(const field of live) {
+    const name=field.name.trim(), key=name.toLocaleLowerCase();
+    if(!name||names.has(key)) { choose(field.id); setMessage("请输入字段名并检查是否重名。"); return; }
+    if(sourceKey==="shp"&&new TextEncoder().encode(name).length>10) {
+      choose(field.id); setMessage("此 Shapefile 样例的字段名上限为 10 个字节。"); return;
+    }
+    const cap=countOptions(field,p);
+    if(cap.length&&(field.length<1||field.length>p.width)||cap.scale&&(field.precision<0||field.precision>12)) {
+      choose(field.id); setMessage("字段长度或小数位超出样例允许范围。"); return;
+    }
+    if(field.type==="小数"&&(field.displayPrecision<0||field.displayPrecision>12)) {
+      choose(field.id); setMessage("显示小数位应在 0 到 12 之间。"); return;
+    }
+    if(cap.required&&!field.nullable&&!field.defaultValue) {
+      choose(field.id); setMessage("此样例已有记录。新增非空字段需要填写默认值。"); return;
+    }
+    names.add(key);
+    field.name=name;
+  }
+  fields=live;
+  baseline=structuredClone(fields);
+  if(!current()) selected=fields[0]?.id || "";
+  message="演示已保存，可继续调整字段。";
+  renderAll();
+});
+fromExample();
+</script>
+</body>
+</html>

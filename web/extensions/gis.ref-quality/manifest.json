@@ -1,0 +1,1598 @@
+{
+  "id": "gis.ref-quality",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "requires": [],
+  "capabilities": [
+    "ui.commands",
+    "ui.ribbon",
+    "gis.readonly"
+  ],
+  "commands": [
+    {
+      "id": "gis.ref-quality.g1-a1",
+      "title": "综合质检",
+      "category": "质检任务",
+      "icon": "shield-check",
+      "status": "limited",
+      "target": "quality",
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "comprehensive",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g1-a2",
+      "title": "质检方案",
+      "category": "质检任务",
+      "icon": "list-check",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "plans",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g1-a2.item1",
+      "title": "几何有效性",
+      "category": "质检任务",
+      "icon": "shield-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "geometry-validity",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g1-a2.item2",
+      "title": "不规则图斑",
+      "category": "质检任务",
+      "icon": "shield-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "irregular-parcel",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g1-a2.item3",
+      "title": "碎片多边形",
+      "category": "质检任务",
+      "icon": "shield-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "fragment-polygon",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g1-a2.item4",
+      "title": "自然接边",
+      "category": "质检任务",
+      "icon": "shield-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "natural-seam",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g1-a2.item5",
+      "title": "双向覆盖一致",
+      "category": "质检任务",
+      "icon": "shield-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "bidirectional-coverage",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g1-a3",
+      "title": "方案管理",
+      "category": "质检任务",
+      "icon": "list-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "plan-management",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a1",
+      "title": "空间基准",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "spatial-reference",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a1.item1",
+      "title": "坐标系缺失",
+      "category": "几何质量",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-crs-missing",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a1.item2",
+      "title": "坐标基准不符",
+      "category": "几何质量",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-crs-mismatch",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a1.item3",
+      "title": "坐标值异常",
+      "category": "几何质量",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-coordinate-invalid",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a1.item4",
+      "title": "几何类型不符",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-type-mismatch",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a2",
+      "title": "几何有效性",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "geometry-validity",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a2.item1",
+      "title": "空几何",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-empty",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a2.item2",
+      "title": "退化几何",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-degenerate",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a2.item3",
+      "title": "环未闭合",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-ring-unclosed",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a2.item4",
+      "title": "自相交",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-self-intersection",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a2.item5",
+      "title": "自重叠",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-self-overlap",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a2.item6",
+      "title": "自接触",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-self-contact",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a2.item7",
+      "title": "环关系异常",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-ring-relation",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a2.item8",
+      "title": "重复顶点",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-duplicate-vertex",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a3",
+      "title": "要素结构",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "feature-structure",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a3.item1",
+      "title": "重复要素",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-duplicate-feature",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a3.item2",
+      "title": "禁止多部件/组合要素",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-multipart",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a3.item3",
+      "title": "禁止孔洞",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-hole",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a3.item4",
+      "title": "部件数异常",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-part-count",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a3.item5",
+      "title": "顶点数/节点密度异常",
+      "category": "几何质量",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-vertex-count",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a3.item6",
+      "title": "禁止曲线段",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-nonlinear-segment",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a3.item7",
+      "title": "线闭合异常",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-unexpected-closed-line",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a4",
+      "title": "几何形态",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "geometry-shape",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a4.item1",
+      "title": "线段长度异常",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-segment-length",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a4.item2",
+      "title": "过小夹角/折返",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-min-angle",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a4.item3",
+      "title": "线长度异常",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-length",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a4.item4",
+      "title": "面积或周长异常",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-area-perimeter",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g2-a4.item5",
+      "title": "狭长碎面",
+      "category": "几何质量",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-geo-sliver",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g3-a1",
+      "title": "覆盖完整性",
+      "category": "面域完整",
+      "icon": "layers",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "coverage",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g3-a1.item1",
+      "title": "面域重叠",
+      "category": "面域完整",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-surf-overlap",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g3-a1.item2",
+      "title": "面域缝隙",
+      "category": "面域完整",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-surf-gap",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g3-a1.item3",
+      "title": "覆盖缺失",
+      "category": "面域完整",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-surf-coverage-missing",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g3-a1.item4",
+      "title": "覆盖越界",
+      "category": "面域完整",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-surf-coverage-excess",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g3-a2",
+      "title": "边界一致性",
+      "category": "面域完整",
+      "icon": "layers",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "boundary",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g3-a2.item1",
+      "title": "共边不一致",
+      "category": "面域完整",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-surf-shared-boundary",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g3-a2.item2",
+      "title": "共边缺失对应顶点",
+      "category": "面域完整",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-surf-missing-border-vertex",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g3-a2.item3",
+      "title": "冗余分界",
+      "category": "面域完整",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-surf-redundant-boundary",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a1",
+      "title": "端点连接",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "endpoint",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a1.item1",
+      "title": "悬挂端点",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-net-dangle",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a1.item2",
+      "title": "未接到位",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-net-undershoot",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a1.item3",
+      "title": "穿越过头",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-net-overshoot",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a2",
+      "title": "节点检查",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "node-check",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a2.item1",
+      "title": "伪节点/不必要节点",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-net-pseudo-node",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a2.item2",
+      "title": "交叉未建节点",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-net-unnoded-intersection",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a2.item3",
+      "title": "仅允许端点相接",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-net-endpoint-only",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a2.item4",
+      "title": "节点度数/连接模式异常",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-net-valency",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a3",
+      "title": "网络连通",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "network",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a4",
+      "title": "点线匹配",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "point-line",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a4.item1",
+      "title": "线端点必须有配套点",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-net-endpoint-has-point",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g4-a4.item2",
+      "title": "配套点必须位于线端点",
+      "category": "线网连通",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-net-point-on-endpoint",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a1",
+      "title": "位置关系",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "position",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a1.item1",
+      "title": "必须重合/相等",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-coincident",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a1.item2",
+      "title": "必须严格位于目标内部",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-properly-inside",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a1.item3",
+      "title": "必须被单个目标覆盖",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-covered-by-one",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a1.item4",
+      "title": "必须被目标集合完整覆盖",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-covered-by-set",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a2",
+      "title": "边界关系",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "boundary-relation",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a2.item1",
+      "title": "必须落在目标边界",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-on-boundary",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a2.item2",
+      "title": "来源边界必须被覆盖",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-boundary-covered",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a3",
+      "title": "相交关系",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "intersection",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a3.item1",
+      "title": "必须相交",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-must-intersect",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a3.item2",
+      "title": "必须接触",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-must-touch",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a3.item3",
+      "title": "必须穿越",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-must-cross",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a3.item4",
+      "title": "必须重叠",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-must-overlap",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a3.item5",
+      "title": "必须相离/不得相交",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-must-be-disjoint",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a3.item6",
+      "title": "不得接触",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-must-not-touch",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a3.item7",
+      "title": "不得穿越",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-must-not-cross",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a3.item8",
+      "title": "不得重叠",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "sq-rel-must-not-overlap",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g5-a4",
+      "title": "关联数量",
+      "category": "空间关系",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "cardinality",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g6-a1",
+      "title": "质检结果",
+      "category": "结果报告",
+      "icon": "list-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "results",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g6-a2",
+      "title": "运行记录",
+      "category": "结果报告",
+      "icon": "list-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "history",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g6-a3",
+      "title": "问题复核",
+      "category": "结果报告",
+      "icon": "list-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "review",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g6-a4",
+      "title": "报告导出",
+      "category": "结果报告",
+      "icon": "file-down",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "reports",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g6-a4.item1",
+      "title": "HTML 报告",
+      "category": "结果报告",
+      "icon": "file-down",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "export-html",
+      "page": "质检"
+    },
+    {
+      "id": "gis.ref-quality.g6-a4.item2",
+      "title": "Excel 报告",
+      "category": "结果报告",
+      "icon": "file-down",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "export-excel",
+      "page": "质检"
+    }
+  ],
+  "ribbon": [
+    {
+      "tab": "质检",
+      "group": "质检任务",
+      "command": "gis.ref-quality.g1-a1",
+      "icon": "shield-check",
+      "status": "limited",
+      "target": "quality",
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "comprehensive",
+      "children": []
+    },
+    {
+      "tab": "质检",
+      "group": "质检任务",
+      "command": "gis.ref-quality.g1-a2",
+      "icon": "list-check",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "plans",
+      "children": [
+        {
+          "label": "几何有效性",
+          "icon": "shield-check",
+          "command": "gis.ref-quality.g1-a2.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "不规则图斑",
+          "icon": "shield-check",
+          "command": "gis.ref-quality.g1-a2.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "碎片多边形",
+          "icon": "shield-check",
+          "command": "gis.ref-quality.g1-a2.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "自然接边",
+          "icon": "shield-check",
+          "command": "gis.ref-quality.g1-a2.item4",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "双向覆盖一致",
+          "icon": "shield-check",
+          "command": "gis.ref-quality.g1-a2.item5",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "质检任务",
+      "command": "gis.ref-quality.g1-a3",
+      "icon": "list-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "plan-management",
+      "children": []
+    },
+    {
+      "tab": "质检",
+      "group": "几何质量",
+      "command": "gis.ref-quality.g2-a1",
+      "icon": "pentagon",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "spatial-reference",
+      "children": [
+        {
+          "label": "坐标系缺失",
+          "icon": "map-pinned",
+          "command": "gis.ref-quality.g2-a1.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "坐标基准不符",
+          "icon": "map-pinned",
+          "command": "gis.ref-quality.g2-a1.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "坐标值异常",
+          "icon": "map-pinned",
+          "command": "gis.ref-quality.g2-a1.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "几何类型不符",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a1.item4",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "几何质量",
+      "command": "gis.ref-quality.g2-a2",
+      "icon": "pentagon",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "geometry-validity",
+      "children": [
+        {
+          "label": "空几何",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a2.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "退化几何",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a2.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "环未闭合",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a2.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "自相交",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a2.item4",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "自重叠",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a2.item5",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "自接触",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a2.item6",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "环关系异常",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a2.item7",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "重复顶点",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a2.item8",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "几何质量",
+      "command": "gis.ref-quality.g2-a3",
+      "icon": "pentagon",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "feature-structure",
+      "children": [
+        {
+          "label": "重复要素",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a3.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "禁止多部件/组合要素",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a3.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "禁止孔洞",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a3.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "部件数异常",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a3.item4",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "顶点数/节点密度异常",
+          "icon": "network",
+          "command": "gis.ref-quality.g2-a3.item5",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "禁止曲线段",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a3.item6",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "线闭合异常",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a3.item7",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "几何质量",
+      "command": "gis.ref-quality.g2-a4",
+      "icon": "pentagon",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "geometry-shape",
+      "children": [
+        {
+          "label": "线段长度异常",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a4.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "过小夹角/折返",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a4.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "线长度异常",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a4.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "面积或周长异常",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a4.item4",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "狭长碎面",
+          "icon": "pentagon",
+          "command": "gis.ref-quality.g2-a4.item5",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "面域完整",
+      "command": "gis.ref-quality.g3-a1",
+      "icon": "layers",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "coverage",
+      "children": [
+        {
+          "label": "面域重叠",
+          "icon": "layers",
+          "command": "gis.ref-quality.g3-a1.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "面域缝隙",
+          "icon": "layers",
+          "command": "gis.ref-quality.g3-a1.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "覆盖缺失",
+          "icon": "layers",
+          "command": "gis.ref-quality.g3-a1.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "覆盖越界",
+          "icon": "layers",
+          "command": "gis.ref-quality.g3-a1.item4",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "面域完整",
+      "command": "gis.ref-quality.g3-a2",
+      "icon": "layers",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "boundary",
+      "children": [
+        {
+          "label": "共边不一致",
+          "icon": "layers",
+          "command": "gis.ref-quality.g3-a2.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "共边缺失对应顶点",
+          "icon": "layers",
+          "command": "gis.ref-quality.g3-a2.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "冗余分界",
+          "icon": "layers",
+          "command": "gis.ref-quality.g3-a2.item3",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "线网连通",
+      "command": "gis.ref-quality.g4-a1",
+      "icon": "network",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "endpoint",
+      "children": [
+        {
+          "label": "悬挂端点",
+          "icon": "network",
+          "command": "gis.ref-quality.g4-a1.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "未接到位",
+          "icon": "network",
+          "command": "gis.ref-quality.g4-a1.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "穿越过头",
+          "icon": "network",
+          "command": "gis.ref-quality.g4-a1.item3",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "线网连通",
+      "command": "gis.ref-quality.g4-a2",
+      "icon": "network",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "node-check",
+      "children": [
+        {
+          "label": "伪节点/不必要节点",
+          "icon": "network",
+          "command": "gis.ref-quality.g4-a2.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "交叉未建节点",
+          "icon": "network",
+          "command": "gis.ref-quality.g4-a2.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "仅允许端点相接",
+          "icon": "network",
+          "command": "gis.ref-quality.g4-a2.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "节点度数/连接模式异常",
+          "icon": "network",
+          "command": "gis.ref-quality.g4-a2.item4",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "线网连通",
+      "command": "gis.ref-quality.g4-a3",
+      "icon": "network",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "network",
+      "children": []
+    },
+    {
+      "tab": "质检",
+      "group": "线网连通",
+      "command": "gis.ref-quality.g4-a4",
+      "icon": "network",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "point-line",
+      "children": [
+        {
+          "label": "线端点必须有配套点",
+          "icon": "network",
+          "command": "gis.ref-quality.g4-a4.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "配套点必须位于线端点",
+          "icon": "network",
+          "command": "gis.ref-quality.g4-a4.item2",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "空间关系",
+      "command": "gis.ref-quality.g5-a1",
+      "icon": "crosshair",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "position",
+      "children": [
+        {
+          "label": "必须重合/相等",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a1.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "必须严格位于目标内部",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a1.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "必须被单个目标覆盖",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a1.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "必须被目标集合完整覆盖",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a1.item4",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "空间关系",
+      "command": "gis.ref-quality.g5-a2",
+      "icon": "crosshair",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "boundary-relation",
+      "children": [
+        {
+          "label": "必须落在目标边界",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a2.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "来源边界必须被覆盖",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a2.item2",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "空间关系",
+      "command": "gis.ref-quality.g5-a3",
+      "icon": "crosshair",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "intersection",
+      "children": [
+        {
+          "label": "必须相交",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a3.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "必须接触",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a3.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "必须穿越",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a3.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "必须重叠",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a3.item4",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "必须相离/不得相交",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a3.item5",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "不得接触",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a3.item6",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "不得穿越",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a3.item7",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "不得重叠",
+          "icon": "crosshair",
+          "command": "gis.ref-quality.g5-a3.item8",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "质检",
+      "group": "空间关系",
+      "command": "gis.ref-quality.g5-a4",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "cardinality",
+      "children": []
+    },
+    {
+      "tab": "质检",
+      "group": "结果报告",
+      "command": "gis.ref-quality.g6-a1",
+      "icon": "list-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "results",
+      "children": []
+    },
+    {
+      "tab": "质检",
+      "group": "结果报告",
+      "command": "gis.ref-quality.g6-a2",
+      "icon": "list-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "history",
+      "children": []
+    },
+    {
+      "tab": "质检",
+      "group": "结果报告",
+      "command": "gis.ref-quality.g6-a3",
+      "icon": "list-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "review",
+      "children": []
+    },
+    {
+      "tab": "质检",
+      "group": "结果报告",
+      "command": "gis.ref-quality.g6-a4",
+      "icon": "file-down",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
+      "referenceKey": "reports",
+      "children": [
+        {
+          "label": "HTML 报告",
+          "icon": "file-down",
+          "command": "gis.ref-quality.g6-a4.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "Excel 报告",
+          "icon": "file-down",
+          "command": "gis.ref-quality.g6-a4.item2",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "mainButtons": 21,
+    "subItems": 61,
+    "commandCount": 82,
+    "real": 0,
+    "limited": 0,
+    "placeholder": 68,
+    "menus": 14
+  }
+}

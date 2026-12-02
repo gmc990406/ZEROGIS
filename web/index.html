@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#0c1522"/>
+<title>ZEROGIS · 空间信息工作站</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="/vendor/maplibre-gl.css"/>
+<link rel="stylesheet" href="/style.css"/>
+<link rel="stylesheet" href="/workstation-v02.css"/>
+<link rel="stylesheet" href="/workstation-bottom.css"/>
+<link rel="stylesheet" href="/gw-b3-attribute.css"/>
+<link rel="stylesheet" href="/gw-table-tools.css?v=20261201-column-tools-v2"/>
+<link rel="stylesheet" href="/design-system.css?v=20261201-column-tools-v2"/>
+<link rel="stylesheet" href="/diagnostic-center-v12.css"/>
+<link rel="stylesheet" href="/file-browser-v05.css"/>
+<link rel="stylesheet" href="/gw-path-picker.css"/>
+<link rel="stylesheet" href="/layer-tree-v10.css"/>
+
+<link rel="stylesheet" href="/gw-map-annotations-v1.css"/>
+<link rel="stylesheet" href="/gw-map-v5-panels.css"/>
+<link rel="stylesheet" href="/attribute-table-v10.css?v=20261201-column-tools-v2"/>
+<link rel="stylesheet" href="/editor-workspace-v1.css?v=20261201-column-tools-v2"/>
+<link rel="stylesheet" href="/gw-right-dock.css?v=20261130-right-dock"/>
+<link rel="stylesheet" href="/gw-editor-attributes.css?v=20261130-right-dock"/>
+<link rel="stylesheet" href="/gw-editor-feature-panels.css?v=20261130-feature-edit"/>
+<link rel="stylesheet" href="/gis-interactions-v06.css"/>
+<link rel="stylesheet" href="/v07-experience.css"/>
+<link rel="stylesheet" href="/ui-governance-v13.css"/>
+<link rel="stylesheet" href="/theme-night.css?v=20261201-column-tools-v2"/>
+<link rel="stylesheet" href="/theme-day.css?v=20261201-column-tools-v2"/>
+<link rel="stylesheet" href="/ribbon-reference.css"/>
+<link rel="stylesheet" href="/zerogis-icons.css"/>
+<link rel="stylesheet" href="/zerogis-login.css"/>
+<link rel="stylesheet" href="/zerogis-window.css"/>
+<link rel="stylesheet" href="/zerogis-theme-contract.css?v=20261201-column-tools-v2"/>
+<link rel="stylesheet" href="/gis-live-preview.css"/>
+<link rel="stylesheet" href="/zerogis-entrance.css?v=20261120-startup-readiness"/>
+<link rel="stylesheet" href="/zerogis-icons-v2.css"/>
+<link rel="stylesheet" href="/zerogis-pointers-v2.css"/>
+<link rel="stylesheet" href="/gw-backstage.css"/><link rel="stylesheet" href="/map-tools-v1.css"/>
+<link rel="stylesheet" href="/gw-layer-properties.css?v=20261202-lprop"/>
+<script src="/diagnostics-v11.js?v=20261201-visibility" defer></script>
+<script src="/diagnostic-center-v12.js" defer></script>
+<script src="/vendor/maplibre-gl.js" defer></script>
+<script src="/maplibre-native.js?v=20261201-table-selection" defer></script>
+<script src="/gw-symbology.js" defer></script>
+<script src="/gw-style07-core.js" defer></script>
+<script src="/gw-decor07.js" defer></script>
+<script src="/gw-b07-library.js" defer></script>
+<script src="/gw-b07-xml.js" defer></script>
+<script src="/gw-labels07.js" defer></script>
+<script src="/gw-style07.js" defer></script>
+<script src="/ui-governance-v13.js?v=20261118-editor-gdb" defer></script>
+<script src="/ui-control-manager-v13.js" defer></script>
+<script src="/gis-live-preview.js?v=20261120-editor-display" defer></script>
+<script src="/gw-snapping.js?v=20261201-snap" defer></script>
+<script src="/draw-preview-v13.js" defer></script>
+<script src="/gw-extensions.js?v=20261118-editor-v4" defer></script>
+<script src="/zerogis-icons.js" defer></script>
+<script src="/zerogis-icons-v2.js" defer></script>
+<script src="/zerogis-entrance.js?v=20261120-startup-readiness" defer></script>
+<script src="/app.js?v=20261130-editor-attr" defer></script>
+<script src="/ribbon-reference.js" defer></script>
+<script src="/extensions-loader.js" defer></script>
+<script src="/layer-tree-v10.js?v=20261119-editor-visibility" defer></script>
+<script src="/attribute-table-v10.js?v=20261201-column-tools-v2" defer></script>
+<script src="/workstation-bottom.js" defer></script>
+<script src="/gw-b3-attribute.js?v=20261201-column-tools-v2" defer></script>
+<script src="/workstation-v02.js?v=20261201-column-tools-v2" defer></script>
+<script src="/ui-system.js?v=20261201-column-tools-v2" defer></script>
+<script src="/interaction-v05.js?v=20261126-ui-readiness" defer></script>
+<script src="/gw-field-management.js?v=20261201-column-tools-v2" defer></script>
+<script src="/editor-workspace-v1.js?v=20261201-column-tools-v2" defer></script>
+<script src="/gw-right-dock.js?v=20261130-doc-bind" defer></script>
+<script src="/gw-editor-attributes.js?v=20261130-flash-clear" defer></script>
+<script src="/gw-editor-feature-panels.js?v=20261130-feature-edit" defer></script>
+<script src="/gw-editor-adv-panels.js?v=20261130-adv-edit" defer></script>
+<script src="/gw-table-relations.js?v=20261201-column-tools-v2" defer></script>
+<script src="/gw-table-tools.js?v=20261201-column-tools-v2" defer></script>
+<script src="/gw-table-column-tools.js?v=20261201-column-tools-v2" defer></script>
+<script src="/file-browser-v05.js?v=20261120-map-add-wait" defer></script>
+<script src="/gw-path-picker.js" defer></script>
+<script src="/gw-downloader.js?v=20261202-dl" defer></script>
+<script src="/gw-crs-picker.js?v=20261202-crs" defer></script>
+<script src="/gw-data-create-export.js?v=20261202-dce" defer></script>
+<script src="/toolbox-b08.js" defer></script>
+<script src="/map-documents-v07.js?v=20261130-doc-bind" defer></script>
+<script src="/gw-map-annotations-v1.js" defer></script>
+<script src="/gw-map-v5-panels.js" defer></script><script src="/map-tools-v1.js" defer></script>
+<script src="/gw-project.js" defer></script>
+<script src="/native-progressive-v1.js" defer></script>
+<script src="/gw-backstage.js?v=20261120-startup-prewarm" defer></script>
+<!-- GIS viewport is now served by C++ native MVT and MapLibre WebGL; no Leaflet Canvas transport. -->
+<script src="/gis-row-interactions-v06.js" defer></script>
+<script src="/gw-layer-properties.js?v=20261202-lprop" defer></script>
+
+</head>
+<body>
+<section id="login-screen" class="login-screen zg-login-screen">
+ <div class="login-shell zg-login-shell">
+  <div class="zg-login-art">
+   <div class="zg-art-grid" aria-hidden="true"></div>
+   <div class="zg-art-glow zg-art-glow-a" aria-hidden="true"></div>
+   <div class="zg-art-glow zg-art-glow-b" aria-hidden="true"></div>
+
+   <div class="zg-login-brand">
+    <div class="zg-brand-mark"><img src="/zerogis-mark.svg" alt="" width="34" height="34"/></div>
+    <div><b>ZEROGIS</b><small>SPATIAL WORKSTATION</small></div>
+   </div>
+
+   <div class="zg-login-scene" aria-hidden="true">
+    <svg class="zg-iso-svg" viewBox="0 0 380 260" width="380" height="260" focusable="false">
+     <defs>
+      <linearGradient id="zg-plane-1" x1="0%" y1="0%" x2="100%" y2="100%">
+       <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.14"/>
+       <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.03"/>
+      </linearGradient>
+      <linearGradient id="zg-plane-2" x1="0%" y1="0%" x2="100%" y2="100%">
+       <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.22"/>
+       <stop offset="100%" stop-color="#0284C7" stop-opacity="0.06"/>
+      </linearGradient>
+      <linearGradient id="zg-parcel-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+       <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.48"/>
+       <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.18"/>
+      </linearGradient>
+     </defs>
+     <!-- Subtle orbital coordinate arcs -->
+     <ellipse cx="190" cy="142" rx="164" ry="74" fill="none" stroke="#7DD3FC" stroke-opacity="0.12" stroke-width="1" stroke-dasharray="3 5"/>
+     <ellipse cx="190" cy="142" rx="122" ry="52" fill="none" stroke="#5EEAD4" stroke-opacity="0.14" stroke-width="1"/>
+     <!-- Layer 1: Base Terrain / Contour Plane -->
+     <g class="zg-iso-layer-1">
+      <polygon points="190,118 334,174 190,232 46,174" fill="url(#zg-plane-1)" stroke="#7DD3FC" stroke-opacity="0.26" stroke-width="1"/>
+      <path d="M98,174 Q146,154 194,170 T286,172" fill="none" stroke="#7DD3FC" stroke-opacity="0.25" stroke-width="1.1"/>
+      <path d="M122,190 Q170,170 218,186 T268,186" fill="none" stroke="#5EEAD4" stroke-opacity="0.22" stroke-width="1"/>
+      <path d="M144,154 Q188,142 238,158" fill="none" stroke="#7DD3FC" stroke-opacity="0.18" stroke-width="1"/>
+     </g>
+     <!-- Layer 2: Cadastre Vector Mesh Plane -->
+     <g class="zg-iso-layer-2">
+      <polygon points="190,74 334,130 190,188 46,130" fill="url(#zg-plane-2)" stroke="#5EEAD4" stroke-opacity="0.38" stroke-width="1.1"/>
+      <path d="M118,102 L262,159 M154,88 L298,145 M226,88 L82,145 M262,102 L118,159" stroke="#99F6E4" stroke-opacity="0.24" stroke-width="1"/>
+      <polygon points="154,116 210,94 252,118 196,142" fill="#0EA5E9" fill-opacity="0.14" stroke="#7DD3FC" stroke-opacity="0.45" stroke-width="1"/>
+     </g>
+     <!-- Vertical projection guide beams -->
+     <g stroke="#5EEAD4" stroke-opacity="0.3" stroke-width="1" stroke-dasharray="2.5 3.5">
+      <line x1="154" y1="68" x2="154" y2="116"/>
+      <line x1="252" y1="70" x2="252" y2="118"/>
+      <line x1="196" y1="94" x2="196" y2="142"/>
+     </g>
+     <!-- Layer 3: Active Precision Parcel & Survey Vertices -->
+     <g class="zg-iso-layer-3">
+      <polygon points="154,68 210,46 252,70 196,94" fill="url(#zg-parcel-glow)" stroke="#A5F3FC" stroke-width="1.7" stroke-linejoin="round"/>
+      <path class="zg-iso-trace" d="M154,68 L210,46 L252,70 L196,94 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="1.3" stroke-dasharray="6 6"/>
+      <circle class="zg-iso-pulse" cx="210" cy="46" r="10" fill="none" stroke="#5EEAD4" stroke-width="1.3"/>
+      <g fill="#082F49" stroke="#CCFBF1" stroke-width="2">
+       <circle cx="154" cy="68" r="4"/>
+       <circle cx="210" cy="46" r="4.5"/>
+       <circle cx="252" cy="70" r="4"/>
+       <circle cx="196" cy="94" r="4"/>
+      </g>
+     </g>
+    </svg>
+    <div class="zg-telemetry-bar">
+     <span><i class="zg-tel-dot"></i>EPSG:4549</span>
+     <span>WebGL 2.0</span>
+     <span>C++ Core</span>
+    </div>
+   </div>
+
+   <div class="zg-login-art-bottom">
+    <span class="zg-overline">SPATIAL INTELLIGENCE</span>
+    <h1>精密空间数据工作站</h1>
+   </div>
+  </div>
+
+  <div class="login-panel zg-login-panel">
+   <div class="zg-login-top">
+    <span class="zg-status-badge"><span class="zg-local-dot"></span><span>本地工作站已就绪</span></span>
+    <div id="zg-login-theme-switch" class="gw-theme-picker gw-theme-segmented zg-login-theme-picker" role="group" aria-label="登录和主界面外观主题" title="登录及工作站统一外观">
+     <button type="button" class="gw-theme-opt" data-gw-theme-option="light" title="切换为日间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>日间</span></button>
+     <button type="button" class="gw-theme-opt" data-gw-theme-option="dark" title="切换为夜间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>夜间</span></button>
+    </div>
+   </div>
+
+   <div class="login-center zg-login-center">
+    <div class="zg-form-header">
+     <span class="zg-login-title-overline">WELCOME BACK</span>
+     <h2>登录工作站</h2>
+     <p>输入您的本地账户凭据以启动空间工作区</p>
+    </div>
+
+    <form id="login-form" autocomplete="on">
+     <div class="zg-field-group">
+      <label for="login-user">用户名</label>
+      <div class="input-wrap"><i data-icon="user-round"></i><input id="login-user" name="username" autocomplete="username" value="admin" placeholder="请输入用户名" required/></div>
+     </div>
+     <div class="zg-field-group">
+      <div class="label-row"><label for="login-pass">登录密码</label><span>本地安全会话</span></div>
+      <div class="input-wrap"><i data-icon="lock-keyhole"></i><input id="login-pass" name="password" autocomplete="current-password" type="password" placeholder="请输入密码" required/><button class="password-toggle" id="reveal-password" aria-label="显示或隐藏密码" title="显示或隐藏密码" type="button"><svg class="zg-eye-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="zg-eye-closed" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></div>
+     </div>
+     <div class="zg-login-options">
+      <label class="zg-remember-label" for="login-remember">
+       <input id="login-remember" type="checkbox"/>
+       <span>记住密码（下次打开免输入）</span>
+      </label>
+     </div>
+     <div id="login-error" class="login-error" aria-live="polite" hidden></div>
+     <button id="login-submit" type="submit" class="login-submit"><span>进入工作站</span><svg class="zg-submit-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+    </form>
+
+    <div class="zg-credential-pill">
+     <i data-icon="shield-check"></i>
+     <span class="zg-cred-text">测试账户 <b>admin</b> / <b>123456</b></span>
+     <button type="button" class="zg-quickfill-btn" onclick="document.getElementById('login-user').value='admin';document.getElementById('login-pass').value='123456';document.getElementById('login-submit').focus();">一键填入</button>
+    </div>
+   </div>
+
+   <div class="zg-login-footer">
+    <span>© 2026 ZEROGIS</span>
+   </div>
+  </div>
+ </div>
+</section>
+<section id="zg-entrance" class="zg-entrance" hidden aria-label="ZEROGIS 入场准备">
+ <div class="zg-entrance-grid" aria-hidden="true"></div>
+ <div class="zg-entrance-scan" aria-hidden="true"></div>
+ <div class="zg-entrance-corner zg-entrance-corner-tl" aria-hidden="true">ZEROGIS / SECURE WORKSPACE</div>
+ <div class="zg-entrance-corner zg-entrance-corner-tr" aria-hidden="true">LOCAL • GIS CORE</div>
+ <div class="zg-entrance-center">
+  <div class="zg-entrance-halo" aria-hidden="true">
+   <svg viewBox="0 0 220 220" focusable="false">
+    <circle class="zg-enter-track" cx="110" cy="110" r="92"/>
+    <circle class="zg-enter-track-2" cx="110" cy="110" r="72"/>
+    <circle class="zg-enter-ring" cx="110" cy="110" r="92"/>
+    <path class="zg-enter-guide" d="M110 4v34m0 144v34M4 110h34m144 0h34"/>
+    <path class="zg-enter-node" d="M46 64l64-24 64 24v92l-64 24-64-24zM46 64l64 34 64-34M110 98v82"/>
+   </svg>
+   <img src="/zerogis-mark.svg" alt="" width="62" height="62"/>
+  </div>
+  <div class="zg-entrance-eyebrow">SPATIAL INTELLIGENCE / DESKTOP</div>
+  <h2>ZEROGIS</h2>
+  <p id="zg-entrance-stage" role="status">正在准备空间工作站</p>
+  <div class="zg-entrance-preparation">
+   <div class="zg-entrance-preparation-head">
+    <span>入场准备</span>
+    <strong id="zg-entrance-preparation-count" aria-live="polite">0 / 5 项已处理</strong>
+   </div>
+   <div id="zg-entrance-progress" class="zg-entrance-progress" role="progressbar"
+        aria-label="入场准备进度" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span></span></div>
+   <ul class="zg-entrance-phases">
+    <li>工作站窗口 <strong id="zg-entrance-window">等待就绪</strong></li>
+    <li>扩展组件 <strong id="zg-entrance-plugin-count">正在扫描</strong></li>
+    <li>原生 GIS 进程 <strong id="zg-entrance-native">正在准备</strong></li>
+    <li>QGIS C++ <strong id="zg-entrance-qgis">正在准备</strong></li>
+    <li>地图首帧 <strong id="zg-entrance-map">等待渲染</strong></li>
+   </ul>
+   <div class="zg-entrance-plugin-detail" id="zg-entrance-plugin-detail" hidden></div>
+  </div>
+ </div>
+</section>
+<div id="app-shell" class="app-shell" hidden>
+ <header class="titlebar">
+<div class="zg-title-left" aria-label="ZEROGIS 文件与数据">
+  <div class="identity"><div class="identity-mark zg-identity-mark"><img src="/zerogis-mark.svg" width="29" height="29" alt=""/></div><div class="identity-name zg-identity-name">ZERO<span>GIS</span><small>SPATIAL WORKSTATION</small></div></div>
+  <div class="title-separator"></div>
+  <button class="quick-file" id="top-file"><i data-icon="folder-open"></i> 文件</button>
+  <div class="workspace-caption" title="显示当前打开的本地数据，不代表另建工作区"><i data-icon="database"></i><span id="gw-source-caption">本地数据 · 尚未添加</span> <span class="dirty-dot" id="dirty-dot" hidden>●</span></div>
+</div>
+<div class="zg-title-center" aria-label="全局工具搜索">
+  <button id="global-search-trigger" class="global-search"><i data-icon="search"></i><span>搜索工具、数据、命令...</span><kbd>Ctrl K</kbd></button>
+</div>
+<div class="zg-title-actions" aria-label="外观与窗口工具">
+  <div class="title-right"><div class="gw-theme-picker gw-theme-segmented" role="group" aria-label="软件外观主题"><button type="button" class="gw-theme-opt" data-gw-theme-option="light" title="切换为日间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>日间</span></button><button type="button" class="gw-theme-opt" data-gw-theme-option="dark" title="切换为夜间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>夜间</span></button></div><span class="engine-status"><span class="online-dot"></span> 本地服务正常</span><button class="title-icon" id="gw-diag-open" title="系统诊断中心：心跳与日志" aria-label="打开系统诊断中心"><i data-icon="activity"></i></button><button class="title-icon" id="notifications" title="通知"><i data-icon="bell"></i></button>
+    <button class="account-button" id="account-menu-btn"><span class="avatar">A</span><span>admin</span><i data-icon="chevron-down"></i></button>
+  </div>
+   <div id="zg-window-controls" role="group" aria-label="ZEROGIS 窗口操作">
+    <button type="button" id="zg-win-min" data-zg-window-action="minimize"
+            title="最小化" aria-label="最小化窗口">
+     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>
+    </button>
+    <button type="button" id="zg-win-max" data-zg-window-action="toggle-maximize"
+            title="还原窗口" aria-label="还原窗口">
+     <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path class="zg-icon-restore" d="M5 3.5h7.5v7.5H11M3.5 6H10v6.5H3.5z"/>
+      <path class="zg-icon-maximize" d="M3.5 3.5h9v9h-9z"/>
+     </svg>
+    </button>
+    <button type="button" class="zg-win-close" id="zg-win-close" data-zg-window-action="close"
+            title="关闭 ZEROGIS" aria-label="关闭 ZEROGIS 并释放应用进程">
+     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+    </button>
+   </div>
+</div>
+   <div id="account-menu" class="account-menu popover" hidden><div class="account-meta"><b>admin</b><small>本地演示管理员</small></div><button id="logout-btn"><i data-icon="log-out"></i> 退出登录</button></div>
+ </header>
+ <section class="ribbon" aria-label="GIS Ribbon 工具区">
+  <div class="ribbon-tabs" role="tablist" id="ribbon-tabs"></div>
+  <div class="ribbon-content" id="ribbon-content"></div>
+ </section>
+ <div class="workbody">
+  <aside id="left-dock" class="dock left-dock">
+   <div class="dock-head"><span><i data-icon="panel-left"></i> 资源管理器</span><div class="dock-head-actions"><button id="left-collapse" title="折叠资源管理器"><i data-icon="panel-left-close"></i></button></div></div>
+   <div class="dock-tabs"><button class="dock-tab active" data-lefttab="layers">图层</button><button class="dock-tab" data-lefttab="markers">标记</button><button class="dock-tab" data-lefttab="catalog">目录</button><button class="dock-tab" data-lefttab="toolbox">工具</button></div>
+   <div class="dock-content" id="left-layers">
+        <div class="tree-group-heading"><i data-icon="chevron-down"></i><span>图层列表</span><span id="layer-count">0</span></div>
+    <div id="layer-list" class="layer-list"></div>
+    
+   </div>
+       <div class="dock-content" id="left-markers" hidden aria-label="标记"></div>
+    <div class="dock-content" id="left-catalog" hidden aria-label="数据资源目录"></div>
+   <div class="dock-content" id="left-toolbox" hidden>
+    <div class="section-caption">专业 GIS 工具</div>
+    <div class="tool-tree" id="toolbox-legacy">
+     <button data-command="query"><i data-icon="search"></i> 全属性查询</button>
+     <button data-command="quality"><i data-icon="shield-check"></i> 几何基础质检</button>
+     <button data-command="measure"><i data-icon="ruler"></i> 距离测量</button>
+     <button data-command="style"><i data-icon="palette"></i> 图层符号管理</button>
+     <button data-command="engine"><i data-icon="cpu"></i> 引擎状态</button>
+    </div>
+    <div class="section-caption">工具注册表</div>
+    <div id="toolbox-registry" class="toolbox-registry">
+     <input id="toolbox-search" type="search" maxlength="100" placeholder="搜索工具名称、分类或关键词" aria-label="搜索工具"/>
+     <div id="toolbox-categories" class="toolbox-categories"></div>
+     <div id="toolbox-list" class="tool-tree"></div>
+     <form id="toolbox-params" class="toolbox-params" hidden></form>
+     <div id="toolbox-result" class="toolbox-result" hidden></div>
+    </div>
+   </div>
+   
+  </aside>
+  <div class="resize-handle" id="left-resize" title="拖动调整资源管理器宽度"></div>
+  <div class="center-work">
+   <div class="document-tabs"><button class="doc-tab active" data-doc="map"><i data-icon="map"></i> 地图视图 <i data-icon="x" class="doc-close"></i></button><span class="doc-spacer"></span><button id="toggle-right" hidden title="恢复已隐藏的右侧详情面板"><i data-icon="panel-right"></i></button></div>
+   <div class="map-stage" id="map-stage">
+    <div class="map-view" id="map"></div>
+    
+    <div id="map-empty" hidden aria-hidden="true"></div>
+    
+    
+    
+   </div>
+   <div class="tabular-view" id="tabular-view" hidden><div class="standalone-table-head"><b>属性数据</b><small>表格数据与当前图层联动</small></div><div id="table-standalone"></div></div>
+   <div class="scene-placeholder" id="scene-placeholder" hidden><i data-icon="boxes"></i><b>三维场景工作区</b><p>此阶段保留多文档入口。Cesium 与 PyQGIS 三维数据服务将在后续正式接入。</p><button data-doc="map">返回二维地图</button></div>
+
+  </div>
+  <div class="resize-handle" id="right-resize" title="拖动调整属性检查器宽度" hidden></div>
+  <aside id="right-dock" class="dock right-dock" hidden>
+   <div class="dock-head"><span><i data-icon="sliders-horizontal"></i> 属性与地图内容</span><div class="dock-head-actions"><button id="right-collapse" title="隐藏属性检查器"><i data-icon="panel-right-close"></i></button></div></div>
+   <div class="dock-tabs gw-v5-dock-tabs"><button class="dock-tab active" data-righttab="details">属性</button><button class="dock-tab" data-righttab="symbol">符号</button><button class="dock-tab" data-righttab="quality">质检</button></div>
+   <div class="inspector-body" id="inspector-body"><div class="inspector-placeholder"><i data-icon="mouse-pointer-2"></i><b>尚未选择要素</b><p>点击地图上的要素，查看属性与详细信息</p></div></div>
+  </aside>
+ </div>
+ <footer class="statusbar"><div><span class="status-ok"><i data-icon="check-circle-2"></i> 就绪</span><span class="status-divider"></span><span id="status-msg">系统已启动</span></div><div><span id="status-features">0 要素</span><span class="status-divider"></span><span id="map-coordinates">经度 --　纬度 --</span><span class="status-divider"></span><span>EPSG:4326</span><span class="status-divider"></span><span id="status-scale">缩放 --</span><span class="status-divider"></span><span><i data-icon="cpu"></i> C++ GIS Core · WebGL</span><button type="button" class="task-status-button gw-diag-status-entry" id="gw-diag-status-open" title="查看系统心跳与日志"><i data-icon="heart-pulse"></i><span>系统诊断</span></button><button type="button" class="task-status-button" id="task-center-trigger" aria-haspopup="dialog" aria-expanded="false"><i data-icon="list-check"></i><span>任务中心</span><span id="task-running" class="task-running" hidden>0</span></button></div></footer>
+ <div class="rail-reopen" id="left-reopen" hidden><button id="left-show"><i data-icon="panel-left-open"></i></button></div>
+</div>
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+<div id="gis-context-menu" class="gis-context-menu" role="menu" hidden></div>
+<section id="task-center" class="task-center" role="dialog" aria-label="后台任务中心" hidden>
+  <header class="task-center-header"><div><strong>任务中心</strong><small>本地 Python GIS 任务</small></div><button id="task-center-close" title="关闭任务面板"><i data-icon="x"></i></button></header>
+  <div class="task-center-toolbar"><span id="task-summary">暂无任务</span><button id="task-history" type="button">历史</button><button id="task-start-inventory">运行图层统计</button><button id="task-clear">清理已结束</button></div>
+  <div id="task-history-pager" class="task-center-toolbar" hidden>
+   <button type="button" id="task-history-prev">上一页</button>
+   <select id="task-history-status" aria-label="历史状态"><option value="">全部状态</option><option value="queued">排队中</option><option value="running">运行中</option><option value="completed">已完成</option><option value="cancelled">已取消</option><option value="failed">失败</option></select>
+   <span id="task-history-page"></span>
+   <button type="button" id="task-history-next">下一页</button>
+  </div>
+  <div id="task-center-list" class="task-center-list"></div>
+  <footer class="task-center-foot"><i data-icon="cpu"></i> 关闭面板不影响后台任务。已结束记录保存在本机任务历史，只对当前登录会话可见。</footer>
+</section>
+<div class="modal-scrim" id="modal-scrim" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><b id="modal-title"></b><button id="modal-close"><i data-icon="x"></i></button></div><div class="modal-content" id="modal-content"></div><div class="modal-foot"><button id="modal-dismiss">关闭</button><button class="primary" id="modal-confirm">确定</button></div></div></div>
+<div class="command-scrim" id="command-scrim" hidden><div class="command-box" role="dialog" aria-modal="true" aria-label="搜索工作站命令"><div class="command-head"><i data-icon="search"></i><input id="command-input" placeholder="输入工具名称、查询、质检…" autocomplete="off"/><kbd>ESC</kbd></div><div class="command-results" id="command-results"></div><div class="command-footer">↑ ↓ 选择　　Enter 执行　　Esc 关闭</div></div></div>
+</body></html>

@@ -1,0 +1,20 @@
+/* In-map SVG interaction previews. Independent of MapLibre WebGL tile/style pipeline. */
+#map > .gw-live-preview{
+ position:absolute;inset:0;width:100%;height:100%;z-index:8;
+ display:block;pointer-events:none;overflow:hidden;
+ user-select:none;-webkit-user-select:none;
+ color:var(--gw-brand,#1485b6);
+}
+#map > .gw-live-preview[hidden]{display:none!important;}
+.gw-live-box{fill:rgba(25,136,201,.12);stroke:#107db7;stroke-width:1.7;
+ stroke-dasharray:6 4;vector-effect:non-scaling-stroke;}
+.gw-live-line{fill:none;stroke:#087cbb;stroke-width:2.2;stroke-dasharray:6 4;
+ stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;}
+.gw-live-fill{fill:rgba(18,134,205,.16);stroke:none;}
+.gw-live-vertex{fill:#fff;stroke:#127bb5;stroke-width:1.8;
+ vector-effect:non-scaling-stroke;}
+.gw-live-cursor{fill:#fff;stroke:#087cbb;stroke-width:2;
+ vector-effect:non-scaling-stroke;}
+.gw-live-label{fill:#0e5480;stroke:#fff;stroke-width:3px;
+ paint-order:stroke fill;font:600 11px/1.1 "Segoe UI","Microsoft YaHei",sans-serif;}
+:root[data-gw-theme="dark"] .gw-live-label{fill:#0e5480;}

@@ -1,0 +1,31 @@
+"use strict";
+const path=require("node:path"),fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const memory=new Map();
+const storage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+const window={};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../web/gw-b07-library.js"),"utf8"),
+ {window,localStorage:storage,JSON,Object,String,Array,Set,Error,console});
+const L=window.GWB07Library;
+const preset={schema:"zerogis.symbol-preset",version:1,color:"#336699",opacity:.8,weight:2,radius:5,
+ decoration:{marker:"circle",strokeColor:"#000000",strokeWidth:2,dash:"solid",pattern:"diagonal"}};
+assert.equal(L.list().length,0);
+L.save("宗地边界","polygon",preset);
+assert.equal(L.list("polygon")[0].name,"宗地边界");
+assert.deepEqual(JSON.parse(JSON.stringify(L.get("宗地边界","polygon"))),preset);
+L.save("宗地边界","polygon",{...preset,color:"#775533"});
+assert.equal(L.list().length,1,"overwrite same name must not duplicate");
+assert.equal(L.get("宗地边界","polygon").color,"#775533");
+assert.equal(L.get("宗地边界","line"),null);
+assert.throws(()=>L.save("  空格","polygon",preset));
+assert.throws(()=>L.save("<script>\u0000","polygon",preset));
+assert.throws(()=>L.save("矢量","raster",preset));
+const exported=JSON.parse(JSON.stringify(L.read()));
+assert.ok(exported.entries[0].preset.color);
+assert.equal(L.remove("宗地边界","polygon"),true);
+assert.equal(L.remove("宗地边界","polygon"),false);
+L.importLibrary(exported);
+assert.equal(L.list("polygon").length,1);
+assert.throws(()=>L.importLibrary({...exported,extra:"bad"}));
+assert.throws(()=>L.importLibrary({...exported,entries:[...exported.entries,...exported.entries]}));
+memory.set(L.KEY,"{bad");assert.throws(()=>L.read());
+console.log("B07_NAMED_SYMBOL_LIBRARY_PERSISTENCE_IMPORT_VALIDATION_PASS");

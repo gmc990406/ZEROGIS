@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="ZEROGIS">
+<rect x="2" y="2" width="96" height="96" rx="23" fill="#0B4662"/>
+<circle cx="50" cy="50" r="35" stroke="#67DCCB" stroke-width="5" fill="none"/>
+<ellipse cx="50" cy="50" rx="23" ry="35" stroke="#7ECAD6" stroke-width="2.5" fill="none" opacity=".75"/>
+<path d="M19 50h62" stroke="#59B7C8" stroke-width="2.4" opacity=".75"/>
+<path d="M29 31h43L29 70h43" stroke="#F7FDFF" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m25 82 25 10 25-10" stroke="#63DCC5" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

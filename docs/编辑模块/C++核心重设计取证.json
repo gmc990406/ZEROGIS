@@ -1,0 +1,36 @@
+[
+  {
+    "file": "release/server/gis_core_client.py",
+    "lines": "138–230",
+    "fact": "Worker.release_path/timeout/cancel/error会kill；有状态core必须改变这些生命周期语义"
+  },
+  {
+    "file": "release/server/gis_core_client.py",
+    "lines": "236–265",
+    "fact": "当前配置2瓦片+2控制+1索引worker，控制请求随机可用派发；新设计预留一个现有控制槽作owner"
+  },
+  {
+    "file": "release/server/gdal_runtime.py",
+    "lines": "54–67,124–222",
+    "fact": "统一GDAL任务总4槽，viewport最多2；owner不得增加并发体系"
+  },
+  {
+    "file": "release/server/edit_sessions.py",
+    "lines": "140–161,216–224",
+    "fact": "当前Python持有sessions/leases，deepcopy与全量草稿持久化；这仍是现有运行时事实"
+  },
+  {
+    "file": "release/native/src/EditV1/gis_core.cpp",
+    "lines": "1616,1635起",
+    "fact": "现有native为请求级JSON-lines入口，未成为完整会话状态owner"
+  },
+  {
+    "file": "native/CMakeLists.txt",
+    "lines": "1–19",
+    "fact": "独立C++17、自有GDAL/PROJ，不能引用参考项目依赖"
+  },
+  {
+    "file": "third_party/gdal/include/sqlite3.h; third_party/gdal/lib/sqlite3*.lib; third_party/gdal/bin/sqlite3.dll",
+    "fact": "候选SDK文件存在；不表示已验证原生链接、位数、版本或许可证"
+  }
+]

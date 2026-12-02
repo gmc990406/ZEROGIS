@@ -1,0 +1,684 @@
+diff --git a/ogr/ogrsf_frmts/openfilegdb/filegdbindex_write.cpp b/ogr/ogrsf_frmts/openfilegdb/filegdbindex_write.cpp
+index 3430307..b9c813a 100644
+--- a/ogr/ogrsf_frmts/openfilegdb/filegdbindex_write.cpp
++++ b/ogr/ogrsf_frmts/openfilegdb/filegdbindex_write.cpp
+@@ -14,8 +14,11 @@
+ 
+ #include "filegdbtable.h"
+ #include "filegdbtable_priv.h"
++#include "zerogis_index_batch.h"
+ 
+ #include <cctype>
++#include <chrono>
++#include <cmath>
+ #include <cstdint>
+ #include <algorithm>
+ #include <limits>
+@@ -29,7 +32,7 @@ namespace OpenFileGDB
+ /*                           RemoveIndices()                            */
+ /************************************************************************/
+ 
+-void FileGDBTable::RemoveIndices()
++void FileGDBTable::RemoveIndices(const std::set<std::string>* selected)
+ {
+     if (!m_bUpdate)
+         return;
+@@ -44,6 +47,8 @@ void FileGDBTable::RemoveIndices()
+     GetIndexCount();
+     for (const auto &poIndex : m_apoIndexes)
+     {
++        if (selected && selected->find(poIndex->GetIndexName()) == selected->end())
++            continue;
+         if (m_iObjectIdField >= 0 &&
+             m_apoFields[m_iObjectIdField]->m_poIndex == poIndex.get())
+         {
+@@ -54,6 +59,7 @@ void FileGDBTable::RemoveIndices()
+         osUCIndexFieldName.toupper();
+         if (osUCIndexFieldName == osUCGeomFieldName)
+         {
++            m_nHasSpatialIndex = false;
+             VSIUnlink(
+                 CPLResetExtensionSafe(m_osFilename.c_str(), "spx").c_str());
+         }
+@@ -66,22 +72,27 @@ void FileGDBTable::RemoveIndices()
+         }
+     }
+ 
+-    m_nHasSpatialIndex = false;
++    if (!selected)
++        m_nHasSpatialIndex = false;
+ }
+ 
+ /************************************************************************/
+ /*                           RefreshIndices()                           */
+ /************************************************************************/
+ 
+-void FileGDBTable::RefreshIndices()
++bool FileGDBTable::RefreshIndices(const std::set<std::string>* selected)
+ {
+     if (!m_bUpdate)
+-        return;
++        return true;
++
++    bool success = true;
+ 
+-    RemoveIndices();
++    RemoveIndices(selected);
+ 
+     for (const auto &poIndex : m_apoIndexes)
+     {
++        if (selected && selected->find(poIndex->GetIndexName()) == selected->end())
++            continue;
+         if (m_iObjectIdField >= 0 &&
+             m_apoFields[m_iObjectIdField]->m_poIndex == poIndex.get())
+         {
+@@ -92,7 +103,9 @@ void FileGDBTable::RefreshIndices()
+             m_apoFields[m_iGeomField]->m_poIndex == poIndex.get() &&
+             m_eTableGeomType != FGTGT_MULTIPATCH)
+         {
+-            CreateSpatialIndex();
++            if (ZgOwnsTable(m_osFilename))
++                ++zgIndexBatch.spatialRefreshes;
++            success &= CreateSpatialIndex() || m_nValidRecordCount == 0;
+         }
+         else
+         {
+@@ -105,11 +118,12 @@ void FileGDBTable::RefreshIndices()
+                     eFieldType == FGFT_FLOAT32 || eFieldType == FGFT_FLOAT64 ||
+                     eFieldType == FGFT_STRING || eFieldType == FGFT_DATETIME)
+                 {
+-                    CreateAttributeIndex(poIndex.get());
++                    success &= CreateAttributeIndex(poIndex.get());
+                 }
+             }
+         }
+     }
++    return success;
+ }
+ 
+ /************************************************************************/
+@@ -811,7 +825,7 @@ static bool WriteIndex(
+ /*                         CreateSpatialIndex()                         */
+ /************************************************************************/
+ 
+-bool FileGDBTable::CreateSpatialIndex()
++bool FileGDBTable::CreateSpatialIndex(bool gridComputed)
+ {
+     if (m_iGeomField < 0 || m_adfSpatialIndexGridResolution.empty() ||
+         m_adfSpatialIndexGridResolution.size() > 3)
+@@ -826,13 +840,25 @@ bool FileGDBTable::CreateSpatialIndex()
+         return false;
+     }
+ 
++    using Clock = std::chrono::steady_clock;
++    const auto elapsedMs = [](Clock::time_point start)
++    { return std::chrono::duration<double, std::milli>(Clock::now() - start).count(); };
++    auto *timing = ZgOwnsTable(m_osFilename) ? &zgIndexBatch.spatialTiming : nullptr;
++    const char *pszGridSize = CPLGetConfigOption("OPENFILEGDB_GRID_SIZE", nullptr);
++    const double previousGrid = m_adfSpatialIndexGridResolution.front();
++    // For polygons the GDAL heuristic is the maximum encoded envelope span.
++    // Generate provisional keys while checking that span in the same FID scan.
++    const bool verifyPreviousGrid =
++        timing && !gridComputed && !pszGridSize && m_eTableGeomType == FGTGT_POLYGON &&
++        m_adfSpatialIndexGridResolution.size() == 1 && m_nValidRecordCount > 0 &&
++        previousGrid > 0 && std::isfinite(previousGrid);
++    double largestSpan = 0;
++
+     auto poGeomField =
+         cpl::down_cast<FileGDBGeomField *>(m_apoFields[m_iGeomField].get());
+-    if (m_adfSpatialIndexGridResolution.size() == 1)
++    if (!gridComputed && !verifyPreviousGrid && m_adfSpatialIndexGridResolution.size() == 1)
+     {
+         // Debug only
+-        const char *pszGridSize =
+-            CPLGetConfigOption("OPENFILEGDB_GRID_SIZE", nullptr);
+         if (pszGridSize)
+         {
+             m_bDirtyGeomFieldSpatialIndexGridRes = true;
+@@ -842,7 +868,10 @@ bool FileGDBTable::CreateSpatialIndex()
+         }
+         else
+         {
++            const auto gridStart = Clock::now();
+             ComputeOptimalSpatialIndexGridResolution();
++            if (timing)
++                timing->gridScanMs += elapsedMs(gridStart);
+             if (m_adfSpatialIndexGridResolution[0] == 0)
+                 return false;
+         }
+@@ -1161,6 +1190,7 @@ bool FileGDBTable::CreateSpatialIndex()
+     };
+ 
+     std::vector<int64_t> aSetValues;
++    const auto keyStart = Clock::now();
+     int64_t iLastReported = 0;
+     const auto nReportIncrement = m_nTotalRecordCount / 20;
+     try
+@@ -1182,6 +1212,19 @@ bool FileGDBTable::CreateSpatialIndex()
+             const OGRField *psField = GetFieldValue(m_iGeomField);
+             if (psField != nullptr)
+             {
++                if (verifyPreviousGrid)
++                {
++                    OGREnvelope envelope;
++                    if (GetFeatureExtent(psField, &envelope))
++                    {
++                        largestSpan = std::max(largestSpan, envelope.MaxX - envelope.MinX);
++                        largestSpan = std::max(largestSpan, envelope.MaxY - envelope.MinY);
++                    }
++                    // Still measure every remaining envelope once the grid is known
++                    // to differ. Keys for this provisional grid cannot be published.
++                    if (largestSpan > previousGrid)
++                        continue;
++                }
+                 auto poGeom = std::unique_ptr<OGRGeometry>(
+                     poGeomConverter->GetAsGeometry(psField));
+                 if (poGeom != nullptr && !poGeom->IsEmpty())
+@@ -1287,6 +1330,27 @@ bool FileGDBTable::CreateSpatialIndex()
+         return false;
+     }
+ 
++    if (timing)
++        timing->keyScanMs += elapsedMs(keyStart);
++
++    if (verifyPreviousGrid)
++    {
++        if (largestSpan > 0)
++        {
++            m_bDirtyGeomFieldSpatialIndexGridRes = true;
++            m_adfSpatialIndexGridResolution[0] = largestSpan;
++            poGeomField->m_adfSpatialIndexGridResolution = m_adfSpatialIndexGridResolution;
++            if (largestSpan != previousGrid)
++            {
++                ++timing->gridChanged;
++                std::vector<ValueOIDPair>().swap(asValues);
++                return CreateSpatialIndex(true);
++            }
++        }
++        ++timing->singlePass;
++    }
++
++    const auto writeStart = Clock::now();
+     const std::string osSPXFilename(
+         CPLResetExtensionSafe(m_osFilename.c_str(), "spx"));
+     VSILFILE *fp = VSIFOpenL(osSPXFilename.c_str(), "wb");
+@@ -1306,6 +1370,8 @@ bool FileGDBTable::CreateSpatialIndex()
+     CPLDebug("OpenFileGDB", "Spatial index of depth %d", nDepth);
+ 
+     VSIFCloseL(fp);
++    if (timing)
++        timing->indexWriteMs += elapsedMs(writeStart);
+ 
+     if (!bRet)
+     {
+diff --git a/ogr/ogrsf_frmts/openfilegdb/filegdbtable.cpp b/ogr/ogrsf_frmts/openfilegdb/filegdbtable.cpp
+index 4c74c9a..6369cb4 100644
+--- a/ogr/ogrsf_frmts/openfilegdb/filegdbtable.cpp
++++ b/ogr/ogrsf_frmts/openfilegdb/filegdbtable.cpp
+@@ -115,7 +115,7 @@ FileGDBTable::~FileGDBTable()
+ 
+ void FileGDBTable::Close()
+ {
+-    Sync();
++    Sync(nullptr, nullptr, true);
+ 
+     if (m_fpTable)
+         VSIFCloseL(m_fpTable);
+@@ -2008,7 +2008,7 @@ void FileGDBTable::FreeAllFieldValues(std::vector<OGRField> &asFields)
+ /*                           GetFieldValue()                            */
+ /************************************************************************/
+ 
+-const OGRField *FileGDBTable::GetFieldValue(int iCol)
++const OGRField *FileGDBTable::GetFieldValue(int iCol, const GByte** fieldStart)
+ {
+     OGRField *errorRetValue = nullptr;
+ 
+@@ -2124,6 +2124,8 @@ const OGRField *FileGDBTable::GetFieldValue(int iCol)
+     }
+ 
+     m_nLastCol = iCol;
++    if (fieldStart)
++        *fieldStart = m_pabyIterVals;
+ 
+     if (m_apoFields[iCol]->m_bNullable)
+     {
+diff --git a/ogr/ogrsf_frmts/openfilegdb/filegdbtable.h b/ogr/ogrsf_frmts/openfilegdb/filegdbtable.h
+index 9703d25..708a396 100644
+--- a/ogr/ogrsf_frmts/openfilegdb/filegdbtable.h
++++ b/ogr/ogrsf_frmts/openfilegdb/filegdbtable.h
+@@ -19,6 +19,7 @@
+ #include "ogr_geometry.h"
+ 
+ #include <limits>
++#include <set>
+ #include <string>
+ #include <vector>
+ 
+@@ -453,6 +454,7 @@ class FileGDBTable
+     bool m_bDirtyHeader = false;
+     bool m_bDirtyFieldDescriptors = false;
+     bool m_bDirtyIndices = false;
++    std::set<std::string> m_aoChangedIndexes{};
+     bool m_bDirtyGdbIndexesFile = false;
+ 
+     uint32_t m_nHeaderBufferMaxSize = 0;
+@@ -576,13 +578,14 @@ class FileGDBTable
+     void WriteFeatureOffset(uint64_t nFeatureOffset, GByte *pabyBuffer);
+     bool WriteFeatureOffset(uint64_t nFeatureOffset);
+     bool EncodeFeature(const std::vector<OGRField> &asRawFields,
+-                       const OGRGeometry *poGeom, int iSkipField);
++                       const OGRGeometry *poGeom, int iSkipField,
++                       std::vector<size_t>* fieldStarts = nullptr);
+     bool EncodeGeometry(const FileGDBGeomField *poGeomField,
+                         const OGRGeometry *poGeom);
+     bool RewriteTableToAddLastAddedField();
+     void CreateGdbIndexesFile();
+-    void RemoveIndices();
+-    void RefreshIndices();
++    void RemoveIndices(const std::set<std::string>* selected = nullptr);
++    bool RefreshIndices(const std::set<std::string>* selected = nullptr);
+     bool CreateAttributeIndex(const FileGDBIndex *poIndex);
+     uint64_t GetOffsetOfFreeAreaFromFreeList(uint32_t nSize);
+     void AddEntryToFreelist(uint64_t nOffset, uint32_t nSize);
+@@ -602,7 +605,8 @@ class FileGDBTable
+                 bool bGeomTypeHasM);
+     bool SetTextUTF16();
+ 
+-    bool Sync(VSILFILE *fpTable = nullptr, VSILFILE *fpTableX = nullptr);
++    bool Sync(VSILFILE *fpTable = nullptr, VSILFILE *fpTableX = nullptr,
++              bool finishIndexBatch = false);
+     bool Repack(GDALProgressFunc pfnProgress, void *pProgressData);
+     void RecomputeExtent();
+ 
+@@ -693,7 +697,7 @@ class FileGDBTable
+     bool CreateIndex(const std::string &osIndexName,
+                      const std::string &osExpression);
+     void ComputeOptimalSpatialIndexGridResolution();
+-    bool CreateSpatialIndex();
++    bool CreateSpatialIndex(bool gridComputed = false);
+ 
+     vsi_l_offset
+     GetOffsetInTableForRow(int64_t iRow,
+@@ -724,7 +728,7 @@ class FileGDBTable
+         return m_bIsDeleted;
+     }
+ 
+-    const OGRField *GetFieldValue(int iCol);
++    const OGRField *GetFieldValue(int iCol, const GByte** fieldStart = nullptr);
+     std::vector<OGRField> GetAllFieldValues();
+     void FreeAllFieldValues(std::vector<OGRField> &asFields);
+ 
+@@ -752,7 +756,7 @@ class FileGDBTable
+     bool CreateFeature(const std::vector<OGRField> &asRawFields,
+                        const OGRGeometry *poGeom, int *pnFID = nullptr);
+     bool UpdateFeature(int64_t nFID, const std::vector<OGRField> &asRawFields,
+-                       const OGRGeometry *poGeom);
++                       const OGRGeometry *poGeom, bool selectiveIndices = false);
+     bool DeleteFeature(int64_t nFID);
+ 
+     bool CheckFreeListConsistency();
+diff --git a/ogr/ogrsf_frmts/openfilegdb/filegdbtable_write.cpp b/ogr/ogrsf_frmts/openfilegdb/filegdbtable_write.cpp
+index ecf5fc3..e1989b4 100644
+--- a/ogr/ogrsf_frmts/openfilegdb/filegdbtable_write.cpp
++++ b/ogr/ogrsf_frmts/openfilegdb/filegdbtable_write.cpp
+@@ -37,6 +37,7 @@
+ #include "cpl_time.h"
+ #include "cpl_vsi.h"
+ #include "filegdbtable_priv.h"
++#include "zerogis_index_batch.h"
+ #include "gdal_priv_templates.hpp"
+ #include "ogr_api.h"
+ #include "ogr_core.h"
+@@ -195,8 +196,10 @@ bool FileGDBTable::WriteHeaderX(VSILFILE *fpTableX)
+ /*                                Sync()                                */
+ /************************************************************************/
+ 
+-bool FileGDBTable::Sync(VSILFILE *fpTable, VSILFILE *fpTableX)
++bool FileGDBTable::Sync(VSILFILE *fpTable, VSILFILE *fpTableX, bool finishIndexBatch)
+ {
++    if (finishIndexBatch)
++        zgIndexBatch.pending.erase(this);
+     if (!m_bUpdate)
+         return true;
+ 
+@@ -214,10 +217,19 @@ bool FileGDBTable::Sync(VSILFILE *fpTable, VSILFILE *fpTableX)
+         CreateGdbIndexesFile();
+     }
+ 
+-    if (m_bDirtyIndices)
++    const bool scoped = ZgOwnsTable(m_osFilename);
++    if (m_bDirtyIndices || !m_aoChangedIndexes.empty())
+     {
+-        m_bDirtyIndices = false;
+-        RefreshIndices();
++        if (scoped && !finishIndexBatch)
++            zgIndexBatch.pending.insert(this);
++        else
++        {
++            const bool indexesOK = RefreshIndices(m_bDirtyIndices ? nullptr : &m_aoChangedIndexes);
++            if (scoped && !indexesOK)
++                zgIndexBatch.failed = true;
++            m_bDirtyIndices = false;
++            m_aoChangedIndexes.clear();
++        }
+     }
+ 
+     if (m_bDirtyFieldDescriptors && fpTable)
+@@ -1288,7 +1300,8 @@ bool FileGDBTable::EncodeGeometry(const FileGDBGeomField *poGeomField,
+ /************************************************************************/
+ 
+ bool FileGDBTable::EncodeFeature(const std::vector<OGRField> &asRawFields,
+-                                 const OGRGeometry *poGeom, int iSkipField)
++                                 const OGRGeometry *poGeom, int iSkipField,
++                                 std::vector<size_t>* fieldStarts)
+ {
+     m_abyBuffer.clear();
+     if (iSkipField >= 0 && m_apoFields[iSkipField]->IsNullable())
+@@ -1302,9 +1315,13 @@ bool FileGDBTable::EncodeFeature(const std::vector<OGRField> &asRawFields,
+         CPLError(CE_Failure, CPLE_AppDefined, "Bad size of asRawFields");
+         return false;
+     }
++    if (fieldStarts)
++        fieldStarts->resize(m_apoFields.size() + 1);
+     int iNullableField = 0;
+     for (int i = 0; i < static_cast<int>(m_apoFields.size()); ++i)
+     {
++        if (fieldStarts)
++            (*fieldStarts)[i] = m_abyBuffer.size();
+         if (i == iSkipField)
+             continue;
+         auto &poField = m_apoFields[i];
+@@ -1576,6 +1593,8 @@ bool FileGDBTable::EncodeFeature(const std::vector<OGRField> &asRawFields,
+         return false;
+     }
+ 
++    if (fieldStarts)
++        fieldStarts->back() = m_abyBuffer.size();
+     return true;
+ }
+ 
+@@ -1886,7 +1905,7 @@ bool FileGDBTable::CreateFeature(const std::vector<OGRField> &asRawFields,
+ 
+ bool FileGDBTable::UpdateFeature(int64_t nFID,
+                                  const std::vector<OGRField> &asRawFields,
+-                                 const OGRGeometry *poGeom)
++                                 const OGRGeometry *poGeom, bool selectiveIndices)
+ {
+     if (!m_bUpdate)
+         return false;
+@@ -1900,9 +1919,41 @@ bool FileGDBTable::UpdateFeature(int64_t nFID,
+     if (nOffsetInTable == 0)
+         return false;
+ 
++    // The index is keyed by FID and the encoded data of its own field.
++    // Compare the old field bytes against the exact bytes to be written.
++    struct IndexValue
++    {
++        int field;
++        const FileGDBIndex* index;
++        std::vector<GByte> bytes;
++    };
++    std::vector<IndexValue> oldValues;
++    bool compare = selectiveIndices && !m_bDirtyIndices;
++    if (compare && GetIndexCount() > 0)
++    {
++        if (!SelectRow(nFID - 1))
++            return false;
++        for (const auto& index: m_apoIndexes)
++        {
++            const int field = GetFieldIdx(index->GetFieldName());
++            if (field < 0)
++            {
++                compare = false;
++                break;
++            }
++            if (field == m_iObjectIdField)
++                continue;
++            const GByte* begin = nullptr;
++            GetFieldValue(field, &begin);
++            if (!begin || m_bError)
++                return false;
++            oldValues.push_back({field, index.get(), {begin, static_cast<const GByte*>(m_pabyIterVals)}});
++        }
++    }
++    std::vector<size_t> fieldStarts;
+     try
+     {
+-        if (!EncodeFeature(asRawFields, poGeom, -1))
++        if (!EncodeFeature(asRawFields, poGeom, -1, compare && !oldValues.empty() ? &fieldStarts : nullptr))
+             return false;
+     }
+     catch (const std::exception &e)
+@@ -1911,6 +1962,27 @@ bool FileGDBTable::UpdateFeature(int64_t nFID,
+         return false;
+     }
+ 
++    std::set<std::string> changedIndexes;
++    if (compare)
++    {
++        for (const auto& old: oldValues)
++        {
++            auto first = m_abyBuffer.begin() + fieldStarts[old.field];
++            auto last = m_abyBuffer.begin() + fieldStarts[old.field + 1];
++            bool changed = !std::equal(first, last, old.bytes.begin(), old.bytes.end());
++            const auto& name = old.index->GetIndexName();
++            if (!changed)
++            {
++                VSIStatBufL stat;
++                const std::string extension = old.field == m_iGeomField ? "spx" : name + ".atx";
++                changed = VSIStatExL(CPLResetExtensionSafe(m_osFilename.c_str(), extension.c_str()).c_str(),
++                                     &stat, VSI_STAT_EXISTS_FLAG) != 0;
++            }
++            if (changed)
++                changedIndexes.insert(name);
++        }
++    }
++
+     VSIFSeekL(m_fpTable, nOffsetInTable, SEEK_SET);
+     uint32_t nOldFeatureSize = 0;
+     if (!ReadUInt32(m_fpTable, nOldFeatureSize))
+@@ -2029,7 +2101,10 @@ bool FileGDBTable::UpdateFeature(int64_t nFID,
+         }
+     }
+ 
+-    m_bDirtyIndices = true;
++    if (compare)
++        m_aoChangedIndexes.insert(changedIndexes.begin(), changedIndexes.end());
++    else
++        m_bDirtyIndices = true;
+ 
+     return true;
+ }
+@@ -2111,7 +2186,8 @@ FileGDBTable::WholeFileRewriter::~WholeFileRewriter()
+ 
+ bool FileGDBTable::WholeFileRewriter::Begin()
+ {
+-    m_bOldDirtyIndices = m_oTable.m_bDirtyIndices;
++    m_bOldDirtyIndices = m_oTable.m_bDirtyIndices || !m_oTable.m_aoChangedIndexes.empty();
++    m_oTable.m_aoChangedIndexes.clear();
+     m_oTable.RemoveIndices();
+     m_oTable.m_bDirtyIndices = false;
+     if (!m_oTable.Sync())
+diff --git a/ogr/ogrsf_frmts/openfilegdb/ogropenfilegdbdriver.cpp b/ogr/ogrsf_frmts/openfilegdb/ogropenfilegdbdriver.cpp
+index 3a1cd16..7393358 100644
+--- a/ogr/ogrsf_frmts/openfilegdb/ogropenfilegdbdriver.cpp
++++ b/ogr/ogrsf_frmts/openfilegdb/ogropenfilegdbdriver.cpp
+@@ -13,6 +13,7 @@
+ #include "cpl_port.h"
+ #include "ogr_openfilegdb.h"
+ #include "ogropenfilegdbdrivercore.h"
++#include "zerogis_index_batch.h"
+ 
+ #include <cstddef>
+ #include <cstring>
+@@ -28,7 +29,7 @@
+ // -o ogr_OpenFileGDB.so -Iport -Igcore -Iogr -Iogr/ogrsf_frmts
+ // -Iogr/ogrsf_frmts/mem -Iogr/ogrsf_frmts/openfilegdb -L. -lgdal
+ 
+-extern "C" void RegisterOGROpenFileGDB();
++extern "C" __declspec(dllexport) int GWRegisterOpenFileGDB();
+ 
+ /************************************************************************/
+ /*                                Open()                                */
+@@ -236,16 +237,20 @@ OGROpenFileGDBInstantiateAlgorithm(const std::vector<std::string> &aosPath)
+ /*                       RegisterOGROpenFileGDB()                       */
+ /************************************************************************/
+ 
+-void RegisterOGROpenFileGDB()
++extern "C" __declspec(dllexport) int GWRegisterOpenFileGDB()
+ 
+ {
+-    if (!GDAL_CHECK_VERSION("OGR OpenFileGDB"))
+-        return;
++    if (strcmp(GDALVersionInfo("RELEASE_NAME"), "3.13.3") != 0 ||
++        !GDAL_CHECK_VERSION("OGR OpenFileGDB"))
++        return 0;
+ 
+-    if (GDALGetDriverByName(DRIVER_NAME) != nullptr)
+-        return;
++    auto* manager = GetGDALDriverManager();
++    if (auto* existing = manager->GetDriverByName(DRIVER_NAME))
++        if (existing->GetMetadataItem("ZEROGIS_INDEX_POLICY"))
++            return 1;
++    std::unique_ptr<GDALDriver> driver(new GDALDriver());
+ 
+-    GDALDriver *poDriver = new GDALDriver();
++    GDALDriver *poDriver = driver.get();
+     OGROpenFileGDBDriverSetCommonMetadata(poDriver);
+ 
+     poDriver->pfnOpen = OGROpenFileGDBDriverOpen;
+@@ -253,5 +258,70 @@ void RegisterOGROpenFileGDB()
+     poDriver->pfnDelete = OGROpenFileGDBDriverDelete;
+     poDriver->pfnInstantiateAlgorithm = OGROpenFileGDBInstantiateAlgorithm;
+ 
+-    GetGDALDriverManager()->RegisterDriver(poDriver);
++    poDriver->SetMetadataItem("ZEROGIS_INDEX_POLICY", "encoded-field-v1");
++    if (auto* old = manager->GetDriverByName(DRIVER_NAME))
++    {
++        manager->DeregisterDriver(old);
++        delete old;
++    }
++    return manager->RegisterDriver(driver.release()) >= 0 ? 1 : 0;
++}
++extern "C" __declspec(dllexport) void GDALRegisterMe()
++{
++    GWRegisterOpenFileGDB();
++}
++
++
++
++extern "C" __declspec(dllexport) int GWBeginOpenFileGDBIndexBatch(const char* dir)
++{
++    using namespace OpenFileGDB;
++    if (!dir || !*dir || !zgIndexBatch.path.empty())
++        return 0;
++    try
++    {
++        zgLastSpatialIndexTiming = {};
++        zgIndexBatch.path = ZgIndexPath(dir);
++        return 1;
++    }
++    catch (...)
++    {
++        return 0;
++    }
++}
++
++extern "C" __declspec(dllexport) int GWFinishOpenFileGDBIndexBatch(int* spatialRefreshes)
++{
++    using namespace OpenFileGDB;
++    if (!spatialRefreshes || zgIndexBatch.path.empty())
++        return 0;
++    try
++    {
++        while (!zgIndexBatch.pending.empty())
++        {
++            auto* table = *zgIndexBatch.pending.begin();
++            zgIndexBatch.pending.erase(zgIndexBatch.pending.begin());
++            if (!table->Sync(nullptr, nullptr, true))
++                zgIndexBatch.failed = true;
++        }
++    }
++    catch (...)
++    {
++        zgIndexBatch.failed = true;
++    }
++    *spatialRefreshes = zgIndexBatch.spatialRefreshes;
++    zgLastSpatialIndexTiming = zgIndexBatch.spatialTiming;
++    const bool success = !zgIndexBatch.failed;
++    zgIndexBatch = {};
++    return success ? 1 : 0;
++}
++
++extern "C" __declspec(dllexport) void GWGetOpenFileGDBSpatialTimings(double *values)
++{
++    const auto &t = OpenFileGDB::zgLastSpatialIndexTiming;
++    values[0] = t.gridScanMs;
++    values[1] = t.keyScanMs;
++    values[2] = t.indexWriteMs;
++    values[3] = t.singlePass;
++    values[4] = t.gridChanged;
+ }
+diff --git a/ogr/ogrsf_frmts/openfilegdb/ogropenfilegdblayer_write.cpp b/ogr/ogrsf_frmts/openfilegdb/ogropenfilegdblayer_write.cpp
+index b29d57b..7ff2aab 100644
+--- a/ogr/ogrsf_frmts/openfilegdb/ogropenfilegdblayer_write.cpp
++++ b/ogr/ogrsf_frmts/openfilegdb/ogropenfilegdblayer_write.cpp
+@@ -2568,7 +2568,7 @@ OGRErr OGROpenFileGDBLayer::ISetFeature(OGRFeature *poFeature)
+     m_eSpatialIndexState = SPI_INVALID;
+     m_nFilteredFeatureCount = -1;
+ 
+-    if (!m_poLyrTable->UpdateFeature(nFID32Bit, fields, poGeom))
++    if (!m_poLyrTable->UpdateFeature(nFID32Bit, fields, poGeom, true))
+         return OGRERR_FAILURE;
+ 
+     return OGRERR_NONE;
+diff --git a/ogr/ogrsf_frmts/openfilegdb/zerogis_index_batch.h b/ogr/ogrsf_frmts/openfilegdb/zerogis_index_batch.h
+new file mode 100644
+index 0000000..07d27c9
+--- /dev/null
++++ b/ogr/ogrsf_frmts/openfilegdb/zerogis_index_batch.h
+@@ -0,0 +1,44 @@
++#pragma once
++#include "filegdbtable.h"
++#include "cpl_conv.h"
++#include "cpl_string.h"
++#include <algorithm>
++#include <set>
++#include <string>
++
++namespace OpenFileGDB
++{
++struct ZgSpatialIndexTiming
++{
++    double gridScanMs = 0;
++    double keyScanMs = 0;
++    double indexWriteMs = 0;
++    int singlePass = 0;
++    int gridChanged = 0;
++};
++
++inline thread_local ZgSpatialIndexTiming zgLastSpatialIndexTiming;
++
++struct ZgIndexBatch
++{
++    std::string path;
++    std::set<FileGDBTable*> pending;
++    bool failed = false;
++    int spatialRefreshes = 0;
++    ZgSpatialIndexTiming spatialTiming;
++};
++
++inline thread_local ZgIndexBatch zgIndexBatch;
++
++inline std::string ZgIndexPath(std::string path)
++{
++    std::replace(path.begin(), path.end(), char(92), '/');
++    return path;
++}
++
++inline bool ZgOwnsTable(const std::string& filename)
++{
++    return !zgIndexBatch.path.empty() &&
++           EQUAL(ZgIndexPath(CPLGetPathSafe(filename.c_str())).c_str(), zgIndexBatch.path.c_str());
++}
++}

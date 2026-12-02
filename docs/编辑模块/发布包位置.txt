@@ -1,0 +1,16 @@
+当前版本：C++编辑核心 v4，已直接更新现有 release。
+运行 release/GeoWorkspaceStudio.exe；先保存当前工程并退出旧程序后重开。
+手测：C++编辑核心_v4_手测.html
+实施记录：C++编辑核心_v4_实施记录.html
+数据：release/workspace/编辑模块手测/v4_来源覆盖_20261118
+
+本批增量留存包（不是完整独立安装包）：
+C:\Users\Administrator\Desktop\test\LocalMCP\src\ZERO\bin\Debug\net9.0-windows\ZERO-Data\work\sessions\dfb9093109ef\ce4f0dd79f93\output\ZEROGIS_CppEditCore_v4_20261118_增量留存.zip
+完整回退：
+C:\Users\Administrator\Desktop\test\LocalMCP\src\ZERO\bin\Debug\net9.0-windows\ZERO-Data\work\sessions\dfb9093109ef\ce4f0dd79f93\output\修复v3b前完整回退.zip
+逐文件回退：
+C:\Users\Administrator\Desktop\test\LocalMCP\src\ZERO\bin\Debug\net9.0-windows\ZERO-Data\work\sessions\dfb9093109ef\ce4f0dd79f93\output\逐文件回退.zip
+变更清单：
+C:\Users\Administrator\Desktop\test\LocalMCP\src\ZERO\bin\Debug\net9.0-windows\ZERO-Data\work\sessions\dfb9093109ef\ce4f0dd79f93\output\CHANGES.json
+
+不覆盖用户工作区、日志、本地配置或编辑草稿。回退前退出程序，按清单恢复代码，不整包覆盖用户数据。旧发布记录保存在原历史文件和 ZERO。

@@ -1,0 +1,153 @@
+/* GIS classified layer explorer */
+.gw-layer-section{margin:2px 0 13px}
+.gw-marker-section{margin:10px 0 4px;padding:8px 6px;border-top:1px solid var(--border);color:var(--text)}
+.gw-marker-heading{display:flex;align-items:center;gap:8px;min-height:28px}
+.gw-marker-heading b{font-size:11px;flex:1}
+.gw-marker-heading small,.gw-marker-summary small{color:var(--muted);font-size:10px}
+.gw-marker-heading button,.gw-marker-actions button{min-height:25px;padding:3px 7px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:4px;font-size:10px}
+.gw-marker-heading button:hover,.gw-marker-actions button:hover{background:var(--surface3);border-color:var(--border2)}
+.gw-marker-summary{display:flex;align-items:center;gap:8px;padding:5px 6px}
+.gw-marker-summary i,.gw-marker-label i{width:9px;height:9px;flex:none;border-radius:50%;background:var(--marker-color);border:1px solid var(--surface)}
+.gw-marker-summary span,.gw-marker-label{min-width:0;display:flex;flex:1;flex-direction:column;gap:2px}
+.gw-marker-summary b,.gw-marker-label b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.gw-marker-empty{margin:6px;color:var(--muted);font-size:10px}
+.gw-marker-row{padding:8px 0;border-bottom:1px solid var(--border)}
+.gw-marker-row:last-child{border-bottom:0}
+.gw-marker-label{position:relative;padding-left:18px}
+.gw-marker-label i{position:absolute;left:2px;top:4px}
+.gw-marker-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.gw-layer-group{width:calc(100% - 8px);min-height:27px;margin:4px 4px 2px;padding:4px 7px;display:flex;align-items:center;gap:7px;text-align:left;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:5px;font-size:11px}
+.gw-layer-group:hover,.gw-layer-group:focus-visible,.gw-layer-group[aria-selected="true"]{background:var(--surface3);border-color:var(--border2);outline:2px solid transparent}
+.gw-layer-group b{font-weight:600;flex:1}
+.gw-layer-group span,.gw-layer-group small{color:var(--muted)}
+.gw-layer-category{width:100%;min-height:30px;display:flex;align-items:center;gap:8px;padding:6px 7px;color:#c8dbea;border-bottom:1px solid var(--border,#30445b);text-align:left;background:#1a2b40;border-radius:5px}
+.gw-layer-category:hover{background:#263e54}
+.gw-layer-category b{font-size:11px;font-weight:650;flex:1}
+.gw-layer-category small{background:#2b4358;color:#b4ccdf;border-radius:11px;padding:1px 7px}
+.gw-chevron{color:#83b8dd;min-width:11px}
+.gw-layer-section .layer-row{min-height:39px;padding:6px 5px;gap:7px}
+.gw-layer-grip{font-size:18px;color:#7892ac;width:17px;min-width:17px;padding:0;cursor:grab;line-height:19px}
+.gw-layer-grip:hover,.gw-layer-grip:focus-visible{color:#d2eaff}
+.gw-layer-grip:active{cursor:grabbing}
+.layer-row.gw-dragging{opacity:.6;background:#27425c}
+.layer-row.gw-drop-target{outline:2px solid #6ec4ec;outline-offset:-2px;background:#31506a}
+.gw-layer-section[data-group="table"] .layer-info,.gw-layer-section[data-group="raster"] .layer-info{margin-left:2px}
+.gw-layer-section .layer-info small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ─── ArcGIS Pro Style Catalog Tree (目录树) ─── */
+#left-catalog{
+ display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;padding:0;
+}
+.gw-cat-toolbar{
+ display:flex;flex-direction:column;gap:6px;padding:8px 8px 7px;
+ border-bottom:1px solid var(--gw-line,var(--border));flex-shrink:0;
+}
+.gw-cat-toolbar-row{display:flex;align-items:center;gap:4px;}
+.gw-cat-search{
+ flex:1;min-width:0;height:27px;padding:0 8px;border-radius:6px;
+ border:1px solid var(--gw-line,var(--border));
+ background:var(--gw-input,var(--surface));color:var(--gw-text,var(--text));
+ font-size:11.5px;box-sizing:border-box;
+}
+.gw-cat-search:focus{outline:none;border-color:var(--gw-brand,#1e73b8);}
+.gw-cat-tbtn{
+ height:27px;padding:0 7px;border-radius:6px;
+ border:1px solid var(--gw-line,var(--border));
+ background:var(--gw-panel,var(--surface2));color:var(--gw-text,var(--text));
+ font-size:11px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+ white-space:nowrap;flex-shrink:0;
+}
+.gw-cat-tbtn:hover{border-color:var(--gw-brand,#1e73b8);color:var(--gw-brand,#1e73b8);}
+.gw-cat-tree-wrap{
+ flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:5px 4px 12px;
+}
+.gw-cat-tree-wrap::-webkit-scrollbar{width:5px;}
+.gw-cat-tree-wrap::-webkit-scrollbar-thumb{background:rgba(120,142,168,0.28);border-radius:99px;}
+.gw-cat-node{
+ display:flex;align-items:center;gap:4px;min-height:26px;
+ padding:2px 6px 2px calc(6px + var(--depth,0) * 14px);
+ border-radius:5px;cursor:pointer;user-select:none;
+ color:var(--gw-text,var(--text));font-size:12px;line-height:1.35;
+}
+.gw-cat-node:hover{background:rgba(30,115,184,0.1);}
+.gw-cat-node.is-selected{background:rgba(30,115,184,0.18);font-weight:600;}
+.gw-cat-node.is-section{
+ font-weight:700;font-size:11.5px;margin-top:4px;
+ color:var(--gw-subtext,var(--muted));letter-spacing:0.02em;
+}
+.gw-cat-arrow{
+ width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;
+ font-size:10px;color:var(--gw-subtext,var(--muted));flex-shrink:0;
+ transition:transform 110ms ease;
+}
+.gw-cat-arrow.is-open{transform:rotate(90deg);}
+.gw-cat-arrow.is-leaf{visibility:hidden;}
+.gw-cat-ico{
+ width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;
+ flex-shrink:0;
+}
+.gw-cat-ico svg{width:14px;height:14px;display:block;}
+.gw-cat-label{
+ flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.gw-cat-tag{
+ font-size:10px;padding:0 5px;border-radius:4px;flex-shrink:0;
+ color:var(--gw-subtext,var(--muted));background:rgba(120,142,168,0.14);
+}
+.gw-cat-tag.is-db{color:#1a6da8;background:rgba(26,109,168,0.13);font-weight:600;}
+[data-gw-theme="dark"] .gw-cat-tag.is-db{color:#7bc3fa;background:rgba(61,149,214,0.2);}
+.gw-cat-tag.is-fd{color:#8a4f08;background:rgba(217,130,11,0.14);font-weight:600;}
+[data-gw-theme="dark"] .gw-cat-tag.is-fd{color:#f8c768;background:rgba(240,169,43,0.18);}
+.gw-cat-msg{
+ padding:3px 8px 3px calc(24px + var(--depth,0) * 14px);
+ font-size:11px;color:var(--gw-subtext,var(--muted));
+}
+.gw-cat-foot{
+ padding:6px 9px;border-top:1px solid var(--gw-line,var(--border));
+ font-size:10.5px;color:var(--gw-subtext,var(--muted));
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;
+}
+
+/* ─── Catalog Context Menu & Submenus ─── */
+.gw-cat-menu{
+ position:fixed;z-index:10050;min-width:196px;padding:4px;
+ border-radius:8px;border:1px solid var(--gw-line,#cbd5e1);
+ background:var(--gw-panel,#ffffff);color:var(--gw-text,#152336);
+ box-shadow:0 12px 32px rgba(15,23,42,0.24);
+ font-size:12px;user-select:none;
+}
+[data-gw-theme="dark"] .gw-cat-menu{
+ background:#152233;border-color:#2b3e57;color:#e8f0f8;
+ box-shadow:0 16px 40px rgba(0,0,0,0.58);
+}
+.gw-cat-menu-head{
+ padding:5px 9px 6px;font-size:11px;font-weight:700;
+ color:var(--gw-subtext,#64748b);border-bottom:1px solid var(--gw-line,#e2e8f0);
+ margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;
+}
+.gw-cat-menu-sep{height:1px;background:var(--gw-line,#e2e8f0);margin:4px 4px;}
+[data-gw-theme="dark"] .gw-cat-menu-sep{background:#24354c;}
+.gw-cat-menu-item{
+ position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;
+ width:100%;padding:6px 10px;border:0;border-radius:5px;background:transparent;
+ color:inherit;font-size:12px;text-align:left;cursor:pointer;box-sizing:border-box;
+}
+.gw-cat-menu-item:hover:not(:disabled){background:rgba(26,109,168,0.14);color:var(--gw-brand,#1a6da8);}
+[data-gw-theme="dark"] .gw-cat-menu-item:hover:not(:disabled){background:rgba(61,149,214,0.24);color:#8ecdfb;}
+.gw-cat-menu-item.is-danger:hover:not(:disabled){background:rgba(217,54,62,0.14);color:#d9363e;}
+.gw-cat-menu-item:disabled{opacity:0.42;cursor:not-allowed;}
+.gw-cat-submenu-wrap{position:relative;}
+.gw-cat-submenu{
+ display:none;position:absolute;top:-4px;left:calc(100% - 2px);
+ min-width:190px;padding:4px;border-radius:8px;
+ border:1px solid var(--gw-line,#cbd5e1);background:var(--gw-panel,#ffffff);
+ color:var(--gw-text,#152336);box-shadow:0 12px 32px rgba(15,23,42,0.24);z-index:10055;
+}
+[data-gw-theme="dark"] .gw-cat-submenu{
+ background:#152233;border-color:#2b3e57;color:#e8f0f8;
+ box-shadow:0 16px 40px rgba(0,0,0,0.58);
+}
+.gw-cat-submenu-wrap:hover>.gw-cat-submenu{display:block;}
+.gw-cat-submenu-group{
+ padding:4px 9px 2px;font-size:10.5px;font-weight:700;color:var(--gw-subtext,#64748b);
+}

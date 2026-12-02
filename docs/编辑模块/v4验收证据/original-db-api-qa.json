@@ -1,0 +1,28 @@
+[
+  {
+    "platform": "postgres",
+    "pass": true,
+    "checks": [
+      "owned descriptor",
+      "actual original provider",
+      "nonconsecutive OID 101/205 preserved",
+      "native edit",
+      "commit to original",
+      "display cache refresh",
+      "two display caches share one unit"
+    ]
+  },
+  {
+    "platform": "oracle",
+    "pass": true,
+    "checks": [
+      "owned descriptor",
+      "actual original provider",
+      "nonconsecutive OID 101/205 preserved",
+      "native edit",
+      "commit to original",
+      "display cache refresh",
+      "two display caches share one unit"
+    ]
+  }
+]

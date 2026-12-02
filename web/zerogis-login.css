@@ -1,0 +1,333 @@
+/* ZEROGIS Flagship Spatial Workstation Login — Cartographic Editorial & Precision Glass
+   Supports explicit Day & Night themes while keeping 100% WebView2 GPU-composited performance. */
+#login-screen.zg-login-screen{
+ width:100%;height:100%;min-height:0;padding:0;
+ display:block;overflow:hidden;background:#F4F8FC!important;
+ font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+}
+#login-screen .zg-login-shell{
+ width:100%;height:100%;min-height:0;max-width:none;
+ display:grid;grid-template-columns:46% 54%;
+ border:0!important;border-radius:0;box-shadow:none!important;
+ overflow:hidden;background:#FFFFFF!important;
+}
+
+/* ── Left Spatial Hero Stage ────────────────────────────────────────────── */
+#login-screen .zg-login-art{
+ position:relative;display:flex;flex-direction:column;justify-content:space-between;
+ padding:28px 34px 24px;overflow:hidden;color:#F0FAFF!important;
+ background:linear-gradient(155deg,#071A2F 0%,#0B2E4E 52%,#0B4D61 100%)!important;
+ border-right:1px solid rgba(125,211,252,.14);
+}
+.zg-art-grid{
+ position:absolute;inset:0;pointer-events:none;opacity:.22;
+ background-image:
+  linear-gradient(rgba(125,211,252,.18) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(125,211,252,.18) 1px,transparent 1px);
+ background-size:36px 36px;
+ mask-image:radial-gradient(ellipse 85% 75% at 50% 48%,#000 35%,transparent 100%);
+ -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 48%,#000 35%,transparent 100%);
+}
+.zg-art-glow{
+ position:absolute;border-radius:50%;pointer-events:none;
+}
+.zg-art-glow-a{
+ width:340px;height:340px;top:-110px;left:-90px;
+ background:radial-gradient(circle,rgba(56,189,248,.28) 0%,rgba(56,189,248,0) 70%);
+}
+.zg-art-glow-b{
+ width:360px;height:360px;bottom:-130px;right:-90px;
+ background:radial-gradient(circle,rgba(45,212,191,.24) 0%,rgba(45,212,191,0) 70%);
+}
+
+.zg-login-brand{
+ position:relative;z-index:2;display:flex;align-items:center;gap:12px;
+}
+.zg-brand-mark{
+ width:44px;height:44px;border-radius:12px;flex:none;
+ display:grid;place-items:center;
+ background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(56,189,248,.1));
+ border:1px solid rgba(186,230,253,.28);
+ box-shadow:0 8px 20px rgba(3,15,30,.32),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.zg-brand-mark img{width:28px;height:28px;display:block}
+.zg-login-brand b{
+ display:block;font-size:20px;font-weight:750;letter-spacing:2px;color:#FFFFFF;line-height:1.1;
+}
+.zg-login-brand small{
+ display:block;margin-top:3px;font-size:9.5px;font-weight:600;letter-spacing:2.2px;color:#93D5E8;
+}
+
+.zg-login-scene{
+ position:relative;z-index:2;flex:1;min-height:0;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+}
+.zg-iso-svg{
+ width:100%;max-width:360px;height:auto;max-height:240px;
+ filter:drop-shadow(0 16px 26px rgba(2,12,26,.45));
+}
+.zg-iso-layer-3{animation:zg-iso-float 4.8s ease-in-out infinite}
+.zg-iso-pulse{transform-box:fill-box;transform-origin:center;animation:zg-iso-ring 2.8s ease-out infinite}
+@keyframes zg-iso-float{
+ 0%,100%{transform:translateY(0)}
+ 50%{transform:translateY(-5px)}
+}
+@keyframes zg-iso-ring{
+ 0%{transform:scale(.55);opacity:.9}
+ 100%{transform:scale(1.65);opacity:0}
+}
+.zg-telemetry-bar{
+ display:inline-flex;align-items:center;gap:10px;
+ padding:5px 12px;border-radius:999px;
+ background:rgba(8,29,49,.62);border:1px solid rgba(125,211,252,.22);
+ font:500 10.5px/1 Consolas,"Segoe UI",monospace;color:#BAE6FD;letter-spacing:.4px;
+}
+.zg-telemetry-bar>span{display:inline-flex;align-items:center;gap:5px}
+.zg-tel-dot{
+ width:6px;height:6px;border-radius:50%;background:#34D399;
+ box-shadow:0 0 0 2.5px rgba(52,211,153,.24);display:inline-block;
+}
+
+.zg-login-art-bottom{position:relative;z-index:2}
+.zg-overline{
+ display:inline-block;font-size:10px;font-weight:700;letter-spacing:2.4px;
+ color:#5EEAD4;text-transform:uppercase;
+}
+#login-screen .zg-login-art h1{
+ font-size:24px;line-height:1.28;font-weight:750;letter-spacing:-.01em;
+ margin:7px 0 8px;color:#FFFFFF;
+}
+#login-screen .zg-login-art p{
+ font-size:12px;line-height:1.7;color:#B8DCEE;margin:0;max-width:340px;
+}
+.zg-login-chips{
+ display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;
+}
+.zg-login-chips span{
+ padding:4px 9px;border-radius:6px;font-size:10.5px;font-weight:600;letter-spacing:.3px;
+ color:#D8F3FF;background:rgba(255,255,255,.08);border:1px solid rgba(186,230,253,.18);
+}
+
+/* ── Right Precision Login Canvas (Day Mode) ────────────────────────────── */
+#login-screen .zg-login-panel{
+ position:relative;display:flex;flex-direction:column;min-height:0;
+ padding:24px 44px 20px;
+ background:radial-gradient(circle at 88% 12%,#EDF6FC 0%,#FFFFFF 58%)!important;
+ color:#0F2336!important;
+}
+.zg-login-top{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.zg-status-badge{
+ display:inline-flex;align-items:center;gap:7px;
+ padding:5px 11px;border-radius:999px;
+ background:#F1F7FB;border:1px solid #D9E6F0;
+ font-size:11px;font-weight:600;color:#355872;
+}
+.zg-local-dot{
+ width:7px;height:7px;border-radius:50%;background:#10B981;
+ box-shadow:0 0 0 2.5px rgba(16,185,129,.22);display:inline-block;
+}
+
+#login-screen .zg-login-center{
+ width:100%;max-width:364px;margin:auto;min-height:0;
+ background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;
+}
+.zg-form-header{margin-bottom:22px}
+.zg-login-title-overline{
+ display:inline-block;padding:3px 9px;border-radius:999px;margin-bottom:10px;
+ background:rgba(14,116,144,.09);color:#0E7490;
+ font-size:10px;font-weight:750;letter-spacing:1.8px;
+}
+#login-screen .zg-login-center h2{
+ font-size:26px;font-weight:760;letter-spacing:-.02em;color:#0F2336!important;margin:0 0 6px;
+}
+#login-screen .zg-login-center .zg-form-header p{
+ font-size:12.5px;color:#5B748A!important;margin:0;line-height:1.5;
+}
+
+.zg-field-group{margin-bottom:15px}
+#login-screen .zg-login-panel form label{
+ font-size:12px;font-weight:600;color:#274259!important;display:block;
+}
+#login-screen .zg-login-panel .label-row{
+ display:flex;align-items:center;justify-content:space-between;margin:0;
+}
+#login-screen .zg-login-panel .label-row span{
+ font-size:11px;color:#7B93A8!important;
+}
+#login-screen .zg-login-panel .input-wrap{
+ margin-top:7px;height:44px;border-radius:10px;padding:0 12px;
+ display:flex;align-items:center;gap:9px;
+ background:#F8FBFD!important;border:1.5px solid #CFDDE9!important;
+ transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease;
+}
+#login-screen .zg-login-panel .input-wrap:hover{
+ border-color:#96B9D2!important;background:#FFFFFF!important;
+}
+#login-screen .zg-login-panel .input-wrap:focus-within{
+ background:#FFFFFF!important;border-color:#0E7EA8!important;
+ box-shadow:0 0 0 3.5px rgba(14,126,168,.15)!important;
+}
+#login-screen .zg-login-panel .input-wrap i[data-icon]{
+ color:#6B89A1;flex:none;transition:color .16s ease;
+}
+#login-screen .zg-login-panel .input-wrap:focus-within i[data-icon]{
+ color:#0E7EA8;
+}
+#login-screen .zg-login-panel .input-wrap input{
+ flex:1;min-width:0;height:100%;border:0!important;background:transparent!important;
+ outline:none!important;box-shadow:none!important;padding:0!important;margin:0!important;
+ font:500 13.5px/1 "Segoe UI","Microsoft YaHei",sans-serif;color:#102A40!important;
+}
+#login-screen .zg-login-panel .input-wrap input:focus,
+#login-screen .zg-login-panel .input-wrap input:focus-visible{
+ outline:none!important;box-shadow:none!important;border:0!important;
+}
+#login-screen .zg-login-panel .input-wrap input::-ms-reveal,
+#login-screen .zg-login-panel .input-wrap input::-ms-clear{
+ display:none!important;
+}
+#login-screen .zg-login-panel .input-wrap input::placeholder{color:#91A7B9}
+#login-screen .zg-login-panel .password-toggle{
+ width:30px;height:30px;padding:0;border-radius:7px;border:0;background:transparent;
+ color:#6B89A1;cursor:pointer;display:grid;place-items:center;flex:none;
+ transition:background-color .14s ease,color .14s ease;
+}
+#login-screen .zg-login-panel .password-toggle:hover{
+ background:#EBF3F9;color:#0E7EA8;
+}
+#login-screen .zg-login-panel .password-toggle:focus-visible{
+ outline:2px solid rgba(14,126,168,.45);outline-offset:1px;
+}
+
+.zg-login-options{
+ display:flex;align-items:center;justify-content:space-between;
+ margin:-4px 0 14px;
+}
+#login-screen .zg-login-panel .zg-remember-label{
+ display:inline-flex!important;align-items:center;gap:7px;cursor:pointer;
+ font-size:12px!important;font-weight:500!important;color:#456178!important;
+ user-select:none;
+}
+.zg-remember-label input[type="checkbox"]{
+ width:15px;height:15px;margin:0;accent-color:#0E7EA8;cursor:pointer;border-radius:4px;
+}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .zg-remember-label{
+ color:#A6C0D6!important;
+}
+
+#login-screen .zg-login-panel .login-error{
+ margin:0 0 12px;padding:8px 11px;border-radius:8px;font-size:12px;
+ background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;
+}
+
+#login-screen .zg-login-panel .login-submit{
+ width:100%;height:45px;margin-top:4px;border:0;border-radius:10px;
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ background:linear-gradient(135deg,#0C6696 0%,#0E8A9E 100%)!important;
+ color:#FFFFFF!important;font-size:14px;font-weight:650;letter-spacing:.5px;cursor:pointer;
+ box-shadow:0 8px 20px rgba(12,102,150,.26),inset 0 1px 0 rgba(255,255,255,.22);
+ transition:transform .14s ease,box-shadow .16s ease,filter .16s ease;
+}
+#login-screen .zg-login-panel .login-submit:hover{
+ filter:brightness(1.06);transform:translateY(-1px);
+ box-shadow:0 12px 24px rgba(12,102,150,.32),inset 0 1px 0 rgba(255,255,255,.28);
+}
+#login-screen .zg-login-panel .login-submit:active{
+ transform:translateY(0);filter:brightness(.98);
+}
+#login-screen .zg-login-panel .login-submit .zg-submit-arrow{
+ color:#FFFFFF;flex:none;transition:transform .16s ease;
+}
+#login-screen .zg-login-panel .login-submit:hover .zg-submit-arrow{
+ transform:translateX(3px);
+}
+
+.zg-credential-pill{
+ margin-top:16px;padding:9px 12px;border-radius:10px;
+ display:flex;align-items:center;gap:8px;
+ background:#F3F8FC;border:1px solid #DBE7F2;
+ font-size:11.5px;color:#48657D;
+}
+.zg-credential-pill i[data-icon]{color:#0E8A9E;flex:none}
+.zg-cred-text{flex:1;min-width:0}
+.zg-cred-text b{color:#0C5A82;font-weight:700;font-family:Consolas,"Segoe UI",monospace}
+.zg-quickfill-btn{
+ flex:none;height:24px;padding:0 9px;border-radius:6px;
+ border:1px solid #C2D8E8;background:#FFFFFF;color:#0E6B94;
+ font-size:11px;font-weight:600;cursor:pointer;
+ transition:background-color .14s ease,border-color .14s ease;
+}
+.zg-quickfill-btn:hover{background:#E8F4FB;border-color:#0E7EA8}
+
+.zg-login-footer{
+ display:flex;justify-content:space-between;align-items:center;gap:8px;
+ padding-top:14px;border-top:1px solid #E5EEF5;
+ font-size:11px;color:#7B92A6;
+}
+
+/* ── Night Mode Theme Overrides ─────────────────────────────────────────── */
+:root[data-gw-theme="dark"] #login-screen.zg-login-screen{background:#09131F!important}
+:root[data-gw-theme="dark"] #login-screen .zg-login-shell{background:#0D1A2B!important}
+:root[data-gw-theme="dark"] #login-screen .zg-login-art{
+ background:linear-gradient(155deg,#040D18 0%,#082036 52%,#083848 100%)!important;
+ border-right-color:rgba(56,189,248,.16);
+}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel{
+ background:radial-gradient(circle at 86% 12%,#142840 0%,#0C1726 58%)!important;
+ color:#E8F3FC!important;
+}
+:root[data-gw-theme="dark"] .zg-status-badge{
+ background:#132438;border-color:#263E57;color:#A7C4DC;
+}
+:root[data-gw-theme="dark"] .zg-login-title-overline{
+ background:rgba(56,189,248,.14);color:#67E8F9;
+}
+:root[data-gw-theme="dark"] #login-screen .zg-login-center h2{color:#F2F8FF!important}
+:root[data-gw-theme="dark"] #login-screen .zg-login-center .zg-form-header p{color:#94AEC5!important}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel form label{color:#C9DFEE!important}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .label-row span{color:#7C98B2!important}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .input-wrap{
+ background:#112134!important;border-color:#29415A!important;
+}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .input-wrap:hover{
+ border-color:#3D6185!important;background:#14273D!important;
+}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .input-wrap:focus-within{
+ background:#14283F!important;border-color:#38BDF8!important;
+ box-shadow:0 0 0 3.5px rgba(56,189,248,.18)!important;
+}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .input-wrap input{color:#F0F8FF!important}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .input-wrap input::placeholder{color:#66829B}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .password-toggle{color:#8CB0CE}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .password-toggle:hover{background:#1D3550;color:#7DD3FC}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .login-error{
+ background:rgba(239,68,68,.14);border-color:rgba(248,113,113,.35);color:#FCA5A5;
+}
+:root[data-gw-theme="dark"] #login-screen .zg-login-panel .login-submit{
+ background:linear-gradient(135deg,#0E7BB3 0%,#0D9488 100%)!important;
+ box-shadow:0 10px 24px rgba(2,12,26,.45),inset 0 1px 0 rgba(255,255,255,.22);
+}
+:root[data-gw-theme="dark"] .zg-credential-pill{
+ background:#122437;border-color:#243E59;color:#A9C4DA;
+}
+:root[data-gw-theme="dark"] .zg-cred-text b{color:#7DD3FC}
+:root[data-gw-theme="dark"] .zg-quickfill-btn{
+ background:#19324B;border-color:#2F5275;color:#7DD3FC;
+}
+:root[data-gw-theme="dark"] .zg-quickfill-btn:hover{
+ background:#214262;border-color:#38BDF8;
+}
+:root[data-gw-theme="dark"] .zg-login-footer{
+ border-top-color:#1F354D;color:#7A97B2;
+}
+
+@media(prefers-reduced-motion:reduce){
+ .zg-iso-layer-3,.zg-iso-pulse{animation:none!important}
+}
+@media(max-width:740px){
+ #login-screen .zg-login-shell{grid-template-columns:1fr}
+ #login-screen .zg-login-art{display:none}
+ #login-screen .zg-login-panel{padding:24px 26px 18px!important}
+}

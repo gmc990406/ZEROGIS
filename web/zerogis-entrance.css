@@ -1,0 +1,130 @@
+/* ZEROGIS login transition and live preparation status. */
+#zg-entrance[hidden]{display:none!important}
+.zg-entrance{
+ --enter-bg:#071E2C;--enter-fg:#EDFDFE;--enter-muted:#A4C9D3;
+ --enter-grid:rgba(74,169,193,.16);--enter-line:#65D8C9;
+ position:fixed;inset:0;z-index:21000;display:grid;place-items:center;
+ overflow:hidden;isolation:isolate;background:var(--enter-bg);color:var(--enter-fg);
+ font:13px "Segoe UI","Microsoft YaHei",Arial,sans-serif;
+ opacity:1;transition:opacity .24s ease;
+}
+:root[data-gw-theme=light] .zg-entrance{
+ --enter-bg:#E8F2F5;--enter-fg:#0A364B;--enter-muted:#4C7183;
+ --enter-grid:rgba(23,102,130,.13);--enter-line:#167D8E;
+}
+.zg-entrance.is-playing{opacity:1}
+.zg-entrance.is-exiting{opacity:0;pointer-events:none}
+.zg-entrance-grid{
+ position:absolute;inset:-60%;pointer-events:none;
+ background-image:linear-gradient(var(--enter-grid) 1px,transparent 1px),
+ linear-gradient(90deg,var(--enter-grid) 1px,transparent 1px);
+ background-size:54px 54px;transform:perspective(700px) rotateX(50deg) scale(1.2);
+ mask-image:radial-gradient(ellipse at center,#000 16%,transparent 70%);
+ animation:zg-grid-approach 3.2s ease-out both;
+}
+.zg-entrance-scan{
+ position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(180deg,transparent 35%,rgba(91,218,203,.07) 50%,transparent 65%);
+ transform:translateY(-100%);animation:zg-enter-scan 2.8s ease-in-out both;
+}
+.zg-entrance-corner{
+ position:absolute;top:27px;color:var(--enter-muted);font-size:10px;letter-spacing:1.8px;
+ font-family:Consolas,"Segoe UI",monospace;
+}
+.zg-entrance-corner-tl{left:34px}.zg-entrance-corner-tr{right:35px;text-align:right}
+.zg-entrance-center{
+ position:relative;width:min(465px,calc(100vw - 52px));text-align:center;
+ display:flex;flex-direction:column;align-items:center;z-index:2;
+}
+.zg-entrance-halo{width:220px;height:220px;position:relative;display:grid;place-items:center}
+.zg-entrance-halo svg{width:220px;height:220px;position:absolute;inset:0;overflow:visible}
+.zg-enter-track,.zg-enter-track-2{
+ fill:none;stroke:var(--enter-grid);stroke-width:1.3
+}
+.zg-enter-ring{fill:none;stroke:var(--enter-line);stroke-width:2;stroke-dasharray:160 420;
+ transform-origin:110px 110px;animation:zg-ring-spin 3.1s linear infinite;
+ filter:drop-shadow(0 0 8px rgba(81,214,206,.32))
+}
+.zg-enter-guide{fill:none;stroke:var(--enter-line);stroke-width:1.3;opacity:.65}
+.zg-enter-node{
+ fill:none;stroke:var(--enter-line);stroke-width:1.15;opacity:.75;
+ stroke-dasharray:410;stroke-dashoffset:410;
+ animation:zg-draw-shape 1.65s .26s ease-out forwards;
+}
+.zg-entrance-halo img{
+ width:62px;height:62px;filter:drop-shadow(0 0 20px rgba(73,222,207,.32));
+ animation:zg-enter-logo 2.8s ease-out both
+}
+.zg-entrance-eyebrow{
+ margin-top:1px;letter-spacing:3.1px;font-size:10px;font-weight:600;
+ color:var(--enter-muted);white-space:nowrap
+}
+.zg-entrance-center h2{
+ margin:12px 0 5px;font-size:42px;line-height:1.15;letter-spacing:5px;
+ font-weight:750;color:var(--enter-fg);
+}
+.zg-entrance-center p{
+ font-size:13px;letter-spacing:1.3px;color:var(--enter-muted);
+ min-height:19px;margin:12px 0 23px;white-space:nowrap
+}
+.zg-entrance-progress{
+ margin:10px 0;height:3px;background:var(--enter-grid);
+ border-radius:10px;overflow:hidden
+}
+.zg-entrance-progress span{
+ display:block;width:100%;height:100%;background:var(--enter-line);
+ transform:scaleX(0);transform-origin:left center;transition:transform .19s ease-out
+}
+/* No skip or Escape controls: transition is a real initialization view. */
+.zg-entrance-preparation{
+ padding:14px 16px;
+ width:min(355px,95%);box-sizing:border-box;
+ border:1px solid var(--enter-grid);border-radius:9px;
+ background:rgba(57,142,161,.075);text-align:left;
+}
+.zg-entrance-preparation-head,.zg-entrance-phases li{
+ display:flex;align-items:center;justify-content:space-between;gap:8px
+}
+.zg-entrance-preparation-head{font-weight:600}
+.zg-entrance-phases{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.zg-entrance-phases strong,.zg-entrance-preparation-head strong{
+ color:var(--enter-muted);font-weight:500;text-align:right
+}
+.zg-entrance-phases strong[data-state="ready"]{color:var(--enter-fg)}
+.zg-entrance-phases strong[data-state="unavailable"],.zg-entrance-phases strong[data-state="timeout"]{
+ color:var(--enter-fg);font-weight:700
+}
+.zg-entrance-plugin-detail{margin-top:8px;color:var(--enter-muted);overflow-wrap:anywhere}
+@keyframes zg-grid-approach{from{opacity:0;transform:perspective(700px) rotateX(50deg) translateY(-90px) scale(1.1)}to{opacity:1;transform:perspective(700px) rotateX(50deg) translateY(40px) scale(1.25)}}
+@keyframes zg-enter-scan{0%{transform:translateY(-100%)}100%{transform:translateY(100%)}}
+@keyframes zg-ring-spin{to{transform:rotate(360deg)}}
+@keyframes zg-draw-shape{to{stroke-dashoffset:0}}
+@keyframes zg-enter-logo{0%{opacity:0;transform:scale(.72)}18%{opacity:1}100%{opacity:1;transform:scale(1)}}
+@media(max-width:520px){
+ .zg-entrance-corner{font-size:8px;letter-spacing:.8px;top:14px}
+ .zg-entrance-corner-tl{left:15px}.zg-entrance-corner-tr{right:15px}
+ .zg-entrance-center h2{font-size:33px}
+ .zg-entrance-eyebrow{font-size:8px}
+}
+/* v3.6.1 Blinds: ONE short-lived Canvas2D paint surface, NOT eight
+ * persistent CSS transform layers. The same 8x50ms visual choreography
+ * avoids WebView2/DComp ghost 1px band edges on a maximized GIS window. */
+.zg-entrance-blinds,.zg-theme-blinds{
+ position:fixed;inset:0;z-index:32000;display:block;
+ width:100%;height:100%;margin:0;padding:0;border:0;
+ background:transparent;pointer-events:none;
+ image-rendering:pixelated;will-change:contents;
+}
+.zg-entrance-blinds{position:absolute;z-index:10}
+.zg-theme-blinds{z-index:33000;pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+ .zg-entrance-blinds,.zg-theme-blinds{display:none!important;pointer-events:none!important}
+}
+
+@media(prefers-reduced-motion:reduce){
+ .zg-entrance *, .zg-entrance *::before, .zg-entrance *::after{
+  animation:none!important;transition:none!important
+ }
+ .zg-enter-node{stroke-dashoffset:0!important}
+ .zg-entrance{opacity:1!important}
+}

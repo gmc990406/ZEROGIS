@@ -1,0 +1,78 @@
+<Window x:Class="GeoWorkspaceStudio.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+ Title="ZEROGIS · 空间信息工作站" Icon="Assets/zerogis.ico"
+ Width="990" Height="640" MinWidth="860" MinHeight="560"
+ WindowStartupLocation="Manual" Left="-10000" Top="-10000"
+ ShowInTaskbar="False" WindowState="Normal" WindowStyle="None"
+ ResizeMode="NoResize" Background="#F7FAFD">
+ <Window.Resources>
+  <Style x:Key="LoginCaptionControl" TargetType="Button">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="#254E68"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Width" Value="46"/>
+   <Setter Property="Height" Value="37"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True">
+     <Setter Property="Background" Value="#DFEAF1"/>
+    </Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style x:Key="LoginCaptionCloseControl" TargetType="Button" BasedOn="{StaticResource LoginCaptionControl}">
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True">
+     <Setter Property="Background" Value="#E81123"/>
+     <Setter Property="Foreground" Value="White"/>
+    </Trigger>
+   </Style.Triggers>
+  </Style>
+ </Window.Resources>
+ <Grid>
+  <Grid.RowDefinitions>
+   <RowDefinition x:Name="LoginHeaderRow" Height="38"/>
+   <RowDefinition Height="*"/>
+  </Grid.RowDefinitions>
+  <!-- Windows native WPF caption for login; no macOS-style traffic lights. -->
+  <Border x:Name="LoginCaption" Grid.Row="0" Background="#F1F7FB"
+          BorderBrush="#C8D8E3" BorderThickness="0,0,0,1">
+   <Grid MouseLeftButtonDown="LoginCaption_MouseLeftButtonDown">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+     <Image Source="Assets/zerogis-logo-256.png" Width="24" Height="24" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" SnapsToDevicePixels="True"/>
+     <TextBlock x:Name="LoginCaptionTitle" Text="ZEROGIS" Foreground="#183F59"
+                VerticalAlignment="Center" Margin="9,0,0,0"
+                FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="13"/>
+     <TextBlock x:Name="LoginCaptionSubtitle" Text="  ·  空间信息工作站" Foreground="#69879A"
+                VerticalAlignment="Center" FontFamily="Microsoft YaHei" FontSize="11"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Grid.Column="1">
+     <Button x:Name="LoginMinimizeButton" Style="{StaticResource LoginCaptionControl}"
+             AutomationProperties.Name="最小化 ZEROGIS"
+             ToolTip="最小化" Click="LoginMinimize_Click">
+      <Path Width="14" Height="14" Stretch="None" SnapsToDevicePixels="True"
+            Data="M 2,7 L 12,7" StrokeThickness="1.35"
+            Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+     </Button>
+     <Button x:Name="LoginCloseButton" Style="{StaticResource LoginCaptionCloseControl}"
+             AutomationProperties.Name="关闭 ZEROGIS"
+             ToolTip="关闭 ZEROGIS，释放运行进程" Click="LoginClose_Click">
+      <Path Width="14" Height="14" Stretch="None" SnapsToDevicePixels="True"
+            Data="M 3,3 L 11,11 M 11,3 L 3,11" StrokeThickness="1.4"
+            Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+     </Button>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <Grid Grid.Row="1">
+   <wv2:WebView2 x:Name="Browser" Visibility="Collapsed"/>
+   <Grid x:Name="LoadingCover" Background="#F4F8FB"/>
+  </Grid>
+ </Grid>
+</Window>

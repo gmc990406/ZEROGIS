@@ -1,0 +1,11 @@
+/* V2 GIS icons - existing Ribbon sizing, state management and theme remain authoritative. */
+.zg-v2-picto{display:block;width:100%;height:100%;overflow:visible}
+.zg-v2-body{stroke:#176f91;stroke-width:1.75}
+.zg-v2-accent{stroke:#008e83;stroke-width:2.1}
+:root[data-gw-theme="dark"] .zg-v2-body{stroke:#9dd4f2}
+:root[data-gw-theme="dark"] .zg-v2-accent{stroke:#7ad9c5}
+:root[data-gw-theme="dark"] .zg-v2-picto [fill="#cceee4"]{fill:#26565a}
+:root[data-gw-theme="dark"] .zg-v2-picto [fill="#95d3e3"]{fill:#2b6474}
+:root[data-gw-theme="dark"] .zg-v2-picto [fill="#d4eeed"]{fill:#26565a}
+:root[data-gw-theme="dark"] .zg-v2-picto [fill="#9de1d3"]{fill:#26565a}
+#gw-ref-menu button .zg-v2-picto{width:18px;height:18px}

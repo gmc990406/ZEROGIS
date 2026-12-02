@@ -1,0 +1,632 @@
+/* Ribbon v2.6 — UI UX Pro Max: group hierarchy, explicit overflow, 4px rhythm.
+   Desktop GIS only: semantic tokens, focus, reduced motion, no map canvas motion. */
+:root{--ribbon:158px;--gw-rb-tab:36px;--gw-rb-speed:190ms ease}
+:root[data-gw-theme="light"]{
+ --gw-rb-bg:#f6f9fc;--gw-rb-band:#ecf3f9;--gw-rb-text:#263d51;
+ --gw-rb-muted:#49677e;--gw-rb-line:#c7d6e5;--gw-rb-border:#b9cedf;
+ --gw-rb-hover:#e1edf7;--gw-rb-active:#d5eafa;--gw-rb-accent:#1672a8;
+ --gw-rb-icon:#206891;--gw-rb-pill:#e6edf3;--gw-rb-menu:#fff;
+ --gw-rb-shadow:0 14px 40px #163a5b25;
+}
+:root[data-gw-theme="dark"]{
+ --gw-rb-bg:#162538;--gw-rb-band:#15263b;--gw-rb-text:#e1edfa;
+ --gw-rb-muted:#b1c7d9;--gw-rb-line:#3b536a;--gw-rb-border:#42627d;
+ --gw-rb-hover:#263f58;--gw-rb-active:#244b68;--gw-rb-accent:#72c4ef;
+ --gw-rb-icon:#92d4f5;--gw-rb-pill:#344b60;--gw-rb-menu:#182b3e;
+ --gw-rb-shadow:0 18px 44px #0009;
+}
+.ribbon{background:var(--gw-rb-bg);border-bottom:1px solid var(--gw-rb-line)}
+.ribbon-tabs{height:var(--gw-rb-tab);min-height:var(--gw-rb-tab);display:flex;align-items:stretch;
+ gap:3px;padding:0 14px;border-bottom:1px solid var(--gw-rb-line);
+ background:var(--gw-rb-band);overflow-x:auto;overflow-y:hidden;white-space:nowrap}
+.ribbon-tabs>button{height:var(--gw-rb-tab);flex:none;min-width:68px;padding:0 14px;
+ font-size:12px;font-weight:600;letter-spacing:.1px;border-bottom:2px solid transparent;
+ border-radius:5px 5px 0 0;color:var(--gw-rb-muted);cursor:pointer;
+ transition:color var(--gw-rb-speed),background-color var(--gw-rb-speed)}
+.ribbon-tabs>button:hover{background:var(--gw-rb-hover);color:var(--gw-rb-text)}
+.ribbon-tabs>button.active{background:var(--gw-rb-bg);color:var(--gw-rb-accent);
+ border-bottom-color:var(--gw-rb-accent);font-weight:700}
+#ribbon-content{display:flex;align-items:stretch;flex:1;min-width:0;min-height:0;
+ padding:5px 11px 5px;gap:0;overflow:hidden;scrollbar-width:none;background:var(--gw-rb-bg)}
+#gw-ribbon-group-track{display:flex;align-items:stretch;flex:1 1 auto;min-width:0;gap:5px;overflow:hidden}
+#gw-ribbon-group-track>.ribbon-group{display:flex;min-width:max-content;flex:0 0 auto;
+ padding:0 12px 0 8px;border-right:1px solid var(--gw-rb-line);gap:4px;justify-content:space-between}
+#gw-ribbon-group-track>.ribbon-group:first-child{padding-left:3px}
+#gw-ribbon-group-track>.ribbon-group[hidden]{display:none!important}
+#gw-ribbon-group-track>.ribbon-group .ribbon-label{
+ min-height:16px;font-size:11px;font-weight:600;letter-spacing:.15px;
+ line-height:16px;color:var(--gw-rb-muted);text-align:center}
+.gw-ref-ribbon .ribbon-items{display:grid;grid-auto-flow:column;
+ grid-template-rows:repeat(3,28px);grid-auto-columns:max-content;
+ row-gap:2px;column-gap:4px;align-items:stretch}
+.gw-ref-ribbon .ribbon-action{position:relative;box-sizing:border-box;height:28px;
+ width:132px;min-width:132px;max-width:132px;display:flex;flex-direction:row;
+ justify-content:flex-start;align-items:center;gap:7px;padding:0 8px;
+ border:1px solid transparent;border-radius:5px;
+ font:500 11.5px/1.3 "Segoe UI","Microsoft YaHei",sans-serif;
+ background:transparent;color:var(--gw-rb-text);cursor:pointer;
+ transition:background-color var(--gw-rb-speed),border-color var(--gw-rb-speed)}
+.gw-ref-ribbon .ribbon-action>i[data-icon]{flex:none;width:17px;height:17px;color:var(--gw-rb-icon)}
+.gw-ref-ribbon .ribbon-action>span{display:block;flex:1 1 auto;min-width:0;max-width:none;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gw-ref-ribbon .ribbon-action.is-featured{grid-row:span 3;flex-direction:column;justify-content:center;
+ text-align:center;gap:8px;width:92px;min-width:92px;max-width:92px;height:88px;padding:6px 9px;
+ background:color-mix(in srgb,var(--gw-rb-accent) 5%,transparent);
+ border:1px solid var(--gw-rb-line);border-radius:8px}
+.gw-ref-ribbon .ribbon-action.is-featured>i[data-icon]{width:27px;height:27px}
+.gw-ref-ribbon .ribbon-action.is-featured>span{flex:none;white-space:normal;overflow:hidden;
+ max-height:30px;line-height:15px;font-size:11.5px;font-weight:600}
+.gw-ref-ribbon .ribbon-action:hover,.gw-ref-ribbon .ribbon-action[aria-expanded="true"]{
+ background:var(--gw-rb-hover);border-color:var(--gw-rb-border);color:var(--gw-rb-text)}
+.gw-ref-ribbon .ribbon-action.gw-tool-active,.gw-ref-ribbon .ribbon-action.gw-command-active{
+ background:var(--gw-rb-active);border-color:var(--gw-rb-accent)}
+.gw-ref-ribbon .ribbon-action[data-gw-ref-status="placeholder"]{
+ opacity:1;color:var(--gw-rb-muted)}
+.gw-ref-ribbon .ribbon-action[data-gw-ref-status="placeholder"]>i[data-icon]{color:var(--gw-rb-muted)}
+.gw-ref-ribbon .ribbon-action[data-gw-ref-status="placeholder"].is-featured{
+ background:var(--gw-rb-pill);border-color:var(--gw-rb-line)}
+.gw-ribbon-state{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;
+ font-size:10px;line-height:18px;border-radius:5px;font-weight:600;
+ background:var(--gw-rb-pill);color:var(--gw-rb-muted)}
+.gw-ref-ribbon .ribbon-action.is-featured .gw-ribbon-state{position:absolute;right:4px;top:3px}
+.gw-ref-ribbon .ribbon-action[data-gw-ref-status="limited"] .gw-ribbon-state{
+ background:var(--gw-rb-active);color:var(--gw-rb-accent)}
+.gw-ribbon-chevron{flex:none;width:12px;height:12px;color:var(--gw-rb-muted)}
+.gw-ref-ribbon .ribbon-action.is-featured .gw-ribbon-chevron{position:absolute;right:7px;bottom:5px}
+#ribbon-content:not(.gw-ref-ribbon) .ribbon-items{gap:4px}
+#ribbon-content:not(.gw-ref-ribbon) .ribbon-action{height:90px;min-width:68px;
+ width:70px;max-width:82px;padding:6px 5px;font-size:11px;gap:7px;border-radius:7px;
+ color:var(--gw-rb-text)}
+#ribbon-content:not(.gw-ref-ribbon) .ribbon-action>i[data-icon]{width:25px;height:25px;color:var(--gw-rb-icon)}
+#ribbon-content:not(.gw-ref-ribbon) .ribbon-action>span{display:block;white-space:normal;
+ max-height:32px;line-height:16px;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#ribbon-content:not(.gw-ref-ribbon) .ribbon-action:hover{background:var(--gw-rb-hover)}
+#gw-ribbon-more{flex:0 0 104px;align-self:center;height:87px;margin:0 1px 0 8px;
+ padding:8px 7px;border:1px solid var(--gw-rb-border);border-radius:8px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+ color:var(--gw-rb-accent);background:var(--gw-rb-band);cursor:pointer;
+ transition:background-color var(--gw-rb-speed),border-color var(--gw-rb-speed)}
+#gw-ribbon-more[hidden]{display:none!important}
+#gw-ribbon-more:hover,#gw-ribbon-more[aria-expanded="true"]{
+ background:var(--gw-rb-hover);border-color:var(--gw-rb-accent)}
+#gw-ribbon-more>i[data-icon]{width:22px;height:22px}
+#gw-ribbon-more .gw-ribbon-more-title{font-size:11px;font-weight:700}
+#gw-ribbon-more .gw-ribbon-more-count{font-size:10px;color:var(--gw-rb-muted);font-weight:500}
+.gw-ref-menu{position:fixed;z-index:7000;min-width:226px;
+ max-width:min(376px,calc(100vw - 20px));max-height:min(560px,calc(100vh - 28px));
+ overflow:auto;box-sizing:border-box;border:1px solid var(--gw-rb-border);
+ border-radius:9px;box-shadow:var(--gw-rb-shadow);padding:7px;
+ color:var(--gw-rb-text);background:var(--gw-rb-menu);
+ font:12px/1.35 "Segoe UI","Microsoft YaHei",sans-serif}
+.gw-ref-menu-head{padding:9px 10px 11px;font-size:12px;font-weight:700;
+ letter-spacing:.1px;border-bottom:1px solid var(--gw-rb-line);
+ margin-bottom:4px;color:var(--gw-rb-text)}
+.gw-ref-menu button,.gw-ref-menu summary{display:flex;box-sizing:border-box;align-items:center;
+ justify-content:space-between;gap:14px;width:100%;min-height:34px;
+ border:1px solid transparent;border-radius:5px;padding:7px 9px;
+ background:transparent;color:var(--gw-rb-text);text-align:left;cursor:pointer;
+ font:500 12px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+.gw-ref-menu button>span,.gw-ref-menu summary>span{
+ min-width:0;flex:1;overflow-wrap:anywhere}
+.gw-ref-menu button small,.gw-ref-menu summary small{
+ font-size:10px;color:var(--gw-rb-muted);white-space:nowrap}
+.gw-ref-menu button:hover,.gw-ref-menu summary:hover,
+.gw-ref-menu button:focus-visible,.gw-ref-menu summary:focus-visible{
+ background:var(--gw-rb-hover);border-color:var(--gw-rb-border)}
+.gw-ref-menu button.gw-tool-active,.gw-ref-menu button.gw-command-active{
+ background:var(--gw-rb-active);border-color:var(--gw-rb-accent);font-weight:700}
+.gw-ref-menu button.gw-tool-active>span,.gw-ref-menu button.gw-command-active>span{font-weight:700}
+.gw-ref-menu button.gw-tool-active small{color:var(--gw-rb-accent);font-weight:700}
+.gw-ref-menu .gw-overflow-group{margin:8px 2px 5px;padding:5px 7px;
+ border-left:3px solid var(--gw-rb-accent);color:var(--gw-rb-muted);
+ font-size:11px;font-weight:700;letter-spacing:.12px}
+.gw-ref-menu .gw-overflow-group:first-of-type{margin-top:4px}
+.gw-ref-menu details{margin:2px 0}
+.gw-ref-menu details>summary{list-style:none}
+.gw-ref-menu details>summary::-webkit-details-marker{display:none}
+.gw-ref-menu details>summary:after{content:"";width:6px;height:6px;flex:none;
+ border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
+ transform:rotate(45deg);transition:transform var(--gw-rb-speed)}
+.gw-ref-menu details[open]>summary:after{transform:rotate(225deg)}
+.gw-ref-menu details .gw-overflow-submenu{
+ border-left:1px solid var(--gw-rb-line);margin:1px 0 5px 14px;padding-left:5px}
+.gw-ribbon-overflow-popover{min-width:min(315px,calc(100vw - 20px))}
+.gw-ref-menu [data-gw-ref-status="placeholder"]{color:var(--gw-rb-muted)}
+.gw-ref-menu [data-gw-ref-status="limited"] small{color:var(--gw-rb-accent)}
+.ribbon :is(button,summary):focus-visible,.gw-ref-menu :is(button,summary):focus-visible{
+ outline:2px solid var(--gw-rb-accent)!important;outline-offset:2px!important}
+@media(max-width:970px){
+ :root{--ribbon:153px}
+ #gw-ribbon-group-track>.ribbon-group{padding-inline:5px}
+ #gw-ribbon-more{flex-basis:92px;margin-left:5px}
+}
+@media(max-width:680px){
+ :root{--ribbon:149px}
+ .ribbon-tabs{padding-inline:6px}
+ .ribbon-tabs>button{min-width:58px;padding-inline:10px}
+ #ribbon-content{padding-inline:5px}
+ #gw-ribbon-more{flex-basis:76px}
+}
+@media(prefers-reduced-motion:reduce){
+ .ribbon-tabs>button,.ribbon-action,#gw-ribbon-more,.gw-ref-menu details>summary:after{
+  transition:none!important}
+}
+
+/* Map page only: mirror the reference screenshot's eight original groups and
+   mixed column layout, using existing GeoWorkspace light/dark UI tokens. */
+#ribbon-content.gw-screenshot-ribbon #gw-ribbon-group-track{gap:3px}
+#ribbon-content.gw-screenshot-ribbon #gw-ribbon-group-track>.ribbon-group{
+ padding:0 3px 0 2px;gap:3px;min-width:max-content}
+#ribbon-content.gw-screenshot-ribbon .ribbon-items.gw-map-cols{
+ display:flex;flex-flow:row nowrap;align-items:stretch;
+ grid-template-rows:none;grid-auto-flow:unset;gap:2px;height:88px}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col{
+ display:flex;flex-direction:column;gap:2px;height:88px;flex:none}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col.gw-map-major>.ribbon-action.is-featured{
+ box-sizing:border-box;display:flex;flex-direction:column;width:43px;min-width:43px;max-width:43px;
+ height:88px;min-height:88px;max-height:88px;grid-row:auto;
+ justify-content:center;align-items:center;gap:7px;padding:6px 3px;text-align:center;border-radius:6px}
+#ribbon-content.gw-screenshot-ribbon .gw-map-major>.ribbon-action.is-featured>i[data-icon]{width:25px;height:25px}
+#ribbon-content.gw-screenshot-ribbon .gw-map-major>.ribbon-action.is-featured>span{
+ max-width:42px;max-height:32px;line-height:15px;font-size:10.5px;font-weight:600;
+ overflow:hidden;overflow-wrap:anywhere;white-space:normal}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col.gw-map-stack>.ribbon-action{
+ display:flex;box-sizing:border-box;width:76px;min-width:76px;max-width:76px;
+ height:28px;min-height:28px;max-height:28px;padding:0 3px;gap:3px;
+ flex-direction:row;justify-content:flex-start;text-align:left;border-radius:4px;font-size:10.5px}
+#ribbon-content.gw-screenshot-ribbon .gw-map-stack>.ribbon-action>i[data-icon]{width:15px;height:15px}
+#ribbon-content.gw-screenshot-ribbon .gw-map-stack>.ribbon-action>span{
+ display:block;flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:17px}
+#ribbon-content.gw-screenshot-ribbon [data-gw-group-index="2"] .gw-map-stack>.ribbon-action{
+ width:88px;min-width:88px;max-width:88px}
+#ribbon-content.gw-screenshot-ribbon [data-gw-group-index="3"] .gw-map-stack>.ribbon-action{
+ width:58px;min-width:58px;max-width:58px}
+#ribbon-content.gw-screenshot-ribbon [data-gw-group-index="4"] .gw-map-stack>.ribbon-action{
+ width:94px;min-width:94px;max-width:94px}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col .gw-ribbon-state{
+ font-size:9px;width:14px;height:14px;padding:0;line-height:14px;border-radius:3px}
+#ribbon-content.gw-screenshot-ribbon .gw-map-major .gw-ribbon-chevron{
+ right:2px;bottom:2px;width:10px;height:10px}
+#ribbon-content.gw-screenshot-ribbon .gw-map-stack .gw-ribbon-chevron{
+ right:1px;bottom:8px;width:9px;height:9px}
+#ribbon-content.gw-screenshot-ribbon .ribbon-label{
+ text-align:center;white-space:nowrap;font-size:10.5px}
+@media(max-width:820px){
+ #ribbon-content.gw-screenshot-ribbon #gw-ribbon-group-track>.ribbon-group{padding-inline:3px}
+}
+
+/* v2.7.1: screenshot parity — full, single-line command captions.
+   Every idle map button shares the same transparent background. */
+#ribbon-content.gw-screenshot-ribbon .gw-map-col.gw-map-major>.ribbon-action.is-featured{
+  width:max-content;min-width:max-content;max-width:none;
+  padding-inline:5px;background:transparent;border-color:transparent;
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-major>.ribbon-action.is-featured>span{
+  max-width:none;max-height:none;overflow:visible;text-overflow:clip;
+  white-space:nowrap;overflow-wrap:normal;font-size:10.5px;
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col.gw-map-stack>.ribbon-action,
+#ribbon-content.gw-screenshot-ribbon [data-gw-group-index="2"] .gw-map-stack>.ribbon-action,
+#ribbon-content.gw-screenshot-ribbon [data-gw-group-index="3"] .gw-map-stack>.ribbon-action,
+#ribbon-content.gw-screenshot-ribbon [data-gw-group-index="4"] .gw-map-stack>.ribbon-action{
+  width:max-content;min-width:max-content;max-width:none;
+  padding-inline:3px;gap:3px;background:transparent;border-color:transparent;
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-stack>.ribbon-action>span{
+  flex:none;max-width:none;overflow:visible;
+  text-overflow:clip;white-space:nowrap;font-size:10.5px;
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-major>.ribbon-action.is-featured>i[data-icon]{
+  width:23px;height:23px;
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-stack>.ribbon-action>i[data-icon]{
+  width:14px;height:14px;
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col .gw-ribbon-state{
+  display:none;
+}
+#ribbon-content.gw-screenshot-ribbon .ribbon-action[data-gw-ref-status="placeholder"],
+#ribbon-content.gw-screenshot-ribbon .ribbon-action[data-gw-ref-status="limited"]{
+  color:var(--gw-rb-text);opacity:1;
+}
+#ribbon-content.gw-screenshot-ribbon .ribbon-action[data-gw-ref-status="placeholder"]>i[data-icon]{
+  color:var(--gw-rb-icon);
+}
+#ribbon-content.gw-screenshot-ribbon .ribbon-action[data-gw-ref-status="placeholder"].is-featured{
+  background:transparent;border-color:transparent;
+}
+#ribbon-content.gw-screenshot-ribbon .ribbon-action:hover{
+  background:var(--gw-rb-hover);border-color:var(--gw-rb-border);
+}
+#ribbon-content.gw-screenshot-ribbon .ribbon-action.gw-tool-active,
+#ribbon-content.gw-screenshot-ribbon .ribbon-action.gw-command-active{
+  background:var(--gw-rb-active);border-color:var(--gw-rb-accent);
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col{
+  min-width:max-content;
+}
+
+/* The map page keeps every screenshot-matched command visible. When the
+   actual viewport is too narrow, wrap WHOLE groups. No scrolling / hidden
+   overflow menu on this page. */
+#ribbon-content.gw-screenshot-ribbon{
+  overflow:visible;
+  flex:1 0 auto;
+  min-height:0;
+}
+#ribbon-content.gw-screenshot-ribbon #gw-ribbon-group-track{
+  flex-wrap:wrap;
+  align-content:flex-start;
+  align-items:flex-start;
+  height:auto;
+  overflow:visible;
+  row-gap:8px;
+  column-gap:3px;
+}
+#ribbon-content.gw-screenshot-ribbon #gw-ribbon-group-track>.ribbon-group{
+  height:106px;
+  flex:none;
+}
+#ribbon-content.gw-screenshot-ribbon #gw-ribbon-more{
+  display:none!important;
+}
+/* The bundled layer-info extension follows the SAME idle treatment as all
+   screenshot-matched map buttons. Only a genuinely active tool may be tinted. */
+#ribbon-content.gw-screenshot-ribbon .ribbon-action.is-featured:not(.gw-tool-active):not(.gw-command-active){
+  background:transparent;border-color:transparent;
+}
+
+/* v2.8.1: dropdown indicator like a compact WPS-style caret, centered
+   directly beneath the single-line caption (map page's 6 large menus).
+   This is presentation only; the original button click/aria-haspopup remains. */
+#ribbon-content.gw-screenshot-ribbon .gw-map-major>.ribbon-action.is-featured[data-gw-ref-menu]{
+  padding-bottom:12px;
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-major>.ribbon-action.is-featured[data-gw-ref-menu]>.gw-ribbon-chevron{
+  position:absolute;left:50%;right:auto;top:auto;bottom:5px;
+  transform:translateX(-50%);margin:0;padding:0;
+  display:block;width:0;height:0;min-width:0;min-height:0;
+  border-left:3.5px solid transparent;
+  border-right:3.5px solid transparent;
+  border-top:4px solid var(--gw-rb-muted);
+  color:var(--gw-rb-muted);pointer-events:none;
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-major>.ribbon-action.is-featured[data-gw-ref-menu]>.gw-ribbon-chevron svg{
+  display:none!important;
+}
+
+/* v2.9: screenshot reference ANALYSIS page. Same widgets/theme as map,
+   compact columns, buttons and bottom-center dropdown caret. */
+#ribbon-content.gw-analysis-screenshot #gw-ribbon-group-track>.ribbon-group{
+  padding-inline:2px;gap:2px;
+}
+#ribbon-content.gw-analysis-screenshot .ribbon-items.gw-map-cols{gap:1px}
+#ribbon-content.gw-analysis-screenshot .gw-map-major>.ribbon-action.is-featured{
+  padding-inline:2px;gap:6px;
+}
+#ribbon-content.gw-analysis-screenshot .gw-map-stack>.ribbon-action{
+  padding-inline:1px;gap:2px;
+}
+#ribbon-content.gw-analysis-screenshot .gw-map-stack>.ribbon-action[data-gw-ref-menu]{
+  padding-right:12px;
+}
+#ribbon-content.gw-analysis-screenshot .ribbon-label{font-size:10.5px}
+
+/* v3.0 screenshot-aligned Quality/Cartography/Editor/View;
+   reuse the original light/dark GWUI tokens and map-style columns. */
+#ribbon-content:is(.gw-quality-screenshot,.gw-cartography-screenshot,.gw-editor-screenshot,.gw-view-screenshot) #gw-ribbon-group-track>.ribbon-group{
+ padding-inline:2px;gap:2px;
+}
+#ribbon-content:is(.gw-quality-screenshot,.gw-cartography-screenshot,.gw-editor-screenshot,.gw-view-screenshot) .ribbon-items.gw-map-cols{gap:2px}
+#ribbon-content:is(.gw-quality-screenshot,.gw-cartography-screenshot,.gw-editor-screenshot,.gw-view-screenshot) .gw-map-major>.ribbon-action.is-featured{padding-inline:2px;gap:6px}
+#ribbon-content:is(.gw-quality-screenshot,.gw-cartography-screenshot,.gw-editor-screenshot,.gw-view-screenshot) .gw-map-stack>.ribbon-action{padding-inline:1px;gap:2px}
+#ribbon-content:is(.gw-quality-screenshot,.gw-cartography-screenshot,.gw-editor-screenshot,.gw-view-screenshot) .ribbon-label{font-size:10.5px}
+#ribbon-content.gw-editor-screenshot .gw-map-major>.ribbon-action.is-featured{font-size:10px}
+#ribbon-content.gw-editor-screenshot :is(.gw-editor-choice-panel,.gw-editor-snap-panel){
+ display:flex;flex-direction:column;justify-content:space-evenly;flex:none;height:88px;
+ font:10.5px/1.25 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--gw-rb-text);white-space:nowrap;
+}
+#ribbon-content.gw-editor-screenshot .gw-editor-choice-panel{width:214px;padding:0 4px 0 6px;gap:3px}
+#ribbon-content.gw-editor-screenshot :is(.gw-editor-option-row,.gw-editor-snap-panel>div){display:flex;align-items:center;gap:6px}
+#ribbon-content.gw-editor-screenshot .gw-editor-option-row>span:first-child{flex:none;min-width:46px;color:var(--gw-rb-muted)}
+#ribbon-content.gw-editor-screenshot .gw-editor-scope-hint{color:var(--gw-rb-text);opacity:.85;overflow:hidden;text-overflow:ellipsis}
+#ribbon-content.gw-editor-screenshot .gw-editor-choice-panel select[data-editor-combine]{
+ appearance:none;-webkit-appearance:none;flex:1;min-width:0;max-width:none;height:22px;min-height:22px;box-sizing:border-box;
+ padding:0 22px 0 8px;border-radius:4px;font:11px/20px "Segoe UI","Microsoft YaHei",sans-serif;
+ color:var(--gw-rb-text);background-color:var(--gw-input,var(--gw-rb-bg));border:1px solid var(--gw-rb-border);cursor:pointer;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 7px center;background-size:10px 6px;
+ transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease;
+}
+#ribbon-content.gw-editor-screenshot .gw-editor-choice-panel select[data-editor-combine]:hover{border-color:var(--gw-rb-accent);background-color:var(--gw-rb-hover)}
+#ribbon-content.gw-editor-screenshot .gw-editor-choice-panel select[data-editor-combine]:focus-visible{outline:none;border-color:var(--gw-rb-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--gw-rb-accent) 22%,transparent)}
+#ribbon-content.gw-editor-screenshot :is(.gw-editor-choice-panel,.gw-editor-snap-panel) label{display:inline-flex;align-items:center;gap:2px;opacity:.88}
+#ribbon-content.gw-editor-screenshot :is(input,select):disabled{opacity:.75;cursor:not-allowed;accent-color:var(--gw-rb-accent)}
+#ribbon-content.gw-editor-screenshot .gw-editor-layer-placeholder{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;height:22px;width:100%;box-sizing:border-box;
+ padding:0 8px;text-align:left;color:var(--gw-rb-text);background:var(--gw-input,var(--gw-rb-bg));
+ border:1px solid var(--gw-rb-border);border-radius:4px;font:11px/20px "Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer;
+ transition:border-color .15s ease,background-color .15s ease;
+}
+#ribbon-content.gw-editor-screenshot .gw-editor-layer-placeholder .gw-editor-scope-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ribbon-content.gw-editor-screenshot .gw-editor-layer-placeholder .gw-editor-scope-action{flex:none;color:var(--gw-rb-accent);font-size:10.5px;opacity:.9}
+#ribbon-content.gw-editor-screenshot .gw-editor-layer-placeholder:hover{background:var(--gw-rb-hover);border-color:var(--gw-rb-accent)}
+#ribbon-content.gw-editor-screenshot .gw-editor-snap-panel{
+ flex-direction:row;align-items:center;justify-content:flex-start;
+ width:auto;min-width:248px;height:76px;padding:0 4px 0 2px;gap:6px;
+}
+#ribbon-content.gw-editor-screenshot .gw-snap-master{
+ position:relative;flex:0 0 66px;width:66px;height:74px;min-height:74px;
+ padding:10px 2px 6px;border-radius:7px;border:1px solid transparent;
+ background:transparent;color:var(--gw-rb-text);cursor:pointer;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+ font:10.5px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;
+ transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+#ribbon-content.gw-editor-screenshot .gw-snap-master:hover{background:var(--gw-rb-hover);border-color:var(--gw-rb-border)}
+#ribbon-content.gw-editor-screenshot .gw-snap-master.active{
+ background:color-mix(in srgb,var(--gw-rb-accent) 13%,transparent);
+ border-color:color-mix(in srgb,var(--gw-rb-accent) 42%,transparent);
+ color:var(--gw-rb-accent);font-weight:600;
+}
+#ribbon-content.gw-editor-screenshot .gw-snap-master .gw-snap-ico{width:22px;height:22px}
+#ribbon-content.gw-editor-screenshot .gw-snap-dot{
+ position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;
+ background:var(--gw-rb-muted);opacity:.45;
+}
+#ribbon-content.gw-editor-screenshot .gw-snap-dot.is-on{
+ background:#10b981;opacity:1;box-shadow:0 0 0 2px rgba(16,185,129,.22);
+}
+#ribbon-content.gw-editor-screenshot .gw-editor-snap-grid{
+ display:flex;flex-direction:column;justify-content:center;gap:6px;width:176px;
+}
+#ribbon-content.gw-editor-screenshot .gw-editor-snap-types{
+ display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+}
+#ribbon-content.gw-editor-screenshot .gw-snap-pill{
+ height:24px;padding:0 4px;border-radius:5px;border:1px solid var(--gw-rb-border);
+ background:var(--gw-input,var(--gw-rb-bg));color:var(--gw-rb-text);
+ font:11px/1 "Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer;
+ transition:background-color .14s ease,border-color .14s ease,color .14s ease;
+}
+#ribbon-content.gw-editor-screenshot .gw-snap-pill:hover:not(:disabled){border-color:var(--gw-rb-accent);background:var(--gw-rb-hover)}
+#ribbon-content.gw-editor-screenshot .gw-snap-pill.active{
+ background:var(--gw-rb-accent);border-color:var(--gw-rb-accent);color:#fff;font-weight:600;
+}
+#ribbon-content.gw-editor-screenshot .gw-snap-pill:disabled{opacity:.48;cursor:not-allowed}
+#ribbon-content.gw-editor-screenshot .gw-editor-snap-row{
+ display:flex;align-items:center;gap:4px;min-width:0;
+}
+#ribbon-content.gw-editor-screenshot .gw-editor-snap-row .gw-sel-wrap{flex:1;min-width:0}
+#ribbon-content.gw-editor-screenshot .gw-editor-snap-row .gw-sel-trigger{height:24px;font-size:11px;border-radius:5px;padding:0 20px 0 7px}
+#ribbon-content.gw-editor-screenshot .gw-snap-tol{
+ display:inline-flex;align-items:center;gap:2px;height:24px;padding:0 5px;box-sizing:border-box;
+ border-radius:5px;border:1px solid var(--gw-rb-border);background:var(--gw-input,var(--gw-rb-bg));
+ opacity:1;flex:none;
+}
+#ribbon-content.gw-editor-screenshot .gw-snap-tol input{
+ width:28px;border:0;background:transparent;color:var(--gw-rb-text);outline:none;
+ font:11px/1 "Segoe UI","Microsoft YaHei",sans-serif;text-align:right;padding:0;
+}
+#ribbon-content.gw-editor-screenshot .gw-snap-tol span{font-size:10px;color:var(--gw-rb-muted)}
+#ribbon-content.gw-editor-screenshot .gw-snap-more{
+ width:22px;height:24px;padding:0;flex:none;border-radius:5px;
+ border:1px solid var(--gw-rb-border);background:var(--gw-input,var(--gw-rb-bg));
+ color:var(--gw-rb-text);font:700 11px/1 "Segoe UI",sans-serif;cursor:pointer;
+}
+#ribbon-content.gw-editor-screenshot .gw-snap-more:hover{border-color:var(--gw-rb-accent);background:var(--gw-rb-hover)}
+
+/* v3.0.1: All tall single-column Ribbon commands have one fixed width and
+   one content baseline (menus included). Small three-row commands stay as-is.
+   The bottom-centered caret is absolute and never shifts the content. */
+#ribbon-content.gw-screenshot-ribbon .gw-map-col.gw-map-major{
+  box-sizing:border-box;
+  flex:0 0 88px;
+  width:88px;min-width:88px;max-width:88px;
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col.gw-map-major>.ribbon-action.is-featured{
+  box-sizing:border-box;
+  width:100%;min-width:100%;max-width:100%;
+  height:88px;min-height:88px;max-height:88px;
+  padding:15px 2px 9px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:7px;text-align:center;
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col.gw-map-major>.ribbon-action.is-featured>span{
+  margin:0;padding:0;max-width:none;
+  white-space:nowrap;overflow:visible;text-overflow:clip;
+  font-size:10px;line-height:15px;
+}
+/* Previously menu-only bottom padding caused a 3px misalignment. */
+#ribbon-content.gw-screenshot-ribbon .gw-map-col.gw-map-major>.ribbon-action.is-featured[data-gw-ref-menu]{
+  padding-bottom:9px;
+}
+
+/* v3.1 Scheme B: no second Ribbon group row; no scrollbars or hidden commands.
+   Large buttons share a 54px width; other buttons are packed horizontally
+   into three rows, with a 4/5-row fallback INSIDE the same 88px-high band
+   for narrow windows. Menu arrows never change large-button baselines. */
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid #gw-ribbon-group-track{
+ flex-wrap:nowrap;align-content:stretch;row-gap:0;overflow:visible;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-col.gw-map-major{
+ flex:0 0 54px;width:54px;min-width:54px;max-width:54px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-col.gw-map-major>.ribbon-action.is-featured{
+ box-sizing:border-box;width:54px;min-width:54px;max-width:54px;
+ height:88px;min-height:88px;max-height:88px;
+ padding:15px 2px 9px;display:flex;flex-direction:column;
+ justify-content:center;align-items:center;gap:7px;text-align:center;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-col.gw-map-major>.ribbon-action.is-featured>span{
+ margin:0;padding:0;max-width:50px;overflow:visible;white-space:nowrap;
+ text-overflow:clip;line-height:15px;font-size:10px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-col.gw-map-major>.ribbon-action.is-featured[data-gw-ref-menu]{
+ padding-bottom:9px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-col.gw-map-stack>.ribbon-action[data-gw-ref-menu]{
+ padding-right:15px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-stack .gw-ribbon-chevron{
+ position:absolute;right:2px;left:auto;top:50%;bottom:auto;
+ transform:translateY(-50%);width:9px;height:9px;
+}
+/* Narrower horizontal spacing comes before adding a fourth small-button row. */
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid.gw-hybrid-tight #gw-ribbon-group-track{
+ column-gap:1px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid.gw-hybrid-tight #gw-ribbon-group-track>.ribbon-group{
+ padding-inline:1px;gap:1px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid.gw-hybrid-tight .ribbon-items.gw-map-cols{
+ gap:2px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid.gw-hybrid-tight .gw-map-col.gw-map-stack{
+ gap:1px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid.gw-hybrid-tight .gw-map-col.gw-map-stack>.ribbon-action{
+ height:28px;min-height:28px;max-height:28px;
+ padding-inline:1px;gap:1px;font-size:10px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid.gw-hybrid-tight .gw-map-stack>.ribbon-action>i[data-icon]{
+ width:12px;height:12px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid.gw-hybrid-tight .gw-map-stack>.ribbon-action>span{
+ font-size:10px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid.gw-hybrid-tight .gw-map-col.gw-map-stack>.ribbon-action[data-gw-ref-menu]{
+ padding-right:12px;
+}
+/* Fallback: more compact actions inside the original ONE Ribbon band.
+   At normal 1691/1920px widths Scheme B remains the three-row design. */
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid[data-gw-hybrid-rows="4"] .gw-map-col.gw-map-stack>.ribbon-action{
+ height:21px;min-height:21px;max-height:21px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid[data-gw-hybrid-rows="5"] .gw-map-col.gw-map-stack{
+ gap:0;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid[data-gw-hybrid-rows="5"] .gw-map-col.gw-map-stack>.ribbon-action{
+ height:17px;min-height:17px;max-height:17px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid[data-gw-hybrid-rows="5"] .gw-map-stack>.ribbon-action>span{
+ line-height:15px;font-size:9.5px;
+}
+/* Keep active/hover UI distinct from idle, and never show the old overflow. */
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid #gw-ribbon-more{
+ display:none!important;
+}
+
+
+
+/* 2026-11-09: Ribbon legibility and dropdown / selection states.
+   Keep existing light/dark tokens and single-band group layout. */
+.ribbon-tabs{box-sizing:border-box;padding-top:1px}
+.ribbon-tabs>button{box-sizing:border-box;height:calc(var(--gw-rb-tab) - 2px)}
+.ribbon-tabs>button.active{box-shadow:inset 0 2px 0 var(--gw-rb-accent)}
+.ribbon-tabs>button:focus-visible{
+  outline:2px solid var(--gw-rb-accent)!important;
+  outline-offset:-2px!important;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-col.gw-map-major>.ribbon-action.is-featured>span{
+  max-width:48px;max-height:30px;white-space:normal;
+  overflow-wrap:anywhere;text-overflow:clip;overflow:hidden;
+  line-height:15px;text-align:center;
+}
+/* Compact dropdowns get the same filled triangle as large ones. */
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-stack>.ribbon-action[data-gw-ref-menu]{
+  padding-right:16px;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-stack>.ribbon-action[data-gw-ref-menu]>.gw-ribbon-chevron{
+  position:absolute;left:auto;right:5px;top:50%;bottom:auto;
+  transform:translateY(-45%);display:block;margin:0;padding:0;
+  width:0;height:0;min-width:0;min-height:0;
+  border-left:3px solid transparent;
+  border-right:3px solid transparent;
+  border-top:4px solid var(--gw-rb-muted);
+  pointer-events:none;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-stack>.ribbon-action[data-gw-ref-menu]>.gw-ribbon-chevron svg{
+  display:none!important;
+}
+
+/* B4.1 approved compact Ribbon: 136px total, complete captions and unchanged Scheme B.
+   Shared geometry for light/night; keep every column and its original command handlers. */
+:root{--ribbon:136px;--gw-rb-tab:31px}
+#ribbon-content{padding-top:3px;padding-bottom:3px}
+.gw-ref-ribbon .ribbon-items{grid-template-rows:repeat(3,24px)}
+.gw-ref-ribbon .ribbon-action{height:24px}
+.gw-ref-ribbon .ribbon-action.is-featured{height:76px}
+#ribbon-content.gw-screenshot-ribbon .ribbon-items.gw-map-cols,
+#ribbon-content.gw-screenshot-ribbon .gw-map-col{height:76px}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-col.gw-map-major>.ribbon-action.is-featured{
+ height:76px;min-height:76px;max-height:76px;
+ padding:9px 2px 8px;gap:5px
+}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col.gw-map-stack>.ribbon-action{
+ height:24px;min-height:24px;max-height:24px
+}
+#ribbon-content.gw-editor-screenshot :is(.gw-editor-choice-panel,.gw-editor-snap-panel){height:76px}
+
+/* v3.6.3 UI hotfix: preserve 3-row Ribbon and use existing group overflow.
+   No theme colors or global window layout are changed. */
+#ribbon-content.gw-screenshot-ribbon {
+  overflow:hidden;
+  flex:1 1 auto;
+}
+#ribbon-content.gw-screenshot-ribbon #gw-ribbon-group-track,
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid #gw-ribbon-group-track {
+  flex-wrap:nowrap;
+  align-content:stretch;
+  align-items:stretch;
+  overflow:hidden;
+  row-gap:0;
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid #gw-ribbon-more:not([hidden]) {
+  display:flex!important;
+}
+
+/* Selected/pressed Ribbon buttons: paint all four edges *inside* the box.
+   The previous 1px outside outline was clipped by the dense Ribbon rows. */
+#ribbon-content.gw-ref-ribbon .ribbon-action:is(.gw-tool-active,.gw-command-active),
+#ribbon-content.gw-ref-ribbon .ribbon-action[aria-pressed="true"]{
+  outline:none!important;
+  border:1px solid var(--gw-rb-accent)!important;
+  background:var(--gw-rb-active)!important;
+  box-shadow:inset 0 0 0 1px var(--gw-rb-accent),inset 0 -2px 0 var(--gw-rb-accent)!important;
+  background-clip:padding-box;
+}
+#ribbon-content.gw-ref-ribbon .ribbon-action:focus-visible{
+  outline:none!important;
+  box-shadow:inset 0 0 0 2px var(--gw-rb-accent)!important;
+}
+#ribbon-content.gw-ref-ribbon .ribbon-action:is(.gw-tool-active,.gw-command-active):focus-visible{
+  box-shadow:inset 0 0 0 2px var(--gw-rb-accent),inset 0 -2px 0 var(--gw-rb-accent)!important;
+}
+
+/* B4.2: restore comfortable 26px compact hit targets while reducing
+   horizontal waste. The 102px group fits the 142px Ribbon without clipping
+   captions: 82px commands + 4px gap + 16px group title. */
+:root{--ribbon:142px;--gw-rb-tab:31px}
+.gw-ref-ribbon .ribbon-items{grid-template-rows:repeat(3,26px);row-gap:2px}
+.gw-ref-ribbon .ribbon-action{height:26px}
+.gw-ref-ribbon .ribbon-action.is-featured{height:82px}
+#ribbon-content.gw-screenshot-ribbon #gw-ribbon-group-track>.ribbon-group{
+  height:102px;min-height:102px;max-height:102px;gap:4px;padding-inline:2px
+}
+#ribbon-content.gw-screenshot-ribbon .ribbon-items.gw-map-cols,
+#ribbon-content.gw-screenshot-ribbon .gw-map-col{height:82px}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-col.gw-map-major{
+  flex:0 0 50px;width:50px;min-width:50px;max-width:50px
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-col.gw-map-major>.ribbon-action.is-featured{
+  width:50px;min-width:50px;max-width:50px;height:82px;min-height:82px;max-height:82px;
+  padding:11px 2px 9px;gap:6px
+}
+#ribbon-content.gw-screenshot-ribbon.gw-hybrid .gw-map-col.gw-map-major>.ribbon-action.is-featured>span{max-width:46px}
+#ribbon-content.gw-screenshot-ribbon .gw-map-col.gw-map-stack>.ribbon-action{
+  height:26px;min-height:26px;max-height:26px;padding-inline:2px;gap:2px
+}
+#ribbon-content.gw-screenshot-ribbon .ribbon-items.gw-map-cols{gap:2px}
+#ribbon-content.gw-editor-screenshot :is(.gw-editor-choice-panel,.gw-editor-snap-panel){height:82px}
+

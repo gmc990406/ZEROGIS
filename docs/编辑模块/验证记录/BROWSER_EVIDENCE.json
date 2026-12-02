@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-17",
+  "target": "release Web assets + real release Python/native; isolated loopback QA harness, generated GPKG copies",
+  "wpfUserAcceptance": "pending; user will perform manual page tests",
+  "verified": [
+    "开启编辑确认与表格/右侧上下文",
+    "单元格属性进入草稿，撤销恢复/重做恢复",
+    "参数移动20/10生成预览、应用，属性几何共享2步历史",
+    "保存后clean、undo=0，刷新为新来源令牌且不再报视图刷新失败",
+    "绘制三点面后应用，新增临时ID，保存后映射真实FID5、选择仍为5、sourceCount5",
+    "完成绘制后移动鼠标，SVG points保持不变",
+    "同来源斜杠和父目录别名加载2视图，仅1编辑会话，sourceViews2",
+    "many_records 1205行，末页13页显示1201..1205；显示所选只剩1201",
+    "日间/夜间地图为纯白，两主题地图rect254,232,738,288且工具栏同geometry",
+    "手测HTML19项、所有目录锚点存在、结果持久保存、含导出测试结果入口"
+  ],
+  "limitations": [
+    "未代表正式WPF实机验收",
+    "浏览器早期调试记录包含已修复的来源刷新503与主动重启测试服务时的连接失败；最终流程通过",
+    "高级编辑未实现，详见首批手测第18项"
+  ]
+}

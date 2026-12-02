@@ -1,0 +1,134 @@
+{
+  "id": "gis.ref-administration",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "requires": [],
+  "capabilities": [
+    "ui.commands",
+    "ui.ribbon",
+    "gis.readonly"
+  ],
+  "commands": [
+    {
+      "id": "gis.ref-administration.g1-a1",
+      "title": "用户管理",
+      "category": "系统管理",
+      "icon": "user-round",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "users",
+      "page": "系统管理"
+    },
+    {
+      "id": "gis.ref-administration.g1-a2",
+      "title": "角色管理",
+      "category": "系统管理",
+      "icon": "fingerprint",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "roles",
+      "page": "系统管理"
+    },
+    {
+      "id": "gis.ref-administration.g1-a3",
+      "title": "租户管理",
+      "category": "系统管理",
+      "icon": "database",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "tenants",
+      "page": "系统管理"
+    },
+    {
+      "id": "gis.ref-administration.g1-a4",
+      "title": "配置管理",
+      "category": "系统管理",
+      "icon": "settings-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "settings",
+      "page": "系统管理"
+    },
+    {
+      "id": "gis.ref-administration.g1-a5",
+      "title": "子系统管理",
+      "category": "系统管理",
+      "icon": "boxes",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "subsystems",
+      "page": "系统管理"
+    }
+  ],
+  "ribbon": [
+    {
+      "tab": "系统管理",
+      "group": "系统管理",
+      "command": "gis.ref-administration.g1-a1",
+      "icon": "user-round",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "users",
+      "children": []
+    },
+    {
+      "tab": "系统管理",
+      "group": "系统管理",
+      "command": "gis.ref-administration.g1-a2",
+      "icon": "fingerprint",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "roles",
+      "children": []
+    },
+    {
+      "tab": "系统管理",
+      "group": "系统管理",
+      "command": "gis.ref-administration.g1-a3",
+      "icon": "database",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "tenants",
+      "children": []
+    },
+    {
+      "tab": "系统管理",
+      "group": "系统管理",
+      "command": "gis.ref-administration.g1-a4",
+      "icon": "settings-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "settings",
+      "children": []
+    },
+    {
+      "tab": "系统管理",
+      "group": "系统管理",
+      "command": "gis.ref-administration.g1-a5",
+      "icon": "boxes",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "subsystems",
+      "children": []
+    }
+  ],
+  "summary": {
+    "mainButtons": 5,
+    "subItems": 0,
+    "commandCount": 5,
+    "real": 0,
+    "limited": 0,
+    "placeholder": 5,
+    "menus": 0
+  }
+}

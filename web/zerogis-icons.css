@@ -1,0 +1,16 @@
+/* ZEROGIS command icon system: blue geometry + teal action modifier. */
+.zg-picto{display:block;width:100%;height:100%;overflow:visible}
+/* Core toolbar and dialog controls use the same two-tone strokes. */
+.zg-ui-picto{display:block;width:100%;height:100%;stroke:none}
+.zg-ui-picto-main{stroke:#176F91;stroke-width:1.7}
+.zg-ui-picto-accent{stroke:#159A87;stroke-width:1.65}
+:root[data-gw-theme="dark"] .zg-ui-picto-main{stroke:#97CCEB}
+:root[data-gw-theme="dark"] .zg-ui-picto-accent{stroke:#70D4BD}
+.zg-picto-body{stroke:#176F91;stroke-width:1.65}
+.zg-picto-accent{stroke:#158D81;stroke-width:1.95}
+.zg-picto-detail{stroke:#35AFA4;stroke-width:1.05;opacity:.8}
+:root[data-gw-theme="dark"] .zg-picto-body{stroke:#94CBEF}
+:root[data-gw-theme="dark"] .zg-picto-accent{stroke:#69D4BB}
+:root[data-gw-theme="dark"] .zg-picto-detail{stroke:#69AFAF}
+#gw-ref-menu button i[data-icon]{display:inline-flex;width:18px;height:18px;flex:none;vertical-align:middle;margin-right:7px}
+#gw-ref-menu button i[data-icon] svg{width:100%;height:100%}

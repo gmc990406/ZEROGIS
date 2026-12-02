@@ -1,0 +1,81 @@
+[
+  {
+    "kind": "release",
+    "file": "release/web/editor-workspace-v1.js",
+    "lines": "36–48,148–175,179–201,203–204",
+    "finding": "单当前层开启；确认框；自动表/右侧；绘制预览需另行应用；新增不自动选中；节点工具依赖预选且不支持自身拾取"
+  },
+  {
+    "kind": "release",
+    "file": "release/server/edit_sessions.py",
+    "lines": "14–16,167–214,216–303,357–389,417–435",
+    "finding": "每物理文件表独立session；base/deltas/undo/redo；临时temp UUID；DPAPI草稿；GPKG事务和回执；500/200/32MB固定保护预算"
+  },
+  {
+    "kind": "release",
+    "file": "release/web/attribute-table-v10.js",
+    "lines": "23–32,134–140",
+    "finding": "表选集已允许temp标识；关闭最后一个表只render，未关闭dock"
+  },
+  {
+    "kind": "release",
+    "file": "release/web/gw-b3-attribute.js",
+    "lines": "320–324",
+    "finding": "修改清单只投影字段名称/类型；未返回逐字段原值和当前值"
+  },
+  {
+    "kind": "reference",
+    "file": "src/zeros/gis/map/editor/integration/edit_navigation_provider_session_mixin.py",
+    "lines": "36–121,123–180,645–672,710–739",
+    "finding": "活动地图全矢量层/非空间表批量开；flush保持编辑；同文档新增层自动加入"
+  },
+  {
+    "kind": "reference",
+    "file": "src/zeros/gis/map/editor/session/edit_session_manager.py",
+    "lines": "450–459,827–952,954–1146,1698–1740",
+    "finding": "保存继续与保存结束不同；多层报告；FileGDB工作副本另有发布适配"
+  },
+  {
+    "kind": "reference",
+    "file": "src/zeros/gis/map/editor/session/multi_layer_edit_session.py",
+    "lines": "108–165",
+    "finding": "辅助类逐层commit后rollback缓冲无法恢复已提交源；不能照搬best-effort原子性承诺，主入口实际Manager路径需区分"
+  },
+  {
+    "kind": "reference",
+    "file": "src/zeros/gis/map/editor/attribute_table/attribute_table_inline_delegate.py",
+    "lines": "287–375,385–481",
+    "finding": "按字段选编辑器，值变化才写图层编辑缓冲"
+  },
+  {
+    "kind": "reference",
+    "file": "src/zeros/gis/map/editor/attribute_table/attribute_table_field_writability.py",
+    "lines": "11–26,32–101",
+    "finding": "派生Shape字段、主键、provider只读字段保护"
+  },
+  {
+    "kind": "qgis",
+    "url": "https://github.com/qgis/QGIS/blob/final-3_40_0/src/core/vector/qgsvectorlayer.cpp#L1824",
+    "finding": "startEditing；3916commit；3964保存成功清undo；4003rollBack；BufferedGroups委托project"
+  },
+  {
+    "kind": "qgis",
+    "url": "https://github.com/qgis/QGIS/blob/final-3_40_0/src/core/vector/qgsvectorlayerundocommand.cpp#L27",
+    "finding": "新增临时负FID；179–192修改新增对象直接更新addedFeatures；92–101删除新增只移除addedFeatures"
+  },
+  {
+    "kind": "qgis",
+    "url": "https://github.com/qgis/QGIS/blob/final-3_40_0/src/core/vector/qgsvectorlayerfeatureiterator.cpp#L466",
+    "finding": "layer迭代合并缓冲；1267–1285按ID查包括临时新增，排除删除并应用已改几何"
+  },
+  {
+    "kind": "qgis",
+    "url": "https://docs.qgis.org/3.40/en/docs/user_manual/introduction/qgis_configuration.html#data-sources-properties",
+    "finding": "Local Edit Buffer / Automatic Transaction Groups / Buffered Transaction Groups三种模式"
+  },
+  {
+    "kind": "qgis",
+    "url": "https://github.com/qgis/QGIS/blob/final-3_40_0/src/core/vector/qgsvectorlayereditbuffergroup.cpp#L115",
+    "finding": "按可事务连接分组；跨组/无事务提供方仍可能部分提交，不能许诺全局原子性"
+  }
+]

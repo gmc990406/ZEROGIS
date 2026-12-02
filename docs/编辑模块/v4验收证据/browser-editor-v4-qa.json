@@ -1,0 +1,44 @@
+{
+  "before": {
+    "start": true,
+    "save": false,
+    "stop": false
+  },
+  "commandClass": true,
+  "toolClass": true,
+  "started": {
+    "start": false,
+    "save": true,
+    "stop": true,
+    "undo": false,
+    "redo": false,
+    "sessions": 1
+  },
+  "unavailableDialogs": [
+    "GEOWORKSPACE / PROFESSIONAL GIS\n以下数据无法编辑\n✕\n\n当前地图已统一开启编辑；下列原来源不能编辑，其他可写来源已加入。\n\n图层或表\t无法编辑的原因\nsource（08_只读.geojson）\t原来源文件为只读，不能加入编辑\n知道了"
+  ],
+  "rightDockHidden": true,
+  "autoJoined": {
+    "sessions": 2,
+    "correctLayer": true
+  },
+  "afterStop": {
+    "sessions": 0,
+    "start": true,
+    "save": false,
+    "stop": false
+  },
+  "settled": {
+    "sessions": 0,
+    "panToasts": 0,
+    "stopToasts": 1
+  },
+  "scope": "release 网页与独立测试服务；不代替用户 WPF 外观手测",
+  "observedEarlierThisRun": [
+    "日期日历可见，深色主题可读",
+    "非法日期失焦后恢复旧值，单次字段提示，可继续操作",
+    "有效日期产生撤销步骤",
+    "新加入的矢量来源可进入节点编辑，节点手柄可见",
+    "保存后继续编辑，历史边界清空"
+  ]
+}

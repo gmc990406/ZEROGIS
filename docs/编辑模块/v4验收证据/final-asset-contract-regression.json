@@ -1,0 +1,14 @@
+{
+  "tests": 6,
+  "passed": true,
+  "failures": 0,
+  "errors": 0,
+  "testNames": [
+    "test_service.TestGISService.test_38_diagnostic_assets_and_singleton_script",
+    "test_service.TestGISService.test_42_ui_governance_and_drawing_assets",
+    "test_extension_arch.ExtensionArchitectureTests.test_host_load_order",
+    "test_gis_live_preview_20261109.LiveGISPreviewTests.test_scripts_load_before_consumers_and_styles_present",
+    "test_ribbon_reference.RibbonCatalogTests.test_reference_is_bundled_local_no_external_code",
+    "test_ribbon_preview_cleanup_20261109.RibbonAndGISCleanupTests.test_authoritative_tool_lifecycle_remains"
+  ]
+}

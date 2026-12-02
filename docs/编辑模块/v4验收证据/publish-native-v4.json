@@ -1,0 +1,12 @@
+{
+  "releaseBinary": {
+    "path": "release/native/bin/EditCoreV4/geoworkspace_gis_core.exe",
+    "sha256": "727ac9b7bb291d716604b3e92ed9307d5467383326a268785418f879110e7c37"
+  },
+  "rootBinary": {
+    "path": "native/bin/EditCoreV4/geoworkspace_gis_core.exe",
+    "sha256": "5f35349b61e4a606e0fa874104bde8590edecc6378393e1491680a9c66df6214"
+  },
+  "releaseMatchesTested": true,
+  "wpfExecutableReplaced": false
+}

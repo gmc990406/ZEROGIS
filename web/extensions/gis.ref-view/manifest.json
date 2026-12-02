@@ -1,0 +1,156 @@
+{
+  "id": "gis.ref-view",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "requires": [],
+  "capabilities": [
+    "ui.commands",
+    "ui.ribbon",
+    "gis.readonly"
+  ],
+  "commands": [
+    {
+      "id": "gis.ref-view.g1-a1",
+      "title": "项目",
+      "category": "面板",
+      "icon": "folder-kanban",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "project",
+      "page": "视图"
+    },
+    {
+      "id": "gis.ref-view.g1-a2",
+      "title": "内容管理",
+      "category": "面板",
+      "icon": "file-pen-line",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "content",
+      "page": "视图"
+    },
+    {
+      "id": "gis.ref-view.g1-a3",
+      "title": "目录",
+      "category": "面板",
+      "icon": "folder-open",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "catalog",
+      "page": "视图"
+    },
+    {
+      "id": "gis.ref-view.g1-a4",
+      "title": "工具箱",
+      "category": "面板",
+      "icon": "briefcase-business",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "toolbox",
+      "page": "视图"
+    },
+    {
+      "id": "gis.ref-view.g1-a5",
+      "title": "目录视图",
+      "category": "面板",
+      "icon": "folders",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "catalog-view",
+      "page": "视图"
+    },
+    {
+      "id": "gis.ref-view.g1-a6",
+      "title": "Python 终端",
+      "category": "面板",
+      "icon": "terminal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "python-console",
+      "page": "视图"
+    }
+  ],
+  "ribbon": [
+    {
+      "tab": "视图",
+      "group": "面板",
+      "command": "gis.ref-view.g1-a1",
+      "icon": "folder-kanban",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "project",
+      "children": []
+    },
+    {
+      "tab": "视图",
+      "group": "面板",
+      "command": "gis.ref-view.g1-a2",
+      "icon": "file-pen-line",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "content",
+      "children": []
+    },
+    {
+      "tab": "视图",
+      "group": "面板",
+      "command": "gis.ref-view.g1-a3",
+      "icon": "folder-open",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "catalog",
+      "children": []
+    },
+    {
+      "tab": "视图",
+      "group": "面板",
+      "command": "gis.ref-view.g1-a4",
+      "icon": "briefcase-business",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "toolbox",
+      "children": []
+    },
+    {
+      "tab": "视图",
+      "group": "面板",
+      "command": "gis.ref-view.g1-a5",
+      "icon": "folders",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "catalog-view",
+      "children": []
+    },
+    {
+      "tab": "视图",
+      "group": "面板",
+      "command": "gis.ref-view.g1-a6",
+      "icon": "terminal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/desktop/app/shell_navigation_provider.py",
+      "referenceKey": "python-console",
+      "children": []
+    }
+  ],
+  "summary": {
+    "mainButtons": 6,
+    "subItems": 0,
+    "commandCount": 6,
+    "real": 0,
+    "limited": 0,
+    "placeholder": 6,
+    "menus": 0
+  }
+}

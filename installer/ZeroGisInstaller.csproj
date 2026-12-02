@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ZEROGIS-Setup</AssemblyName>
+    <Product>ZEROGIS 安装程序</Product>
+    <Description>ZEROGIS Windows 桌面空间工作站离线安装程序</Description>
+    <Version>3.6.3</Version>
+    <FileVersion>3.6.3.1202</FileVersion>
+    <AssemblyVersion>3.6.3.0</AssemblyVersion>
+    <ApplicationIcon>..\desktop\Assets\zerogis.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RootNamespace>ZeroGisInstaller</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="ZeroPacker\**" />
+    <None Remove="ZeroPacker\**" />
+    <Resource Include="..\desktop\Assets\zerogis-logo-256.png" Link="Assets\zerogis-logo-256.png" />
+    <Resource Include="..\desktop\Assets\zerogis.ico" Link="Assets\zerogis.ico" />
+  </ItemGroup>
+</Project>

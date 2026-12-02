@@ -1,0 +1,105 @@
+{
+  "scope": "静态离线设计包、相对链接、命令覆盖与已跑浏览器结果检查；不验证产品数据源写入",
+  "checks": [
+    {
+      "name": "阅读入口.html IDs不重复",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "阅读入口.html 内嵌资源无外部依赖",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "阅读入口.html 不含CDN/外部HTTP资源",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "迁移规则.html IDs不重复",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "迁移规则.html 内嵌资源无外部依赖",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "迁移规则.html 不含CDN/外部HTTP资源",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "原型试用.html IDs不重复",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "原型试用.html 内嵌资源无外部依赖",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "原型试用.html 不含CDN/外部HTTP资源",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "阅读入口.html 相对链接/锚点有效",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "迁移规则.html 相对链接/锚点有效",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "原型试用.html 相对链接/锚点有效",
+      "passed": true,
+      "details": []
+    },
+    {
+      "name": "83项功能矩阵与CSV一致",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "23项原命令ID完整且唯一",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "32项取证定位存在",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "源结构索引与宣称数量一致",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "原型禁止真实网络连接",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "无硬编码局域网数据库连接",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "原型验证.json 记录全部通过",
+      "passed": true,
+      "details": 43
+    },
+    {
+      "name": "规则页验证.json 记录全部通过",
+      "passed": true,
+      "details": 9
+    }
+  ]
+}

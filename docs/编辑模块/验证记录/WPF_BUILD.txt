@@ -1,0 +1,10 @@
+  WebGisShell -> C:\Users\Administrator\Desktop\test\LocalMCP\src\ZERO\bin\Debug\net9.0-windows\ZERO-Data\work\sessions\dfb9093109ef\01a102c618fc\build\wpf-validation\GeoWorkspaceStudio.dll
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:12.88
+
+有可用的工作负载更新。有关详细信息，请运行 `dotnet workload list`。
+

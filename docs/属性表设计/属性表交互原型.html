@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="zh-CN" data-gw-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZEROGIS · 属性表交互原型</title>
+<style>
+/* Prototype token values come from the ZEROGIS day and night themes. */
+:root{--font:"Segoe UI","Microsoft YaHei",Arial,sans-serif;--map:#fff;--radius:6px;color-scheme:light;
+  --bg:#f3f6fa;--panel:#fff;--raised:#eef4f9;--input:#f8fafc;--text:#24394e;--secondary:#425c72;
+  --line:#c7d6e5;--focus:#287aad;--accent:#086b9d;--hov:#eaf2fa;--select:#086b9d;--select-hover:#07567f;
+  --select-id:#07567f;--rail:#41b7e3;--white:#fff;--shadow:0 12px 32px #355b822b}
+:root[data-gw-theme=dark]{color-scheme:dark;--bg:#0c1521;--panel:#142135;--raised:#1d3249;
+  --input:#132438;--text:#e6eef8;--secondary:#a7bdce;--line:#344c63;--focus:#66ccea;--accent:#74d8f2;
+  --hov:#1d3044;--select:#23688e;--select-hover:#1c5879;--select-id:#194764;--rail:#66ccea;
+  --shadow:0 12px 32px #0008}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--text);background:var(--bg);font:13px var(--font);user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;white-space:nowrap;
+  min-height:28px;border:1px solid transparent;border-radius:4px;background:transparent;cursor:pointer}
+button:hover:not(:disabled){background:var(--hov);border-color:var(--line)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+input:not([type=checkbox]),select{min-height:28px;border:1px solid var(--line);border-radius:4px;background:var(--input);padding:0 8px}
+input[type=checkbox]{accent-color:var(--select)}
+svg{display:block}.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.shell{height:100dvh;min-height:540px;display:grid;grid-template-rows:46px minmax(180px,1fr) min(45vh,390px) 27px}
+.shell.expanded{grid-template-rows:46px minmax(0,1fr) 27px}
+.shell.collapsed{grid-template-rows:46px minmax(180px,1fr) 27px}
+.titlebar,.dock-head,.toolbar,.footer,.app-status{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.titlebar{padding:0 16px;gap:12px;background:var(--panel)}
+.brand{display:flex;align-items:center;gap:8px;color:var(--text);font-weight:750;letter-spacing:.025em}
+.brand .icon{color:var(--accent);width:24px;height:24px}
+.preview-label{padding-left:12px;border-left:1px solid var(--line);color:var(--secondary)}
+.themes{margin-left:auto;display:flex;gap:4px;white-space:nowrap}
+.themes button[aria-pressed=true],.scope button[aria-pressed=true]{background:var(--panel);color:var(--accent);border-color:var(--line);font-weight:700}
+.themes button[aria-pressed=true]{background:var(--raised)}
+.work{min-height:0;display:grid;grid-template-columns:205px minmax(0,1fr);background:var(--map)}
+.layers{padding:12px 8px;border-right:1px solid var(--line);background:var(--panel)}
+.layers h2{margin:0 8px 12px;font-size:13px}
+.layer-item{width:100%;justify-content:flex-start;border-radius:0;min-height:34px;padding:0 8px}
+.layer-item[aria-current=true]{background:var(--raised);color:var(--accent);box-shadow:inset 3px 0 var(--focus)}
+.layer-item .icon:last-child{margin-left:auto;color:var(--secondary)}
+.map{position:relative;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;background:var(--map);color:#263f51}
+.map svg:not(.icon){width:100%;height:100%;padding:12px 24px}
+.map polygon{fill:#e6eff2;stroke:#7a9fa9;stroke-width:1.25;vector-effect:non-scaling-stroke;cursor:pointer}
+.map polygon:nth-of-type(3n){fill:#ddebe1}
+.map polygon:hover,.map polygon:focus-visible{stroke:#07567f;stroke-width:2}
+.map polygon.selected{fill:#9bd4eb;stroke:#086b9d;stroke-width:2.2}
+.map-caption{position:absolute;bottom:8px;left:12px;color:#2f5068;background:var(--map);padding:3px 6px;border:1px solid #d3e1ea;border-radius:4px;font-size:11px}
+.dock{position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:39px auto minmax(0,1fr) auto;
+  background:var(--panel);border-top:1px solid var(--line)}
+.dock-head{background:var(--raised);gap:8px;padding:0 8px 0 12px}
+.dock-head h1{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;margin:0 8px 0 0;font-size:13px}
+.dock-head h1 .icon{color:var(--accent)}
+.tabs{display:flex;align-items:end;gap:4px;overflow-x:auto;scrollbar-width:thin;height:100%}
+.tab{display:flex;align-items:center;height:100%;padding:0 4px;border:1px solid transparent;border-bottom:0;position:relative;white-space:nowrap}
+.tab.active{background:var(--panel);border-color:var(--line);box-shadow:inset 0 2px var(--focus);font-weight:700}
+.tab-switch{min-width:78px;justify-content:flex-start}
+.tab-close{min-height:22px;padding:0 4px}
+.tab-close .icon{width:13px;height:13px}
+.dock-actions{display:flex;margin-left:auto;gap:4px}
+.toolbar{min-height:43px;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;padding:6px 8px 6px 12px}
+.toolbar-start,.toolbar-end,.scope,.group,.footer-controls,.record-status{display:flex;align-items:center;gap:4px;min-width:0}
+.toolbar-start,.footer-controls{flex-wrap:wrap}
+.scope{background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:2px;gap:2px}
+.scope button{min-height:24px}
+.group{padding-left:8px;margin-left:4px;border-left:1px solid var(--line)}
+.tool{border-color:var(--line)}
+.tool .icon{color:var(--accent)}
+.toolbar-end{margin-left:auto}
+.search-box{width:192px;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding-left:7px;background:var(--input)}
+.search-box>input{min-width:0;width:100%;background:transparent!important;border:none!important;padding:0 4px 0 0!important;min-height:26px}
+.search-box>.icon{color:var(--secondary)}
+.search-box>.match-count{font-size:11px;color:var(--secondary);min-width:28px;text-align:right;padding-right:4px;white-space:nowrap}
+.viewport{min-height:0;position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--line) var(--panel)}
+table{width:100%;min-width:740px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12px}
+th,td{padding:0 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+th:last-child,td:last-child{border-right:0}
+th{position:sticky;top:0;z-index:2;height:33px;background:var(--raised);font-weight:650;text-align:left}
+th button{width:100%;padding:0;justify-content:space-between;font-weight:650;text-align:left}
+th button:hover:not(:disabled){border-color:transparent;background:none}
+th button .icon{color:var(--secondary);width:13px}
+td{height:31px;background:var(--panel);cursor:default}
+tbody tr:nth-child(even) td{background:var(--input)}
+tbody tr:hover td{background:var(--hov)}
+th:first-child,td:first-child{position:sticky;left:0;width:78px;text-align:right;font-variant-numeric:tabular-nums}
+th:first-child{z-index:3}
+td:first-child{z-index:1;color:var(--secondary)}
+tbody tr[aria-selected=true] td{background:var(--select);color:var(--white)}
+tbody tr[aria-selected=true]:hover td{background:var(--select-hover)}
+tbody tr[aria-selected=true] td:first-child{background:var(--select-id);box-shadow:inset 4px 0 var(--rail);font-weight:700}
+td.match-focus{outline:2px solid var(--focus);outline-offset:-3px}
+tr[aria-selected=true] td.match-focus{outline-color:var(--white)}
+td.num{font-variant-numeric:tabular-nums;text-align:right}
+.empty{padding:32px 16px;color:var(--secondary);text-align:center}
+.footer{justify-content:space-between;min-height:40px;padding:4px 8px 4px 12px;border-top:1px solid var(--line);gap:4px 12px;flex-wrap:wrap;background:var(--raised)}
+.record-status{gap:12px;white-space:nowrap;font-size:12px;color:var(--secondary)}
+.record-status strong{color:var(--accent);font-weight:700}
+.footer-controls{margin-left:auto;font-variant-numeric:tabular-nums}
+.footer-controls .jump{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.jump input{width:48px;text-align:center;padding:0 4px!important}
+.page-size{margin-left:4px}
+.app-status{padding:0 12px;gap:12px;background:var(--panel);border:0;color:var(--secondary);font-size:11px;overflow:hidden;white-space:nowrap}
+.app-status span:last-child{margin-left:auto}
+.popover{position:fixed;z-index:5;min-width:200px;max-width:min(320px,95vw);max-height:min(450px,85vh);overflow:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:6px}
+.popover>button,.popover>label{display:flex;width:100%;justify-content:flex-start;align-items:center;text-align:left;padding:0 8px;gap:8px;min-height:30px}
+.popover>label{cursor:pointer}
+.popover>label:hover{background:var(--hov)}
+.popover small{display:block;margin:5px 8px;color:var(--secondary)}
+.popover hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+dialog{width:min(440px,calc(100% - 32px));padding:0;color:var(--text);background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow)}
+dialog::backdrop{background:#09182670}
+.dialog-title{font-size:14px;margin:0;padding:12px 16px;background:var(--raised);border-bottom:1px solid var(--line)}
+.dialog-body{display:grid;gap:12px;padding:16px}
+.dialog-body label{display:grid;gap:4px}
+.dialog-actions{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.primary{background:var(--select);border-color:var(--select);color:var(--white)}
+.primary:hover:not(:disabled){background:var(--select-hover);border-color:var(--select-hover)}
+textarea{font:inherit;color:inherit;background:var(--input);border:1px solid var(--line);width:100%;min-height:92px;padding:8px;user-select:text}
+@media(max-width:1100px){.toolbar .copy-visible{display:none}.search-box{width:160px}}
+@media(max-width:935px){.toolbar-end{margin-left:0}.toolbar{justify-content:flex-start}.toolbar .command-label-optional{display:none}}
+@media(max-width:680px){.work{grid-template-columns:116px minmax(0,1fr)}.titlebar{gap:6px;padding:0 8px}.preview-label{padding-left:6px}.record-status{gap:6px;font-size:11px}.dock-head h1{margin-right:0}.dock{grid-template-rows:39px auto minmax(0,1fr) auto}.footer-controls{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <header class="titlebar">
+    <span class="brand"><span data-icon="brand"></span>ZEROGIS</span>
+    <span class="preview-label">属性表交互原型</span>
+    <div class="themes" role="group" aria-label="主题">
+      <button type="button" data-theme="light" aria-pressed="true"><span data-icon="sun"></span>日间</button>
+      <button type="button" data-theme="dark" aria-pressed="false"><span data-icon="moon"></span>夜间</button>
+    </div>
+  </header>
+  <main class="work" id="work">
+    <aside class="layers" aria-label="示例图层">
+      <h2>图层</h2>
+      <button type="button" class="layer-item" data-open="parcels"><span data-icon="layers"></span>宗地面<span data-icon="table"></span></button>
+      <button type="button" class="layer-item" data-open="owners"><span data-icon="table"></span>权利人表<span data-icon="table"></span></button>
+    </aside>
+    <div class="map" aria-label="示例地图">
+      <svg id="parcels-map" viewBox="0 0 960 300" aria-label="示例宗地，点击可选择">
+        <path d="M66 204L181 141 249 128 373 153 483 151 619 206 779 193 897 117" fill="none" stroke="#edf1f4" stroke-width="11"/>
+        <path d="M493 20L427 105 373 153 345 236 381 287" fill="none" stroke="#edf1f4" stroke-width="8"/>
+        <g id="shape-set"></g>
+      </svg>
+      <span class="map-caption" id="map-caption">示例地图 · 点击宗地可选择</span>
+    </div>
+  </main>
+  <section class="dock" id="dock" aria-labelledby="dock-title">
+    <header class="dock-head">
+      <h1 id="dock-title"><span data-icon="table"></span>属性表</h1>
+      <div class="tabs" id="tabs" role="tablist" aria-label="已打开属性表"></div>
+      <div class="dock-actions">
+        <button type="button" data-action="expand" title="展开属性表" aria-label="展开属性表" aria-pressed="false"><span data-icon="maximize"></span></button>
+        <button type="button" data-action="collapse" title="收起属性表" aria-label="收起属性表"><span data-icon="collapse"></span></button>
+      </div>
+    </header>
+    <div class="toolbar" role="toolbar" aria-label="当前属性表工具">
+      <div class="toolbar-start">
+        <div class="scope" role="group" aria-label="记录范围">
+          <button type="button" data-scope="all" aria-pressed="true">全部记录</button>
+          <button type="button" data-scope="selected" aria-pressed="false">仅显示已选</button>
+        </div>
+        <div class="group">
+          <button type="button" class="tool" data-menu="fields" aria-expanded="false" aria-controls="popover"><span data-icon="columns"></span>字段<span data-icon="down"></span></button>
+          <button type="button" data-action="condition" title="按属性选择"><span data-icon="filter"></span>按属性选择</button>
+        </div>
+        <div class="group">
+          <button type="button" data-action="locate" aria-label="定位所选" title="定位所选"><span data-icon="locate"></span><span class="command-label-optional">定位所选</span></button>
+          <button type="button" data-action="clear" aria-label="清除选择" title="清除选择"><span data-icon="clear"></span><span class="command-label-optional">清除选择</span></button>
+          <button type="button" data-action="copy" class="copy-visible" title="复制已选"><span data-icon="copy"></span>复制已选</button>
+        </div>
+      </div>
+      <div class="toolbar-end">
+        <label class="search-box"><span data-icon="search"></span><input id="find" type="search" placeholder="查找本页" aria-label="查找本页"><span class="match-count" id="matches"></span></label>
+        <button type="button" data-action="find-prev" aria-label="上一个匹配" title="上一个匹配"><span data-icon="up"></span></button>
+        <button type="button" data-action="find-next" aria-label="下一个匹配" title="下一个匹配"><span data-icon="down"></span></button>
+        <button type="button" class="tool" data-menu="more" aria-expanded="false" aria-controls="popover"><span data-icon="more"></span>更多</button>
+      </div>
+    </div>
+    <div class="viewport" id="viewport" tabindex="0" role="tabpanel" aria-label="属性记录">
+      <table id="records" aria-label="属性记录"><thead></thead><tbody></tbody></table>
+      <div id="empty" class="empty" hidden></div>
+    </div>
+    <footer class="footer">
+      <div class="record-status" id="counts" aria-live="polite"></div>
+      <div class="footer-controls" aria-label="分页">
+        <button type="button" data-page="first" aria-label="首页" title="首页"><span data-icon="first"></span></button>
+        <button type="button" data-page="prev" aria-label="上一页" title="上一页"><span data-icon="left"></span></button>
+        <label class="jump"><input type="number" min="1" max="1" value="1" id="page" aria-label="跳转到页码"><span id="pages">/ 1 页</span></label>
+        <button type="button" data-page="next" aria-label="下一页" title="下一页"><span data-icon="right"></span></button>
+        <button type="button" data-page="last" aria-label="末页" title="末页"><span data-icon="last"></span></button>
+        <select id="size" class="page-size" aria-label="每页记录数"><option value="10">10 条/页</option><option value="20">20 条/页</option><option value="50">50 条/页</option><option value="100">100 条/页</option></select>
+        <button type="button" data-action="refresh" aria-label="刷新当前页" title="刷新当前页"><span data-icon="refresh"></span></button>
+      </div>
+    </footer>
+  </section>
+  <footer class="app-status"><span>示例数据 · 只读</span><span id="notice" role="status"></span></footer>
+</div>
+<section class="popover" id="popover" hidden aria-label="属性表命令"></section>
+<dialog id="condition">
+  <form id="condition-form">
+    <h2 class="dialog-title">按属性选择</h2>
+    <div class="dialog-body">
+      <label>字段<select id="condition-field"></select></label>
+      <label>选择方式<select id="condition-mode"><option value="replace">重新选择</option><option value="add">追加到选中集</option><option value="remove">从选中集中移除</option><option value="filter">仅保留符合条件的选中记录</option></select></label>
+      <label>包含<input id="condition-value" type="text" required placeholder="例如 西区"></label>
+    </div>
+    <div class="dialog-actions"><button type="button" data-dismiss="condition">取消</button><button class="primary" type="submit">执行选择</button></div>
+  </form>
+</dialog>
+<dialog id="copy-dialog">
+  <h2 class="dialog-title">复制已选</h2>
+  <div class="dialog-body"><label>制表符分隔的选中记录<textarea id="copy-data" readonly></textarea></label><span id="clipboard-fallback" role="status" hidden>当前浏览器限制剪贴板，请按 Ctrl+C 复制选中的文本。</span></div>
+  <div class="dialog-actions"><button type="button" data-dismiss="copy-dialog">关闭</button><button class="primary" type="button" data-action="clipboard">复制到剪贴板</button></div>
+</dialog>
+<script>
+"use strict";
+const icons={
+  brand:'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20ZM2 12h4m12 0h4M8 7h8l-8 10h8',
+  sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10Z',
+  moon:'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',
+  layers:'m12 3 9 5-9 5-9-5 9-5Zm9 9-9 5-9-5m18 4-9 5-9-5',
+  table:'M4 5h16v14H4zM4 10h16M10 10v9m5-9v9M4 14h16',
+  close:'m6 6 12 12M18 6 6 18',
+  maximize:'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
+  collapse:'M4 17h16m-3-8-5 5-5-5',
+  columns:'M3 5h18v14H3zM9 5v14m6-14v14',
+  filter:'M3 5h18l-7 8v5l-4 2v-7z',
+  locate:'M12 3v4m0 10v4M3 12h4m10 0h4m-9-6a6 6 0 1 0 0 12a6 6 0 0 0 0-12Z',
+  clear:'M6 4H4v4m0 8v4h4m8 0h4v-4m0-8V4h-4m-7 5 6 6m0-6-6 6',
+  copy:'M8 8h11v12H8zM16 8V4H4v12h4',
+  search:'M10 4a6 6 0 1 0 0 12a6 6 0 0 0 0-12Zm4.5 10.5L20 20',
+  up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',left:'m15 6-6 6 6 6',right:'m9 6 6 6-6 6',
+  first:'M6 6v12m10-12-6 6 6 6',last:'M18 6v12M8 6l6 6-6 6',
+  more:'M5 12h.1m6.9 0h.1m6.9 0h.1',
+  refresh:'M20 11a8 8 0 1 0-2 7m2-12v5h-5'
+};
+const $=id=>document.getElementById(id);
+function icon(name){
+  return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
+}
+document.querySelectorAll("[data-icon]").forEach(node=>{node.outerHTML=icon(node.dataset.icon)});
+
+const areaNames=["西区","北区","东区","南区"];
+const uses=["住宅用地","交通运输用地","公共服务用地","工业用地"];
+const parcelRows=Array.from({length:248},(_,i)=>({
+  fid:1001+i,number:"ZD-"+String(i+1).padStart(4,"0"),areaName:areaNames[Math.floor(i/3)%4],
+  use:uses[(i+Math.floor(i/5))%4],area:(532.27+i*124.56)%13980,
+  status:i%7===3?"待核实":"已核实",note:i%5===2?"界址复核":"—"
+}));
+const ownerRows=Array.from({length:67},(_,i)=>({
+  fid:2001+i,number:"QL-"+String(i+1).padStart(4,"0"),kind:i%3===0?"单位":"个人",
+  areaName:areaNames[i%4],status:i%5===1?"待核实":"已核实"
+}));
+const datasets={
+  parcels:{name:"宗地面",rows:parcelRows,columns:[
+    ["fid","FID","FID",78,true],["number","地块编号","ZDBH",148],["areaName","所在分区","FQMC",130],
+    ["use","土地用途","TDYT",164],["area","登记面积（㎡）","DJMJ",159,true],["status","核实状态","HSZT",128],["note","备注","BZ",156]
+  ]},
+  owners:{name:"权利人表",rows:ownerRows,columns:[
+    ["fid","FID","FID",78,true],["number","登记编号","DJBH",164],["kind","权利人类型","QLRLX",164],
+    ["areaName","所属分区","FQMC",154],["status","核实状态","HSZT",152]
+  ]}
+};
+const views=new Map(Object.keys(datasets).map(id=>[id,{page:1,size:10,scope:"all",selected:new Set(),
+  alias:true,hidden:new Set(),query:"",match:-1,anchor:null}]));
+views.get("parcels").selected=new Set([1002,1005,1012]);
+const opened=new Set(["parcels","owners"]);
+let active="parcels",mapFocus=[],menuButton=null,menuType=null,matches=[],visibleRows=[],pageCount=1;
+const data=()=>datasets[active],view=()=>views.get(active);
+const numberFormat=new Intl.NumberFormat("zh-CN");
+const decimals=new Intl.NumberFormat("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
+function label(col){return col[view().alias?1:2]}
+function value(row,col){return col[0]==="area"?decimals.format(row.area):String(row[col[0]]??"—")}
+function visibleColumns(){return data().columns.filter(col=>!view().hidden.has(col[0]))}
+function notice(text){$("notice").textContent=text}
+function flag(selector,disabled){document.querySelector(selector).disabled=disabled}
+function columnFromKey(key){return data().columns.find(col=>col[0]===key)}
+
+const sampleShapes=[
+  "187,74 245,66 255,119 189,129 166,108", "249,66 311,69 319,131 262,120",
+  "314,69 369,78 374,145 326,132", "372,78 425,98 404,144 380,145",
+  "133,153 183,139 208,184 158,209 124,183", "189,139 254,128 271,159 215,181",
+  "260,127 319,139 307,189 276,164", "325,140 365,153 347,211 315,193",
+  "404,158 468,155 483,195 439,224 385,212", "475,155 528,165 550,195 492,197",
+  "532,167 584,186 616,209 563,223 550,198", "588,181 632,155 686,172 672,203 620,207",
+  "637,152 682,117 727,130 729,170 690,171", "687,113 732,90 778,111 749,149 729,126",
+  "621,218 675,212 688,252 634,258 598,240", "682,207 739,202 760,221 733,256 695,252"
+];
+for(const [index,points] of sampleShapes.entries()){
+  const feature=document.createElementNS("http://www.w3.org/2000/svg","polygon");
+  const fid=parcelRows[index].fid;
+  feature.setAttribute("points",points);
+  feature.setAttribute("role","button");
+  feature.setAttribute("tabindex","0");
+  feature.setAttribute("aria-label","宗地 "+fid);
+  feature.dataset.fid=String(fid);
+  const choose=event=>{
+    if(active==="parcels")selectRow(fid,event);
+    else{
+      const parcels=views.get("parcels");
+      if(event.ctrlKey||event.metaKey){
+        if(parcels.selected.has(fid))parcels.selected.delete(fid);else parcels.selected.add(fid);
+      }else parcels.selected=new Set([fid]);
+      parcels.anchor=fid;
+      renderMap();
+    }
+    notice("地图已选择 FID "+fid);
+  };
+  feature.addEventListener("click",choose);
+  feature.addEventListener("keydown",event=>{
+    if(event.key==="Enter"||event.key===" "){event.preventDefault();choose(event)}
+  });
+  $("shape-set").append(feature);
+}
+
+function renderMap(){
+  const selected=views.get("parcels").selected;
+  $("shape-set").querySelectorAll("polygon").forEach(shape=>{
+    shape.classList.toggle("selected",selected.has(Number(shape.dataset.fid)));
+    shape.setAttribute("aria-pressed",String(selected.has(Number(shape.dataset.fid))));
+  });
+  if(!mapFocus.length){$("parcels-map").setAttribute("viewBox","0 0 960 300");return}
+  const bounds=mapFocus.map(fid=>$("shape-set").querySelector('[data-fid="'+fid+'"]')?.getBBox()).filter(Boolean);
+  if(!bounds.length)return;
+  const x=Math.min(...bounds.map(box=>box.x))-45,y=Math.min(...bounds.map(box=>box.y))-34;
+  const right=Math.max(...bounds.map(box=>box.x+box.width))+45,bottom=Math.max(...bounds.map(box=>box.y+box.height))+34;
+  $("parcels-map").setAttribute("viewBox",[x,y,right-x,bottom-y].join(" "));
+}
+
+function renderTabs(){
+  $("tabs").replaceChildren();
+  for(const id of opened){
+    const item=document.createElement("div");
+    item.className="tab"+(active===id?" active":"");
+    item.innerHTML='<button class="tab-switch" type="button" role="tab" id="tab-'+id+'" aria-controls="viewport" aria-selected="'+(active===id)+'" data-tab="'+id+'">'+icon(id==="parcels"?"layers":"table")+datasets[id].name+'</button>'+
+      '<button class="tab-close" type="button" aria-label="关闭'+datasets[id].name+'" title="关闭'+datasets[id].name+'" data-close="'+id+'">'+icon("close")+'</button>';
+    $("tabs").append(item);
+  }
+  $("viewport").setAttribute("aria-labelledby","tab-"+active);
+  document.querySelectorAll("[data-open]").forEach(button=>button.setAttribute("aria-current",String(button.dataset.open===active)));
+}
+function activate(id){
+  if(!opened.has(id))opened.add(id);
+  active=id;
+  setDock("normal");
+  $("find").value=view().query;
+  render(true);
+}
+function setDock(mode){
+  $("shell").classList.toggle("expanded",mode==="expanded");
+  $("shell").classList.toggle("collapsed",mode==="collapsed");
+  $("work").hidden=mode==="expanded";
+  $("dock").hidden=mode==="collapsed";
+  const button=document.querySelector('[data-action="expand"]');
+  button.setAttribute("aria-pressed",String(mode==="expanded"));
+  button.setAttribute("aria-label",mode==="expanded"?"还原属性表":"展开属性表");
+  button.title=button.getAttribute("aria-label");
+}
+function displayRows(){
+  return view().scope==="selected"?data().rows.filter(row=>view().selected.has(row.fid)):data().rows;
+}
+
+function render(resetScroll=false){
+  const current=view(),columns=visibleColumns(),rows=displayRows();
+  pageCount=Math.max(1,Math.ceil(rows.length/current.size));
+  current.page=Math.min(pageCount,current.page);
+  const offset=(current.page-1)*current.size;
+  visibleRows=rows.slice(offset,offset+current.size);
+  renderTabs();
+  const header=$("records").tHead;
+  header.replaceChildren();
+  const titles=header.insertRow();
+  for(const col of columns){
+    const th=document.createElement("th");
+    th.scope="col";
+    th.dataset.field=col[0];
+    if(col[0]==="fid"){th.textContent=label(col)}
+    else {
+      th.style.width=col[3]+"px";
+      const button=document.createElement("button");
+      button.type="button";
+      button.dataset.column=col[0];
+      button.textContent=label(col);
+      button.insertAdjacentHTML("beforeend",icon("down"));
+      th.append(button);
+    }
+    titles.append(th);
+  }
+  const body=$("records").tBodies[0];
+  body.replaceChildren();
+  for(const row of visibleRows){
+    const tr=body.insertRow();
+    tr.dataset.fid=String(row.fid);
+    tr.setAttribute("aria-selected",String(current.selected.has(row.fid)));
+    for(const col of columns){
+      const td=tr.insertCell();
+      td.dataset.field=col[0];td.textContent=value(row,col);td.title=td.textContent;
+      if(col[4])td.classList.add("num");
+    }
+  }
+  $("empty").hidden=visibleRows.length>0;
+  $("empty").textContent=current.scope==="selected"?"当前图层没有已选记录":"当前范围没有记录";
+  document.querySelectorAll("[data-scope]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.scope===current.scope)));
+  $("counts").innerHTML='<span>'+(rows.length?'第 '+numberFormat.format(offset+1)+'–'+numberFormat.format(offset+visibleRows.length)+' 条':'0 条')+
+    ' · 共 '+numberFormat.format(rows.length)+' 条</span><strong>已选 '+numberFormat.format(current.selected.size)+' 条</strong>'+
+    '<span>本页已选 '+visibleRows.filter(row=>current.selected.has(row.fid)).length+' 条</span>';
+  $("page").value=String(current.page);
+  $("page").max=String(pageCount);
+  $("page").disabled=pageCount===1;
+  $("pages").textContent="/ "+pageCount+" 页";
+  $("size").value=String(current.size);
+  for(const pager of ["first","prev","next","last"])
+    flag('[data-page="'+pager+'"]',pager==="first"||pager==="prev"?current.page===1:current.page===pageCount);
+  flag('[data-action="locate"]',active!=="parcels"||!current.selected.size);
+  flag('[data-action="clear"]',!current.selected.size);
+  flag('[data-action="copy"]',!current.selected.size);
+  renderMap();
+  updateMatches(false);
+  if(resetScroll)$("viewport").scrollTop=0;
+}
+function selectRow(fid,event={}){
+  const current=view();
+  if(event.shiftKey&&current.anchor!==null){
+    const ids=visibleRows.map(row=>row.fid),anchor=ids.indexOf(current.anchor),index=ids.indexOf(fid);
+    if(anchor!==-1&&index!==-1){
+      if(!event.ctrlKey&&!event.metaKey)current.selected.clear();
+      for(const id of ids.slice(Math.min(anchor,index),Math.max(anchor,index)+1))current.selected.add(id);
+    }else{current.selected=new Set([fid]);current.anchor=fid}
+  }else if(event.ctrlKey||event.metaKey){
+    if(current.selected.has(fid))current.selected.delete(fid);else current.selected.add(fid);
+    current.anchor=fid;
+  }else{current.selected=new Set([fid]);current.anchor=fid}
+  render();
+}
+function updateMatches(scroll){
+  const current=view(),query=current.query.trim().toLowerCase();
+  matches=query?Array.from($("records").tBodies[0].querySelectorAll("td")).filter(cell=>cell.textContent.toLowerCase().includes(query)):[];
+  if(!matches.length)current.match=-1;
+  else if(current.match<0||current.match>=matches.length)current.match=0;
+  $("records").querySelector(".match-focus")?.classList.remove("match-focus");
+  const match=matches[current.match];
+  if(match){match.classList.add("match-focus");if(scroll)match.scrollIntoView({block:"nearest",inline:"nearest"})}
+  $("matches").textContent=matches.length?(current.match+1)+"/"+matches.length:query?"0 项":"";
+  flag('[data-action="find-prev"]',!matches.length);
+  flag('[data-action="find-next"]',!matches.length);
+}
+function findRelative(step){
+  if(!matches.length)return;
+  view().match=(view().match+step+matches.length)%matches.length;
+  updateMatches(true);
+}
+function go(page){
+  if(!Number.isInteger(page)||page<1||page>pageCount){$("page").value=String(view().page);return}
+  view().page=page;view().anchor=null;view().match=-1;render(true);
+}
+function locateFids(ids){
+  const visible=ids.filter(fid=>$("shape-set").querySelector('[data-fid="'+fid+'"]'));
+  if(!visible.length){notice("这些记录超出示例地图范围");return}
+  mapFocus=visible;
+  setDock("normal");
+  renderMap();
+  $("map-caption").textContent="已定位所选 · "+mapFocus.length+" 条";
+  notice(visible.length===ids.length?"已调整示例地图视口":"已定位示例地图覆盖的 "+visible.length+" 条记录");
+}
+function dismissMenu(restoreFocus=false){
+  if(menuButton){
+    menuButton.setAttribute("aria-expanded","false");
+    if(restoreFocus)menuButton.focus();
+  }
+  $("popover").hidden=true;menuButton=null;menuType=null;
+}
+function addMenuButton(text,action,disabled=false){
+  const button=document.createElement("button");
+  button.type="button";button.textContent=text;button.disabled=disabled;
+  if(action)button.addEventListener("click",()=>{dismissMenu();action()});
+  $("popover").append(button);
+}
+function addMenuCheck(text,checked,change,key){
+  const label=document.createElement("label"),box=document.createElement("input");
+  const caption=document.createElement("span");
+  caption.textContent=text;
+  if(key)caption.dataset.fieldLabel=key;
+  box.type="checkbox";box.checked=checked;label.append(box,caption);
+  box.addEventListener("change",()=>{change(box.checked);render()});
+  $("popover").append(label);
+}
+function addSeparator(){$("popover").append(document.createElement("hr"))}
+function addMenuCaption(text){const caption=document.createElement("small");caption.textContent=text;$("popover").append(caption)}
+function showMenu(button,type,column){
+  if(menuType===type&&menuButton===button){dismissMenu(true);return}
+  dismissMenu();menuButton=button;menuType=type;
+  button.setAttribute("aria-expanded","true");
+  const pop=$("popover");pop.replaceChildren();
+  const restore=()=>{view().hidden.clear();render()};
+  if(type==="fields"){
+    addMenuCheck("显示字段别名",view().alias,value=>{
+      view().alias=value;
+      pop.querySelectorAll("[data-field-label]").forEach(node=>{node.textContent=label(columnFromKey(node.dataset.fieldLabel))});
+    });
+    addSeparator();
+    for(const col of data().columns.slice(1))
+      addMenuCheck(label(col),!view().hidden.has(col[0]),checked=>{
+        if(checked)view().hidden.delete(col[0]);else view().hidden.add(col[0]);
+      },col[0]);
+    addSeparator();addMenuButton("显示所有字段",restore);
+    addSeparator();addMenuCaption("编辑命令 · 示例只读");
+    for(const label of ["添加字段","字段管理","计算字段"])addMenuButton(label,null,true);
+  }
+  if(type==="column"){
+    addMenuButton("隐藏字段 · "+label(column),()=>{view().hidden.add(column[0]);render()});
+    addMenuButton("显示所有字段",restore);
+  }
+  if(type==="row"){
+    const fid=Number(button.closest("tr").dataset.fid);
+    addMenuButton("定位此记录",()=>locateFids([fid]),active!=="parcels");
+    addMenuButton(view().selected.has(fid)?"取消选择此记录":"选择此记录",()=>selectRow(fid,{ctrlKey:true}));
+  }
+  if(type==="more"){
+    addMenuButton("复制已选",copySelected,!view().selected.size);
+    addMenuButton("反选本表所有示例记录",()=>{
+      view().selected=new Set(data().rows.filter(row=>!view().selected.has(row.fid)).map(row=>row.fid));
+      render();
+    });
+    addMenuButton("恢复示例地图视图",()=>{mapFocus=[];renderMap();$("map-caption").textContent="示例地图 · 点击宗地可选择"});
+    addSeparator();
+    addMenuCaption("正式接入后提供");
+    for(const label of ["修改清单","操作日志","以数据源范围排序","打印或导出"])
+      addMenuButton(label,null,true);
+    addSeparator();addMenuCaption("编辑命令 · 示例只读");
+    if(active==="owners")addMenuButton("添加行",null,true);
+    addMenuButton("删除已选",null,true);
+  }
+  pop.hidden=false;
+  const bounds=button.getBoundingClientRect(),gap=8;
+  const left=Math.max(gap,Math.min(window.innerWidth-pop.offsetWidth-gap,bounds.left));
+  let top=bounds.bottom+4;
+  if(top+pop.offsetHeight>window.innerHeight-gap)top=Math.max(gap,bounds.top-pop.offsetHeight-4);
+  Object.assign(pop.style,{left:left+"px",top:top+"px"});
+  pop.querySelector("button:not(:disabled),input")?.focus();
+}
+function showCondition(){
+  const field=$("condition-field");
+  field.replaceChildren(...data().columns.map(col=>new Option(label(col),col[0])));
+  field.value="areaName";$("condition-value").value="";$("condition").showModal();
+}
+function copySelected(){
+  const cols=visibleColumns(),rows=data().rows.filter(row=>view().selected.has(row.fid));
+  const lines=[cols.map(label).join("\t"),...rows.map(row=>cols.map(col=>value(row,col)).join("\t"))];
+  $("copy-data").value=lines.join("\n");
+  $("clipboard-fallback").hidden=true;
+  $("copy-dialog").showModal();$("copy-data").select();
+}
+async function copyToClipboard(){
+  const content=$("copy-data");
+  try{
+    await navigator.clipboard.writeText(content.value);
+    $("copy-dialog").close();notice("已复制选中记录");
+  }catch(error){
+    content.focus();content.select();
+    $("clipboard-fallback").hidden=false;
+  }
+}
+const actions={
+  expand:()=>setDock($("shell").classList.contains("expanded")?"normal":"expanded"),
+  collapse:()=>setDock("collapsed"),
+  locate:()=>locateFids([...view().selected]), condition:showCondition, copy:copySelected, clipboard:copyToClipboard,
+  clear:()=>{view().selected.clear();view().anchor=null;render();notice("已清除当前表选择")},
+  refresh:()=>{render();notice("已刷新示例数据")},
+  "find-prev":()=>findRelative(-1),"find-next":()=>findRelative(1)
+};
+document.addEventListener("click",event=>{
+  const target=event.target;
+  const button=target.closest("button");
+  if(!target.closest("#popover")&&!button?.matches("[data-menu],[data-column]"))dismissMenu();
+  if(!button||button.disabled){
+    const tr=target.closest("tbody tr[data-fid]");
+    if(tr)selectRow(Number(tr.dataset.fid),event);
+    return;
+  }
+  const info=button.dataset;
+  if(info.open){activate(info.open);return}
+  if(info.tab){
+    active=info.tab;$("find").value=view().query;render(true);
+    $("tab-"+active).focus();return;
+  }
+  if(info.close){
+    opened.delete(info.close);
+    if(!opened.size){setDock("collapsed");return}
+    if(active===info.close){active=[...opened].at(-1);$("find").value=view().query}
+    render(true);return;
+  }
+  if(info.theme){
+    document.documentElement.dataset.gwTheme=info.theme;
+    document.querySelectorAll("[data-theme]").forEach(node=>node.setAttribute("aria-pressed",String(node===button)));
+    return;
+  }
+  if(info.scope){
+    view().scope=info.scope;view().page=1;view().match=-1;view().anchor=null;render(true);return;
+  }
+  if(info.menu){showMenu(button,info.menu);return}
+  if(info.column){showMenu(button,"column",columnFromKey(info.column));return}
+  if(info.page){go({first:1,prev:view().page-1,next:view().page+1,last:pageCount}[info.page]);return}
+  if(info.dismiss){$(info.dismiss).close();return}
+  actions[info.action]?.();
+});
+$("records").tHead.addEventListener("contextmenu",event=>{
+  const button=event.target.closest("th")?.querySelector("button");
+  if(!button)return;
+  event.preventDefault();
+  showMenu(button,"column",columnFromKey(button.dataset.column));
+});
+$("records").tBodies[0].addEventListener("contextmenu",event=>{
+  const cell=event.target.closest("tr[data-fid] td");
+  if(!cell)return;
+  event.preventDefault();showMenu(cell,"row");
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&!$("popover").hidden){event.preventDefault();dismissMenu(true)}
+  if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
+  if(event.target.getAttribute("role")!=="tab")return;
+  const ids=[...opened],index=ids.indexOf(active),step=event.key==="ArrowRight"?1:-1;
+  event.preventDefault();activate(ids[(index+step+ids.length)%ids.length]);$("tab-"+active).focus();
+});
+window.addEventListener("resize",()=>dismissMenu());
+$("find").addEventListener("input",event=>{view().query=event.target.value;view().match=-1;updateMatches(true)});
+$("find").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();findRelative(event.shiftKey?-1:1)}});
+$("page").addEventListener("change",event=>go(event.target.valueAsNumber));
+$("page").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();go(event.target.valueAsNumber)}});
+$("size").addEventListener("change",event=>{view().size=Number(event.target.value);go(1)});
+$("condition-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  const query=$("condition-value").value.trim().toLowerCase(),col=columnFromKey($("condition-field").value);
+  if(!query)return;
+  const matched=new Set(data().rows.filter(row=>value(row,col).toLowerCase().includes(query)).map(row=>row.fid));
+  const current=view();
+  switch($("condition-mode").value){
+    case "replace": current.selected=matched;break;
+    case "add": matched.forEach(fid=>current.selected.add(fid));break;
+    case "remove": matched.forEach(fid=>current.selected.delete(fid));break;
+    case "filter": current.selected=new Set([...current.selected].filter(fid=>matched.has(fid)));break;
+  }
+  current.anchor=null;$("condition").close();render();notice("条件命中 "+matched.size+" 条");
+});
+render();
+</script>
+</body>
+</html>
+

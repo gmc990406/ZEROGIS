@@ -1,0 +1,225 @@
+{
+  "date": "2026-11-17",
+  "viewport": [
+    1256,
+    808
+  ],
+  "scope": "HTML合成状态与DOM交互验证；不是产品/GIS/provider验收",
+  "results": [
+    {
+      "name": "23个Ribbon槽位",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "64位源ID字符串不丢精度",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "单元格进入统一草稿",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "几何预览不修改事实",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "几何属性共享操作历史",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "先撤销几何且保留属性",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "再撤销属性回到干净基线",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "两步重做恢复混合草稿",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "负面积拒绝进入草稿",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "修正原值后清除错误",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "保存工程说明不提交源",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "保存前有范围确认",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "模拟保存回读并建立撤销边界",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "空字符串与NULL区分",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "撤销恢复NULL",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "保留文本首尾空格",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "新增schema与数据一起进入草稿",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "新增字段可统一撤销",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "计算范围变化使旧预览失效",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "字段计算单批操作覆盖4条",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "批量计算一键撤销",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "合并仅预览无源修改",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "合并增删改为单组",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "合并撤销恢复两对象",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "样例二分临时键与复合操作",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "分割统一撤销",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "无几何表新增行",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "提交映射临时键",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "SDE受限仅说明能力且不启用编辑",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "结束编辑三选项",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "取消结束保留草稿",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "放弃只恢复未保存草稿",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "外部改值显示三方冲突",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "冲突重基后重新提交确认",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "冲突处理后源回读为我的值",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "部分结果分别显示",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "partial独立演示不修改当前源",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "未知提交先核查而非重写",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "unknown独立演示不修改当前源",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "日夜主题布局一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "全部23槽位交互路由无运行异常",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "页面未发起外部网络请求",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "当前1256x808无页面级横向溢出",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

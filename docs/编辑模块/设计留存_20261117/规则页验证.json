@@ -1,0 +1,38 @@
+[
+  {
+    "name": "规则矩阵83项",
+    "passed": true
+  },
+  {
+    "name": "32个源证据卡片",
+    "passed": true
+  },
+  {
+    "name": "全部本页锚点有效",
+    "passed": true
+  },
+  {
+    "name": "矩阵搜索可用",
+    "passed": true
+  },
+  {
+    "name": "阶段筛选可用",
+    "passed": true
+  },
+  {
+    "name": "强制规则18条",
+    "passed": true
+  },
+  {
+    "name": "SDE安全写路径规则存在",
+    "passed": true
+  },
+  {
+    "name": "规则页日夜主题切换",
+    "passed": true
+  },
+  {
+    "name": "1256宽规则页无页面溢出",
+    "passed": true
+  }
+]

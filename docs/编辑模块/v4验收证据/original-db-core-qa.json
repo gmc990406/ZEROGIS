@@ -1,0 +1,30 @@
+[
+  {
+    "platform": "oracle",
+    "pass": true,
+    "checks": [
+      "C++ open",
+      "schema+permissions",
+      "inline typed attributes",
+      "undo/redo",
+      "insert+OID mapping",
+      "original transaction commit",
+      "readback",
+      "save then delete"
+    ]
+  },
+  {
+    "platform": "postgres",
+    "pass": true,
+    "checks": [
+      "C++ open",
+      "schema+permissions",
+      "inline typed attributes",
+      "undo/redo",
+      "insert+OID mapping",
+      "original transaction commit",
+      "readback",
+      "save then delete"
+    ]
+  }
+]

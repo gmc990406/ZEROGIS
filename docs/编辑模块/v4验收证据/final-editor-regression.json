@@ -1,0 +1,13 @@
+{
+  "tests": 63,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": true,
+  "seconds": 33.27,
+  "suites": [
+    "v3b integration",
+    "original-file providers+typed values",
+    "interrupted file publication recovery"
+  ]
+}

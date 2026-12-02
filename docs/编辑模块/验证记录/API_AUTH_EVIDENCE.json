@@ -1,0 +1,96 @@
+{
+  "cases": [
+    {
+      "case": "未登录不能开启编辑",
+      "status": 401,
+      "code": "",
+      "passed": true
+    },
+    {
+      "case": "缺少CSRF不能开启编辑",
+      "status": 403,
+      "code": "",
+      "passed": true
+    },
+    {
+      "case": "外站Origin被拒绝",
+      "status": 403,
+      "code": "",
+      "passed": true
+    },
+    {
+      "case": "外部Host被拒绝",
+      "status": 403,
+      "code": "",
+      "passed": true
+    },
+    {
+      "case": "只读能力检查不写来源",
+      "status": 200,
+      "code": "",
+      "passed": true
+    },
+    {
+      "case": "受控开启",
+      "status": 200,
+      "code": "",
+      "passed": true
+    },
+    {
+      "case": "缺少修订号被拒绝",
+      "status": 409,
+      "code": "REVISION_REQUIRED",
+      "passed": true
+    },
+    {
+      "case": "伪造会话标识被拒绝",
+      "status": 404,
+      "code": "SESSION_NOT_FOUND",
+      "passed": true
+    },
+    {
+      "case": "实际属性草稿",
+      "status": 200,
+      "code": "",
+      "passed": true
+    },
+    {
+      "case": "有会话不能静默切工程",
+      "status": 409,
+      "code": "EDIT_SESSION_ACTIVE",
+      "passed": true
+    },
+    {
+      "case": "有会话不能静默登出",
+      "status": 409,
+      "code": "EDIT_SESSION_ACTIVE",
+      "passed": true
+    },
+    {
+      "case": "保存计划",
+      "status": 200,
+      "code": "",
+      "passed": true
+    },
+    {
+      "case": "真实来源提交与回读",
+      "status": 200,
+      "code": "",
+      "passed": true
+    },
+    {
+      "case": "提交后状态与属性",
+      "status": 200,
+      "code": "",
+      "passed": true
+    },
+    {
+      "case": "结束干净会话",
+      "status": 200,
+      "code": "",
+      "passed": true
+    }
+  ],
+  "pass": 15,
+  "source": "generated GPKG copy only"
+}

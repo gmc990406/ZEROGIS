@@ -1,0 +1,28 @@
+/* Map notes are lightweight overlays, not GIS editable features. Theme colors only. */
+.gw-map-annotation-label{display:flex;align-items:center;gap:6px;max-width:215px;min-height:26px;
+ padding:3px 9px 3px 6px;border-radius:7px;border:1px solid var(--border,#486177);
+ background:var(--surface,#172b3e);color:var(--text,#eaf3fa);font-size:11px;line-height:17px;
+ box-shadow:0 3px 10px #0003;cursor:pointer;white-space:nowrap}
+.gw-map-annotation-label:hover,.gw-map-annotation-label:focus-visible{border-color:var(--annotation-color,#2384ba);outline:2px solid var(--annotation-color,#2384ba);outline-offset:1px}
+.gw-map-annotation-dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--annotation-color,#2384ba);border:1px solid var(--surface,#fff)}
+.gw-map-annotation-text{overflow:hidden;text-overflow:ellipsis}
+.gw-tool-annotation-label{border-style:dashed}
+.gw-map-note-popup{display:grid;gap:6px;max-width:260px;color:var(--text,#eaf3fa);font-size:11px}
+.gw-map-note-popup strong{font-size:12px}
+.gw-map-note-popup p{margin:0;overflow-wrap:anywhere;line-height:1.5}
+.gw-map-note-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:7px}
+.gw-map-note-actions button{font-size:11px;padding:5px 10px;min-height:27px;border-radius:5px;cursor:pointer;
+ background:var(--surface2,#294055);color:var(--text,#eaf3fa);border:1px solid var(--border,#4b6075)}
+.gw-map-note-actions button:hover{border-color:var(--annotation-color,#2384ba)}
+.maplibregl-popup-content{background:var(--surface,#172b3e);color:var(--text,#eaf3fa);border-radius:9px}
+.maplibregl-popup-close-button{color:var(--text,#eaf3fa)}
+.gw-measure-save-card{position:fixed;right:24px;bottom:78px;z-index:850;display:grid;gap:7px;
+ width:min(300px,calc(100vw - 30px));max-height:45vh;overflow:auto;padding:13px;
+ background:var(--surface,#172b3e);color:var(--text,#eaf3fa);
+ border:1px solid var(--border,#486177);border-radius:10px;box-shadow:0 9px 24px #0004}
+.gw-measure-save-card strong{font-size:12px}
+.gw-measure-result-number{font-size:17px;font-weight:680;font-variant-numeric:tabular-nums}
+.gw-measure-save-card small{font-size:10px;color:var(--muted,#9cb5c9)}
+.gw-measure-save-card .gw-measure-retain{background:var(--accent,#236f9b);color:#fff}
+.gw-result-summary{cursor:pointer;border-radius:4px}
+.gw-result-summary:hover{background:var(--surface2,#294055)}

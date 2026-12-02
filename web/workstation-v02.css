@@ -1,0 +1,112 @@
+/* GeoWorkspace Studio v0.2: map-first professional interface */
+:root{--bottom:206px}
+#left-toolbox .toolbox-registry{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#left-toolbox .toolbox-registry input,#left-toolbox .toolbox-registry select{width:100%;box-sizing:border-box;background:transparent;color:inherit;border:1px solid #38546e;border-radius:5px;padding:6px 8px;font:inherit;font-size:11px}
+#left-toolbox .toolbox-categories{display:flex;flex-wrap:wrap;gap:4px}
+#left-toolbox .toolbox-categories button,#left-toolbox .toolbox-params button,#left-toolbox .tool-fav{padding:4px 7px;border:1px solid #38546e;border-radius:5px;color:inherit;font-size:10px;background:transparent}
+#left-toolbox .toolbox-categories button.active{border-color:#e9b569;color:inherit;font-weight:700}
+#left-toolbox .toolbox-help,#left-toolbox .toolbox-meta{font-size:10px;line-height:1.5;color:inherit;opacity:.85;margin:0}
+#left-toolbox .toolbox-params{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+#left-toolbox .toolbox-params label{display:flex;flex-direction:column;gap:3px;font-size:10px}
+#left-toolbox .tool-row{display:flex;align-items:center;gap:4px}
+#left-toolbox .tool-row>button:first-child{flex:1}
+#left-toolbox .toolbox-batch,#left-toolbox .toolbox-fieldmap{display:flex;flex-direction:column;gap:4px}
+#left-toolbox .toolbox-fieldmap input,#left-toolbox .toolbox-fieldmap select{width:100%;box-sizing:border-box;background:transparent;color:inherit;border:1px solid #38546e;border-radius:5px;padding:4px 6px;font:inherit;font-size:11px}
+#left-toolbox .toolbox-result:not([hidden]){display:flex;flex-direction:column;gap:6px}
+#task-history-pager[hidden]{display:none}
+.task-center-toolbar button.active{border-color:#e9b569;font-weight:700}
+.task-center-toolbar select{background:transparent;color:inherit;border:1px solid #38546e;border-radius:5px;font:inherit;font-size:10px}
+.task-result-json{margin:8px 0 0;max-height:140px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:10px Consolas,monospace;color:inherit}
+.task-log{margin:8px 0 0;max-height:120px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:10px Consolas,monospace;color:inherit}
+.task-result-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:10px;color:inherit}
+.task-result-table th,.task-result-table td{border:1px solid #38546e;padding:2px 4px;text-align:left;color:inherit}
+#map{background-color:#dce6eb}
+#map .leaflet-control-zoom,#map .leaflet-control-attribution{display:none!important}
+.document-tabs{height:33px;background:#162438}
+.document-tabs .doc-tab{padding-inline:16px}
+.document-tabs .doc-close{display:none}
+.document-tabs>button#toggle-right{margin-left:auto;padding:6px 13px;min-width:42px;display:flex;align-items:center;justify-content:center;color:#8facc7}
+.document-tabs>button#toggle-right:hover{background:#293c51;color:#fff}
+.bottom-dock.collapsed{height:33px!important}
+.bottom-dock.collapsed .bottom-body{display:none!important}
+.bottom-dock.collapsed .bottom-tabs{border-bottom:0}
+.bottom-tabs>button#bottom-toggle{padding-inline:14px}
+.statusbar{gap:10px;min-width:0;padding-right:5px}
+.statusbar>div:first-child{min-width:0;flex:1}
+.statusbar #status-msg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.statusbar>div:last-child{gap:9px}
+.statusbar #map-coordinates{font:10px Consolas,monospace;color:#bdd1df;white-space:nowrap}
+.task-status-button{display:inline-flex;align-items:center;gap:7px;background:#223d54;color:#daecfb;border:1px solid #335e79;border-radius:5px;height:23px;padding:0 10px;white-space:nowrap}
+.task-status-button:hover,.task-status-button[aria-expanded="true"]{background:#335875;border-color:#63accf}
+.task-running{background:#e3ab5e;color:#1e2837;border-radius:100%;min-width:17px;height:17px;padding:2px 4px;display:grid;place-items:center;font:700 10px Segoe UI,sans-serif}
+.gis-context-menu{position:fixed;z-index:4000;min-width:236px;max-width:min(320px,95vw);background:#18283c;border:1px solid #49607a;border-radius:9px;box-shadow:0 10px 30px #0005,0 2px 9px #0003;padding:5px;color:#e2eefa}
+.gis-menu-heading{font-size:10px;font-weight:700;letter-spacing:.25px;color:#8fb2d1;padding:10px 12px;border-bottom:1px solid #354e68;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gis-context-menu button{height:32px;padding:0 11px;display:flex;align-items:center;justify-content:space-between;gap:15px;border-radius:5px;color:#dfebf5;width:100%;text-align:left;font-size:11px}
+.gis-context-menu button:hover,.gis-context-menu button:focus-visible{background:#2a4860;color:#fff;outline:0}
+.gis-context-menu button:disabled{color:#667c94}
+.gis-context-menu button small{font-size:10px;color:#7d98b1}
+.gis-menu-divider{height:1px;background:#31445b;margin:5px 7px}
+.task-center{position:fixed;z-index:3000;bottom:34px;right:7px;width:min(410px,calc(100vw - 14px));max-height:min(580px,calc(100vh - 160px));display:flex;flex-direction:column;background:#15253a;border:1px solid #44617b;border-radius:11px;overflow:hidden;box-shadow:0 12px 36px #0006,0 3px 12px #0003}
+.task-center-header{display:flex;align-items:center;justify-content:space-between;background:#1d3147;padding:14px 15px;border-bottom:1px solid #37516b}
+.task-center-header>div{display:flex;flex-direction:column;gap:4px}
+.task-center-header strong{font-size:14px;color:#eaf3fb}
+.task-center-header small{font-size:10px;color:#87a8c1}
+.task-center-header>button{width:27px;height:27px;display:grid;place-items:center;border-radius:5px;color:#9fbbd0}
+.task-center-header>button:hover{background:#334b62;color:white}
+.task-center-toolbar{display:flex;align-items:center;gap:7px;padding:10px 12px;border-bottom:1px solid #2e4660}
+.task-center-toolbar>span{flex:1;color:#91abc3;font-size:10px}
+.task-center-toolbar button{padding:6px 8px;border:1px solid #38546e;border-radius:5px;color:#afcce0;font-size:10px}
+.task-center-toolbar button:hover{border-color:#6eb6d9;color:#e2f4ff;background:#263d55}
+.task-center-list{flex:1;min-height:110px;overflow:auto;padding:9px 11px}
+.task-empty{padding:30px 15px;text-align:center;color:#8ba8be;font-size:11px;line-height:1.9}
+.task-item{border:1px solid #334a61;border-radius:8px;background:#1c3045;padding:12px;margin-bottom:9px}
+.task-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.task-row strong{font-size:12px;color:#dfeefa}
+.task-state{font-size:10px;color:#e4b86e;background:#654c313d;padding:4px 7px;border-radius:4px;white-space:nowrap}
+.task-state.completed{color:#83d4ac;background:#284b3e}
+.task-state.failed{color:#ff9d92;background:#593439}
+.task-state.cancelled{color:#9cacc0;background:#354354}
+.task-progress{height:5px;border-radius:5px;background:#344b60;overflow:hidden;margin-top:12px}
+.task-progress>div{height:100%;background:linear-gradient(90deg,#398fc3,#6acabb);transition:width .24s ease}
+.task-desc{color:#91aac2;font:10px Consolas,"Segoe UI",sans-serif;margin-top:7px}
+.task-result{font-size:11px;color:#9dddc6;margin-top:9px}
+.task-error{font-size:10px;color:#ffa4a4;margin-top:9px}
+.task-meta{display:flex;justify-content:space-between;align-items:center;color:#7d97b1;font-size:9px;margin-top:12px;border-top:1px solid #30485e;padding-top:9px}
+.task-meta button{border:1px solid #3e5c76;padding:5px 9px;border-radius:5px;color:#c6dfef}
+.task-meta button:hover{background:#35526a}
+.task-center-foot{font-size:9.5px;color:#809ab3;display:flex;align-items:center;gap:7px;border-top:1px solid #344c63;padding:10px 13px;line-height:1.5}
+.task-center-foot i{color:#72bad8}
+@media(max-width:1350px){.statusbar #status-features,.statusbar #status-scale{display:none}.statusbar .status-divider{display:none}}
+@media(max-width:840px){.statusbar #map-coordinates{font-size:9px}.statusbar #status-msg{max-width:170px}.statusbar .status-ok{display:none}}
+@media(max-width:680px){.task-status-button{padding:0 7px}.task-status-button span:not(.task-running){display:none}.statusbar>div:last-child{display:flex}.statusbar #map-coordinates{display:none}.task-center{max-height:calc(100vh - 130px)}}
+#gw-map-glass-shield{position:absolute;inset:0;z-index:2400;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(12,21,34,.42);backdrop-filter:blur(7px) saturate(135%);-webkit-backdrop-filter:blur(7px) saturate(135%);pointer-events:auto;user-select:none;transition:opacity .2s ease}
+#gw-map-glass-shield[hidden]{display:none!important}
+html[data-gw-theme="light"] #gw-map-glass-shield{background:rgba(241,246,251,.58)}
+.gw-glass-card{width:min(480px,calc(100% - 24px));max-height:min(420px,calc(100% - 24px));display:flex;flex-direction:column;background:rgba(21,37,58,.92);border:1px solid rgba(99,172,207,.42);border-radius:12px;box-shadow:0 16px 42px rgba(0,0,0,.42),0 4px 14px rgba(0,0,0,.25);color:#eaf3fb;overflow:hidden}
+html[data-gw-theme="light"] .gw-glass-card{background:rgba(255,255,255,.94);border-color:rgba(47,108,194,.3);color:#172b42;box-shadow:0 16px 42px rgba(15,35,60,.16),0 4px 14px rgba(15,35,60,.08)}
+.gw-glass-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid rgba(99,172,207,.22);background:rgba(29,49,71,.7)}
+html[data-gw-theme="light"] .gw-glass-head{background:rgba(240,245,251,.85);border-bottom-color:rgba(47,108,194,.16)}
+.gw-glass-head-title{display:flex;flex-direction:column;gap:3px}
+.gw-glass-head-title strong{font-size:13px;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+.gw-glass-head-title small{font-size:10.5px;opacity:.78}
+.gw-glass-pulse{width:8px;height:8px;border-radius:50%;background:#4bc2b5;box-shadow:0 0 0 4px rgba(75,194,181,.22)}
+.gw-glass-badge{font:700 10.5px "Segoe UI",sans-serif;padding:4px 9px;border-radius:999px;background:rgba(57,143,195,.24);border:1px solid rgba(99,172,207,.4);white-space:nowrap}
+.gw-glass-list{flex:1;overflow:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.gw-glass-stage{border:1px solid rgba(99,172,207,.24);border-radius:8px;padding:10px 12px;background:rgba(28,48,69,.72)}
+html[data-gw-theme="light"] .gw-glass-stage{background:rgba(246,249,253,.9);border-color:rgba(47,108,194,.18)}
+.gw-glass-stage-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px}
+.gw-glass-stage-row strong{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gw-glass-stage-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:10px;opacity:.84}
+.gw-glass-stage-bar{height:5px;border-radius:4px;background:rgba(52,75,96,.65);overflow:hidden;margin-top:7px}
+html[data-gw-theme="light"] .gw-glass-stage-bar{background:rgba(205,219,235,.8)}
+.gw-glass-stage-bar>div{height:100%;background:linear-gradient(90deg,#398fc3,#6acabb);transition:width .22s ease}
+.gw-glass-cancel{border:1px solid rgba(159,187,208,.4);border-radius:5px;padding:2px 8px;font-size:10px;color:inherit;background:transparent;cursor:pointer}
+.gw-glass-cancel:hover{border-color:#ff9d92;color:#ff9d92}
+.gw-glass-foot{padding:9px 16px;font-size:10px;opacity:.76;border-top:1px solid rgba(99,172,207,.18);display:flex;align-items:center;justify-content:space-between}
+
+/* Context submenus reuse the existing popup, with keyboard/back navigation. */
+#gis-context-menu{max-height:calc(100vh - 16px);overflow-y:auto;background:var(--gw-panel);color:var(--gw-text);border-color:var(--gw-line)}
+#gis-context-menu button{color:var(--gw-text)}
+#gis-context-menu button:hover,#gis-context-menu button:focus-visible{background:var(--gw-panel-hi)}
+#gis-context-menu button:disabled{color:var(--gw-subtext);opacity:.65}
+#gis-context-menu button small{color:var(--gw-subtext)}

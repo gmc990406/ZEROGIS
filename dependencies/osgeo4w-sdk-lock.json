@@ -1,0 +1,882 @@
+{
+  "arrow-cpp": {
+    "version": "26.0.0-1",
+    "archive": "x86_64/release/arrow-cpp/arrow-cpp-26.0.0-1.tar.bz2",
+    "size": 8138868,
+    "index_digest": "bab1035643b3683cf61ecd870e8972c0",
+    "dependencies": [
+      "msvcrt2019",
+      "thrift",
+      "brotli",
+      "lz4",
+      "zlib",
+      "zstd"
+    ],
+    "sha256": "959424d644b8fadebe4ad2c6919c81da73d5a296914069379fb1be3db17818e4"
+  },
+  "base": {
+    "version": "1.0.0-24",
+    "archive": "x86_64/release/base/base-1.0.0-24.tar.bz2",
+    "size": 366266,
+    "index_digest": "4e43980800f4fa10cef58d2abe3b331d",
+    "dependencies": [
+      "msvcrt2019",
+      "setup"
+    ],
+    "sha256": "de292e011e9d9ce972cda0c7caf23bb03adcec3633b07354d6099a34a9f47bd5"
+  },
+  "brotli": {
+    "version": "1.2.1-1",
+    "archive": "x86_64/release/brotli/brotli-1.2.1-1.tar.bz2",
+    "size": 373455,
+    "index_digest": "97b03bb747a168a55ddbf36f824d3d63",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "2b7002ed55f81243f9ce2f6456a01ec6ee93d8885edec24477f27f16593aa189"
+  },
+  "c-blosc": {
+    "version": "1.21.6-4",
+    "archive": "x86_64/release/c-blosc/c-blosc-1.21.6-4.tar.bz2",
+    "size": 37106,
+    "index_digest": "cb3c8584e042c97abb2fb47cc3e9b0c3",
+    "dependencies": [
+      "msvcrt2019",
+      "lz4",
+      "zstd",
+      "zlib"
+    ],
+    "sha256": "7696f8ee0af847560457962dcc5fdb6efdba4f350711699206888d6dd59532b0"
+  },
+  "cairo": {
+    "version": "1.18.4-2",
+    "archive": "x86_64/release/cairo/cairo-1.18.4-2.tar.bz2",
+    "size": 772319,
+    "index_digest": "2e18a508ea11fca7399ea3fe12d618cb",
+    "dependencies": [
+      "zlib",
+      "libpng"
+    ],
+    "sha256": "b1f8649081aa5e0691191547c9cd5643d9c5360acb416d5ac0bf02f24f48a594"
+  },
+  "curl": {
+    "version": "8.23.0-1",
+    "archive": "x86_64/release/curl/curl-8.23.0-1.tar.bz2",
+    "size": 481452,
+    "index_digest": "86fefa0f5fceb7b1a4be11b9abb24f6b",
+    "dependencies": [
+      "msvcrt2019",
+      "openssl",
+      "curl-ca-bundle",
+      "zlib",
+      "brotli",
+      "zstd"
+    ],
+    "sha256": "bcf86fe9394cab92d1b85d19e1fa41971ac0d1f9eec90503255e82ab5594823c"
+  },
+  "curl-ca-bundle": {
+    "version": "8.23.0-1",
+    "archive": "x86_64/release/curl/curl-ca-bundle/curl-ca-bundle-8.23.0-1.tar.bz2",
+    "size": 109501,
+    "index_digest": "d6f6c23ac0c84928d464c28f0d0c9bf8",
+    "dependencies": [
+      "curl"
+    ],
+    "sha256": "8371a2dfa3032af8758a2cd4e18bc1c2a7db7b67c654cdd27787808ed6817bf8"
+  },
+  "exiv2": {
+    "version": "0.28.8-1",
+    "archive": "x86_64/release/exiv2/exiv2-0.28.8-1.tar.bz2",
+    "size": 841522,
+    "index_digest": "c04968de4abd826aedae32412c4b1f53",
+    "dependencies": [
+      "msvcrt2019",
+      "expat",
+      "zlib",
+      "libiconv",
+      "brotli"
+    ],
+    "sha256": "5da0df9481fc0771aff5d5e19cd53d9edffc3f2a1dcd0ef0390b8460c31835bd"
+  },
+  "expat": {
+    "version": "2.10.0-1",
+    "archive": "x86_64/release/expat/expat-2.10.0-1.tar.bz2",
+    "size": 75997,
+    "index_digest": "11475eea98859f8571e98316558e096a",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "53d46e1a3aac63fee1020f34a33098573d4e15a92d5705ddfc7e237cc3272b95"
+  },
+  "freetype": {
+    "version": "2.13.3-5",
+    "archive": "x86_64/release/freetype/freetype-2.13.3-5.tar.bz2",
+    "size": 399585,
+    "index_digest": "f2c9c9b278c0e08fe800d61199582328",
+    "dependencies": [
+      "msvcrt2019",
+      "brotli"
+    ],
+    "sha256": "7affdf506046b2121b58d3aa442f20ad5a2972af944282c126337205005b880f"
+  },
+  "freexl": {
+    "version": "2.0.0-4",
+    "archive": "x86_64/release/freexl/freexl-2.0.0-4.tar.bz2",
+    "size": 109471,
+    "index_digest": "c0ae41d699005a46411df296b8001b7d",
+    "dependencies": [
+      "zlib",
+      "xz",
+      "expat",
+      "libiconv",
+      "msvcrt2019"
+    ],
+    "sha256": "ce91e90e71ba88e7f9baa339380d395889101fcbea3abd3664dd7c2ab4ad124f"
+  },
+  "gdal": {
+    "version": "3.13.3-4",
+    "archive": "x86_64/release/gdal/gdal-3.13.3-4.tar.bz2",
+    "size": 5699806,
+    "index_digest": "dc8a0d411d454a2b271b1e3cba8a7b28",
+    "dependencies": [
+      "msvcrt2019",
+      "gdal313-runtime"
+    ],
+    "sha256": "915e93c711aa2b998232e4f57ef683267c5bb0feee3771b1c41d2b18294e5b28"
+  },
+  "gdal-devel": {
+    "version": "3.13.3-4",
+    "archive": "x86_64/release/gdal/gdal-devel/gdal-devel-3.13.3-4.tar.bz2",
+    "size": 1445891,
+    "index_digest": "357f7734fc8b323b361ba0c605d021b0",
+    "dependencies": [
+      "gdal"
+    ],
+    "sha256": "a77676cb70a786ed3e4ccf01a987068ef0f7c4c2307872924ef6a766d38ca8b4"
+  },
+  "gdal313-runtime": {
+    "version": "3.13.3-4",
+    "archive": "x86_64/release/gdal/gdal313-runtime/gdal313-runtime-3.13.3-4.tar.bz2",
+    "size": 13630603,
+    "index_digest": "4570f90fdc938c66eb32d32084adbe32",
+    "dependencies": [
+      "msvcrt2019",
+      "libpng",
+      "curl",
+      "geos",
+      "libmysql",
+      "sqlite3",
+      "netcdf",
+      "libpq",
+      "expat",
+      "xerces-c",
+      "hdf4",
+      "ogdi",
+      "libiconv",
+      "openjpeg",
+      "libspatialite",
+      "freexl",
+      "xz",
+      "zstd",
+      "lz4",
+      "poppler",
+      "msodbcsql",
+      "libjpeg-turbo",
+      "arrow-cpp",
+      "thrift",
+      "brotli",
+      "libjxl",
+      "libxml2",
+      "opencl",
+      "c-blosc",
+      "libarchive",
+      "proj9-runtime"
+    ],
+    "sha256": "808ad1fcfbd69d5f5ba14008ab001c82d72b0e795e06bb8f3c4dda313a80ccbe"
+  },
+  "geos": {
+    "version": "3.15.0-1",
+    "archive": "x86_64/release/geos/geos-3.15.0-1.tar.bz2",
+    "size": 1283119,
+    "index_digest": "d3cb9c350dd6f81ed2e2f8cea051865f",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "86d9c558b2ca5105d8f86adb0a317f3742b45af1b8465ff4dd363860547660d8"
+  },
+  "gsl": {
+    "version": "2.7.101-1",
+    "archive": "x86_64/release/gsl/gsl-2.7.101-1.tar.bz2",
+    "size": 1502000,
+    "index_digest": "b08319b021bb26c46757190dec467201",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "1316a42decc76df7419721e529d1debe3331a532006ed646490a124bba692a76"
+  },
+  "hdf4": {
+    "version": "4.3.1-1",
+    "archive": "x86_64/release/hdf4/hdf4-4.3.1-1.tar.bz2",
+    "size": 282956,
+    "index_digest": "e9733aafcbb24929debd790fba0aa4f2",
+    "dependencies": [
+      "msvcrt2019",
+      "libaec",
+      "libjpeg-turbo",
+      "zlib"
+    ],
+    "sha256": "310c1ddacf8c5a56d09a853c7fab0096b3e5378da2bea68ce428e10345d019fb"
+  },
+  "hdf5": {
+    "version": "1.14.6-1",
+    "archive": "x86_64/release/hdf5/hdf5-1.14.6-1.tar.bz2",
+    "size": 1534320,
+    "index_digest": "9b75bd09e2b59648ed2162c3ccda6b4d",
+    "dependencies": [
+      "msvcrt2019",
+      "libjpeg-turbo",
+      "szip",
+      "zlib"
+    ],
+    "sha256": "0155787df06a1c91cff7573916b1d9db352ab99cfcc864a6a185d392a598fd8b"
+  },
+  "icu": {
+    "version": "67.1-6",
+    "archive": "x86_64/release/icu/icu-67.1-6.tar.bz2",
+    "size": 11699947,
+    "index_digest": "02825f97ddffc17c05746427d5fda08d",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "74d814a919540c16ea48d225951beb4dc58b228e259095f93d609763bd92052b"
+  },
+  "laszip": {
+    "version": "3.4.3-4",
+    "archive": "x86_64/release/laszip/laszip-3.4.3-4.tar.bz2",
+    "size": 110254,
+    "index_digest": "2862d357abbae6ff5bddd650172a8211",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "677ce59bace890c933ce9e726122c4afecce6eb49bf70b061a09ab1cd29cc537"
+  },
+  "lcms2": {
+    "version": "2.20-1",
+    "archive": "x86_64/release/lcms2/lcms2-2.20-1.tar.bz2",
+    "size": 178028,
+    "index_digest": "45d7cbf1746f396bb27607cfdd743fce",
+    "dependencies": [
+      "msvcrt2019",
+      "libtiff",
+      "libjpeg-turbo"
+    ],
+    "sha256": "ca650079f8cc13c9f246d503b125ab27e7cdc79be7c09e14c4852a0d06bd1a77"
+  },
+  "lerc": {
+    "version": "4.2.0-1",
+    "archive": "x86_64/release/lerc/lerc-4.2.0-1.tar.bz2",
+    "size": 189001,
+    "index_digest": "3bdd721ef4198464b2e4e1ff983400a6",
+    "dependencies": [],
+    "sha256": "a8704d11c76746272c2b45d17629e6f274a4853e4243132f589d792439100089"
+  },
+  "libaec": {
+    "version": "1.1.6-1",
+    "archive": "x86_64/release/libaec/libaec-1.1.6-1.tar.bz2",
+    "size": 22616,
+    "index_digest": "756e7208a16138dcda850d42103ad7be",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "9d5e7545a6279b3d9950fd79792b7258c653c2c557babaf93c79fe9381482a52"
+  },
+  "libarchive": {
+    "version": "3.8.7-2",
+    "archive": "x86_64/release/libarchive/libarchive-3.8.7-2.tar.bz2",
+    "size": 400244,
+    "index_digest": "822fe055ec9b31de971c193e2b700db4",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "3f7fb166fadb974d6f5d2dbdb93d7e45be449ef39b6e620f43beaa2877371496"
+  },
+  "libgeotiff": {
+    "version": "1.7.4-1",
+    "archive": "x86_64/release/libgeotiff/libgeotiff-1.7.4-1.tar.bz2",
+    "size": 82178,
+    "index_digest": "72cf217dc613d8479f1da68bef48c9c1",
+    "dependencies": [
+      "msvcrt2019",
+      "proj9-runtime",
+      "libtiff"
+    ],
+    "sha256": "136f916c11d76dffa6e78713179b7aba20e8f6a2fb10cf88b732fb2db442aa2c"
+  },
+  "libiconv": {
+    "version": "1.17-1",
+    "archive": "x86_64/release/libiconv/libiconv-1.17-1.tar.bz2",
+    "size": 696966,
+    "index_digest": "8ac271579171787afd85aed7eb3c5262",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "984c1afe8e7a352bba1bca8918f7feebca854bceeb2a58498cfadb4f202cd265"
+  },
+  "libjpeg-turbo": {
+    "version": "3.2.1-1",
+    "archive": "x86_64/release/libjpeg-turbo/libjpeg-turbo-3.2.1-1.tar.bz2",
+    "size": 589972,
+    "index_digest": "b901594abad28aee293c2549c16b5297",
+    "dependencies": [
+      "msvcrt2019",
+      "zlib"
+    ],
+    "sha256": "6ffc9bfec416d43245ca9333218ba6fab35dd5baed22e3f6c3715ce795961c77"
+  },
+  "libjxl": {
+    "version": "0.12.0-1",
+    "archive": "x86_64/release/libjxl/libjxl-0.12.0-1.tar.bz2",
+    "size": 1192723,
+    "index_digest": "9cecf0bb04c1fa81bc67e64a20ac2bfb",
+    "dependencies": [
+      "msvcrt2019",
+      "zlib",
+      "libpng",
+      "brotli",
+      "libjpeg-turbo"
+    ],
+    "sha256": "c0b37e72728de30f972f180656610ee59d1c5f5aff43b04b2d1270089f77a6de"
+  },
+  "libmysql": {
+    "version": "8.2.0-2",
+    "archive": "x86_64/release/libmysql/libmysql-8.2.0-2.tar.bz2",
+    "size": 1959617,
+    "index_digest": "00f43e2b82af6b210d9bb55ecc7790c4",
+    "dependencies": [
+      "msvcrt2019",
+      "openssl"
+    ],
+    "sha256": "bf10691ba7dfa87acf1dc32d7aaf686ec7890347a399f37d8ffa4d2c6d1347de"
+  },
+  "libpng": {
+    "version": "1.6.57-2",
+    "archive": "x86_64/release/libpng/libpng-1.6.57-2.tar.bz2",
+    "size": 103157,
+    "index_digest": "ca59f6c6f5813493fa87bea1ef880faa",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "260852e288bba41649139f69529dc742d547df6b58952c07b5b9d514b888332a"
+  },
+  "libpq": {
+    "version": "18.7-1",
+    "archive": "x86_64/release/libpq/libpq-18.7-1.tar.bz2",
+    "size": 883958,
+    "index_digest": "312b90d1f1ca61165f4b29b08788a238",
+    "dependencies": [
+      "msvcrt2019",
+      "openssl",
+      "libiconv",
+      "zlib",
+      "zstd",
+      "lz4"
+    ],
+    "sha256": "bb51038bc23b31751c2df92d9b8a6fd24f4001f617cbeb42e34896941794da85"
+  },
+  "librttopo": {
+    "version": "1.1.0-18",
+    "archive": "x86_64/release/librttopo/librttopo-1.1.0-18.tar.bz2",
+    "size": 220868,
+    "index_digest": "008e9807740aa6c4410faed0c96f498f",
+    "dependencies": [
+      "msvcrt2019",
+      "geos"
+    ],
+    "sha256": "bdca29ed785258edfac61fbe61dcd7513a8b9674f20880deb9b790a200b39522"
+  },
+  "libspatialindex": {
+    "version": "1.9.3-3",
+    "archive": "x86_64/release/libspatialindex/libspatialindex-1.9.3-3.tar.bz2",
+    "size": 381353,
+    "index_digest": "1490c27b11816bf3f7e9c5dfe33c97d4",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "783f3ec40ac4cb05439786fb47e8ffc62b3baeb35c4363682a592927968aa3ec"
+  },
+  "libspatialite": {
+    "version": "5.1.0-9",
+    "archive": "x86_64/release/libspatialite/libspatialite-5.1.0-9.tar.bz2",
+    "size": 5205825,
+    "index_digest": "7ccf6d8312dc8776eb22f6d392bbb9ab",
+    "dependencies": [
+      "msvcrt2019",
+      "sqlite3",
+      "libiconv",
+      "geos",
+      "freexl",
+      "libxml2",
+      "librttopo",
+      "zlib",
+      "proj9-runtime"
+    ],
+    "sha256": "bed3af53aac0a4f12183c7c99227cd247c8a86c7f8d0f99004b218448108bbbf"
+  },
+  "libtiff": {
+    "version": "4.7.2rc4-1",
+    "archive": "x86_64/release/libtiff/libtiff-4.7.2rc4-1.tar.bz2",
+    "size": 191367,
+    "index_digest": "01737e17de33b9414e93418b3759bb68",
+    "dependencies": [
+      "msvcrt2019",
+      "libjpeg-turbo",
+      "zlib",
+      "zstd",
+      "lerc",
+      "libwebp",
+      "xz"
+    ],
+    "sha256": "998b160f14936482294dd05e61a6f5fe34d67cec44f75e8c5ed48d94de476899"
+  },
+  "libwebp": {
+    "version": "1.6.0-1",
+    "archive": "x86_64/release/libwebp/libwebp-1.6.0-1.tar.bz2",
+    "size": 257893,
+    "index_digest": "f813ed8344f89daba080cf0b863bd6aa",
+    "dependencies": [
+      "msvcrt2019",
+      "libtiff",
+      "zlib",
+      "libpng",
+      "libjpeg-turbo"
+    ],
+    "sha256": "d16b1fd4cb46cf7a4e4a78840e95126e93f66e3da926b7ccccb15f27372c0e2b"
+  },
+  "libxml2": {
+    "version": "2.12.10-1",
+    "archive": "x86_64/release/libxml2/libxml2-2.12.10-1.tar.bz2",
+    "size": 615384,
+    "index_digest": "66db21c204be9ae0bfce93799e1da027",
+    "dependencies": [
+      "msvcrt2019",
+      "libiconv",
+      "zlib",
+      "xz"
+    ],
+    "sha256": "e8e48022ae4150f5540fa93e88e7e55705c280bc8f586b1ca2a7a6eb3068baa5"
+  },
+  "libzip": {
+    "version": "1.10.2really1.7.3-1",
+    "archive": "x86_64/release/libzip/libzip-1.10.2really1.7.3-1.tar.bz2",
+    "size": 84089,
+    "index_digest": "519dca51d51e808f2883ad1cd8b0b385",
+    "dependencies": [
+      "msvcrt2019",
+      "zlib",
+      "xz",
+      "openssl"
+    ],
+    "sha256": "4046e4776b67d543c2a56345bd7978288979ae95b263b89885057a02a10eab58"
+  },
+  "lz4": {
+    "version": "1.10.0-1",
+    "archive": "x86_64/release/lz4/lz4-1.10.0-1.tar.bz2",
+    "size": 54045,
+    "index_digest": "f431c4e6ab34fa39f880c22cfa55c17d",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "4f0263a8a6e0242a8530c694a2985f04621c18e8ac251d5949995e92a81aa13e"
+  },
+  "msvcrt2019": {
+    "version": "14.2-2",
+    "archive": "x86_64/release/msvcrt2019/msvcrt2019-14.2-2.tar.bz2",
+    "size": 942298,
+    "index_digest": "0bf7a0ee5290b5947a400275daa2658e",
+    "dependencies": [],
+    "sha256": "aece614e96bf1fb1752f0b6f698db080c3b60f645594e01c65900c259348b834"
+  },
+  "netcdf": {
+    "version": "4.10.1-2",
+    "archive": "x86_64/release/netcdf/netcdf-4.10.1-2.tar.bz2",
+    "size": 515802,
+    "index_digest": "99db55d85bc1d89f94cb9fc514adfdfa",
+    "dependencies": [
+      "base",
+      "hdf4",
+      "hdf5",
+      "curl",
+      "zlib",
+      "libaec",
+      "c-blosc",
+      "libjpeg-turbo"
+    ],
+    "sha256": "9461ab099f83dea125890de924eccf6d0f8fa0fdce7c285fa1ac6f882ca9ed35"
+  },
+  "ogdi": {
+    "version": "4.1.1-2",
+    "archive": "x86_64/release/ogdi/ogdi-4.1.1-2.tar.bz2",
+    "size": 147797,
+    "index_digest": "c69e5529f066aa8fec32ffbd07c6403a",
+    "dependencies": [
+      "msvcrt2019",
+      "expat",
+      "zlib"
+    ],
+    "sha256": "52d0f916d94de359d7279108b5c2f057cf23b69bb9cb22590d458547160a5c79"
+  },
+  "opencl": {
+    "version": "2023.12.14-1",
+    "archive": "x86_64/release/opencl/opencl-2023.12.14-1.tar.bz2",
+    "size": 22753,
+    "index_digest": "f543b0740560cdcf4887d129e3e962c0",
+    "dependencies": [],
+    "sha256": "e611bb0ddcad7531e96055dcb5053a56ac6b4e76d5a7ac28fd631328cb837bbe"
+  },
+  "openjpeg": {
+    "version": "2.5.4-5",
+    "archive": "x86_64/release/openjpeg/openjpeg-2.5.4-5.tar.bz2",
+    "size": 188968,
+    "index_digest": "8844ac7c306fe11cde231a64bf7541be",
+    "dependencies": [
+      "msvcrt2019",
+      "libtiff",
+      "zlib",
+      "libpng",
+      "lcms2"
+    ],
+    "sha256": "71bd50cbd212ad561cd0ad85823309ffcc8d269b5e48a23b0fd7885801445a8f"
+  },
+  "openssl": {
+    "version": "3.5.9-1",
+    "archive": "x86_64/release/openssl/openssl-3.5.9-1.tar.bz2",
+    "size": 2657632,
+    "index_digest": "6adcc7c76c00d1ccaf321d74722c9d8f",
+    "dependencies": [
+      "base",
+      "msvcrt2019",
+      "curl-ca-bundle"
+    ],
+    "sha256": "d4093d055db9d914b8bc3365876dedfd88da5288dd36f066224f8a14cbca5cb9"
+  },
+  "pdal": {
+    "version": "2.10.0-4",
+    "archive": "x86_64/release/pdal/pdal-2.10.0-4.tar.bz2",
+    "size": 157111,
+    "index_digest": "cc9e7d7df7ea12c21399adb9119c3666",
+    "dependencies": [
+      "msvcrt2019",
+      "pdal-libs"
+    ],
+    "sha256": "f0770890efb63a85deca8ad25443f2a0c003af21ab9c2307dfe50aefd46d969e"
+  },
+  "pdal-libs": {
+    "version": "2.10.0-4",
+    "archive": "x86_64/release/pdal/pdal-libs/pdal-libs-2.10.0-4.tar.bz2",
+    "size": 3288936,
+    "index_digest": "28dc2d8cedb3ed6681dd79c3de360f96",
+    "dependencies": [
+      "gdal313-runtime",
+      "proj9-runtime",
+      "libgeotiff",
+      "zlib",
+      "curl",
+      "libxml2",
+      "hdf5",
+      "openssl",
+      "zstd",
+      "laszip",
+      "sqlite3",
+      "arrow-cpp",
+      "brotli"
+    ],
+    "sha256": "e8883f55d2fff11e4321bd5c6304b5c3c66e4e3e055ae20660ecc422949de691"
+  },
+  "poppler": {
+    "version": "26.06.0-1",
+    "archive": "x86_64/release/poppler/poppler-26.06.0-1.tar.bz2",
+    "size": 1226567,
+    "index_digest": "43559419e8d97d1fb67ee6aa9c04fb91",
+    "dependencies": [
+      "msvcrt2019",
+      "freetype",
+      "zlib",
+      "libpng",
+      "libtiff",
+      "libjpeg-turbo",
+      "cairo",
+      "curl",
+      "openjpeg"
+    ],
+    "sha256": "b5a18fc8381b7284363b0f3bab4f4fef1f9249ef762e8e89fcd47c83496cfa0a"
+  },
+  "proj-runtime-data": {
+    "version": "9.8.1-1",
+    "archive": "x86_64/release/proj/proj-runtime-data/proj-runtime-data-9.8.1-1.tar.bz2",
+    "size": 1574571,
+    "index_digest": "3a2ada9321bb62b1310f4d523bf7a08b",
+    "dependencies": [],
+    "sha256": "599b2307ed72001ab1b28b9cf4ac007523687571ee0cc1ec54c511a893f74f1d"
+  },
+  "proj9-runtime": {
+    "version": "9.8.1-1",
+    "archive": "x86_64/release/proj/proj9-runtime/proj9-runtime-9.8.1-1.tar.bz2",
+    "size": 1340560,
+    "index_digest": "0a6c6b34dfc50ef73f70f87cf0b1c990",
+    "dependencies": [
+      "msvcrt2019",
+      "sqlite3",
+      "libtiff",
+      "curl",
+      "proj-runtime-data",
+      "openssl",
+      "zlib",
+      "zstd",
+      "brotli"
+    ],
+    "sha256": "eabe72d6fe63b401307e27bfcf7fc3faa3405869138f5ccae2b939a0cb184d49"
+  },
+  "qca": {
+    "version": "2.3.8-2",
+    "archive": "x86_64/release/qca/qca-2.3.8-2.tar.bz2",
+    "size": 892379,
+    "index_digest": "d4acefdf16d81bd8be9139b7d490d013",
+    "dependencies": [
+      "qt5-libs"
+    ],
+    "sha256": "765dfff4f39e400d0b9cbbf2f77eb4911553ebbde1720756d738742a49f3cef7"
+  },
+  "qgis-ltr-common": {
+    "version": "3.44.15-1",
+    "archive": "x86_64/release/qgis/qgis-ltr/qgis-ltr-common/qgis-ltr-common-3.44.15-1.tar.bz2",
+    "size": 40995868,
+    "index_digest": "94a28440499797ef428469348eaf9ac1",
+    "dependencies": [
+      "msvcrt2019",
+      "proj9-runtime",
+      "gdal313-runtime",
+      "libpq",
+      "geos",
+      "zstd",
+      "gsl",
+      "gdal",
+      "libspatialite",
+      "zlib",
+      "libiconv",
+      "libspatialindex",
+      "qt5-libs",
+      "qt5-qml",
+      "qt5-tools",
+      "qtwebkit-libs",
+      "qca",
+      "qwt-libs",
+      "python3-sip",
+      "python3-core",
+      "python3-pyqt5",
+      "python3-psycopg2",
+      "python3-qscintilla",
+      "python3-jinja2",
+      "python3-markupsafe",
+      "python3-pygments",
+      "python3-python-dateutil",
+      "python3-pytz",
+      "python3-nose2",
+      "python3-mock",
+      "python3-httplib2",
+      "python3-future",
+      "python3-pyyaml",
+      "python3-gdal",
+      "python3-requests",
+      "python3-plotly",
+      "python3-pyproj",
+      "python3-owslib",
+      "python3-pywin32",
+      "qtkeychain-libs",
+      "libzip",
+      "opencl",
+      "exiv2",
+      "hdf5",
+      "pdal",
+      "pdal-libs"
+    ],
+    "sha256": "355bcbb7f24eb760e4c0a461edb3d3e1ebe4b7694af393d875b0a98e4727f8a8"
+  },
+  "qgis-ltr-devel": {
+    "version": "3.44.15-1",
+    "archive": "x86_64/release/qgis/qgis-ltr/qgis-ltr-devel/qgis-ltr-devel-3.44.15-1.tar.bz2",
+    "size": 5805914,
+    "index_digest": "533f486ed807d41dda0aa7eadf599d9d",
+    "dependencies": [
+      "qgis-ltr-common",
+      "oci"
+    ],
+    "sha256": "d55ba2c310aaeee31c075ae049cf4addd51701988534616f4ecb475fc3097897"
+  },
+  "qt5-devel": {
+    "version": "5.15.13-2",
+    "archive": "x86_64/release/qt5/qt5-devel/qt5-devel-5.15.13-2.tar.bz2",
+    "size": 25130991,
+    "index_digest": "316d531c7063d86bb8629ac2af13d124",
+    "dependencies": [
+      "qt5-libs"
+    ],
+    "sha256": "d3f70b83b9bbeb7f6ede7054d7dc3607f2c5dbe02dc316c79c33bd6ed3b6389c"
+  },
+  "qt5-libs": {
+    "version": "5.15.13-2",
+    "archive": "x86_64/release/qt5/qt5-libs/qt5-libs-5.15.13-2.tar.bz2",
+    "size": 96168337,
+    "index_digest": "51e2c5ec5e0f4d26d28861bb40a734b3",
+    "dependencies": [
+      "base",
+      "msvcrt2019",
+      "openssl",
+      "sqlite3",
+      "zlib",
+      "libjpeg-turbo",
+      "libtiff",
+      "libpng",
+      "libwebp",
+      "libmysql",
+      "zstd",
+      "libpq",
+      "icu",
+      "freetype"
+    ],
+    "sha256": "3a66e923843e3e10b99aee5f1a405f16a856f3aca69dd8e5c87c16db4aee0472"
+  },
+  "qt5-qml": {
+    "version": "5.15.13-2",
+    "archive": "x86_64/release/qt5/qt5-qml/qt5-qml-5.15.13-2.tar.bz2",
+    "size": 67574570,
+    "index_digest": "66cfbdd293eae0db9a92fd66d677b146",
+    "dependencies": [
+      "qt5-libs"
+    ],
+    "sha256": "22c07b6b566bc42df71c4ec155e99abcd94e6bc885116446272add27bcce8c1f"
+  },
+  "qt5-tools": {
+    "version": "5.15.13-2",
+    "archive": "x86_64/release/qt5/qt5-tools/qt5-tools-5.15.13-2.tar.bz2",
+    "size": 1798200,
+    "index_digest": "663ed20a75e0cfdc09daf6fda0a3449b",
+    "dependencies": [
+      "qt5-libs"
+    ],
+    "sha256": "73783490c1942f22dfb896104c94d5f896aadd941607356d6610c5a6d4f38d70"
+  },
+  "qtkeychain-libs": {
+    "version": "0.14.2-1",
+    "archive": "x86_64/release/qt5/qtkeychain/qtkeychain-libs/qtkeychain-libs-0.14.2-1.tar.bz2",
+    "size": 19123,
+    "index_digest": "d3360cc66240468096a3a73f6a30ce9a",
+    "dependencies": [
+      "qt5-libs"
+    ],
+    "sha256": "25e59a0b1c6a7f6af72163e2b0ddbe60a439d3e392885f5d6ef9a15e5cccf3c7"
+  },
+  "qtwebkit-libs": {
+    "version": "5.212.0-alpha4-9",
+    "archive": "x86_64/release/qt5/qtwebkit/qtwebkit-libs/qtwebkit-libs-5.212.0-alpha4-9.tar.bz2",
+    "size": 14926004,
+    "index_digest": "f7d70ae7c266a285aa5c0da1524a0635",
+    "dependencies": [
+      "msvcrt2019",
+      "qt5-libs",
+      "icu"
+    ],
+    "sha256": "daf056227d31724a6726123a16617cc99f131ad436452d81ff3d91da2c93c949"
+  },
+  "qwt-libs": {
+    "version": "6.3.0-2",
+    "archive": "x86_64/release/qt5/qwt/qwt-libs/qwt-libs-6.3.0-2.tar.bz2",
+    "size": 446834,
+    "index_digest": "5e7301092b64298a83b5354807abc718",
+    "dependencies": [
+      "qwt-libs",
+      "qt5-libs"
+    ],
+    "sha256": "89142bd540bb7f8ad67c89cd063a77ae404f12d04111a74e23a7db1581e91533"
+  },
+  "setup": {
+    "version": "1.1.2-17",
+    "archive": "x86_64/release/setup/setup-1.1.2-17.tar.bz2",
+    "size": 462041,
+    "index_digest": "c8febe7a120437bad6562e16506f99c8",
+    "dependencies": [
+      "msvcrt2019",
+      "base"
+    ],
+    "sha256": "cb111b85848dfc8eec33930a05682d86997be0859afdf004e207658f8117e205"
+  },
+  "sqlite3": {
+    "version": "3.54.1-1",
+    "archive": "x86_64/release/sqlite3/sqlite3-3.54.1-1.tar.bz2",
+    "size": 1090325,
+    "index_digest": "08098ffccdb6bac7ed869968981ba4ae",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "4436b6f0a022795ae04d990f4f139f171dcf84463d2d096e7596876d060b9fac"
+  },
+  "szip": {
+    "version": "99-1",
+    "archive": "x86_64/release/szip/szip-99-1.tar.bz2",
+    "size": 129,
+    "index_digest": "48cf9661b25c14eb9a214833d8ddd102",
+    "dependencies": [
+      "libaec"
+    ],
+    "sha256": "908bdc862aa99aa540cda0cfd48b4eb035009c24d691003fdb0f919f01e5a267"
+  },
+  "thrift": {
+    "version": "0.25.0-1",
+    "archive": "x86_64/release/thrift/thrift-0.25.0-1.tar.bz2",
+    "size": 344776,
+    "index_digest": "df43631fbaf93feaa660929897096334",
+    "dependencies": [
+      "msvcrt2019",
+      "openssl",
+      "zlib"
+    ],
+    "sha256": "3c225001d4a59cb6640173082e3f80ff7cdee17ed5254c678b8d8bd9edc0b38e"
+  },
+  "xerces-c": {
+    "version": "3.2.5-1",
+    "archive": "x86_64/release/xerces-c/xerces-c-3.2.5-1.tar.bz2",
+    "size": 766682,
+    "index_digest": "12414d1ee05afdaa9943e3e80f349141",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "5893c4433319e76640adc040190ea71561b2f2b9a044f328e0ea32327dbc878e"
+  },
+  "xz": {
+    "version": "5.4.7-1",
+    "archive": "x86_64/release/xz/xz-5.4.7-1.tar.bz2",
+    "size": 99823,
+    "index_digest": "e70469288c2a831d7f7fedeb6419bb40",
+    "dependencies": [],
+    "sha256": "79b563c485cf758feb7ef29324fae865e418170509c88717ba3da3b7b9393bef"
+  },
+  "zlib": {
+    "version": "1.4-1",
+    "archive": "x86_64/release/zlib/zlib-1.4-1.tar.bz2",
+    "size": 55214,
+    "index_digest": "3a039f83ba53ac039251251825276071",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "44be0f17f9b7ccb524624c3b5e713f2745bdd510a1bbb628740ce33c6eb14b9a"
+  },
+  "zstd": {
+    "version": "1.5.7-1",
+    "archive": "x86_64/release/zstd/zstd-1.5.7-1.tar.bz2",
+    "size": 255988,
+    "index_digest": "a023d2c55505b71ae172f900df252afb",
+    "dependencies": [
+      "msvcrt2019"
+    ],
+    "sha256": "b56668286eda4b5f40c6ff358b1917f23c77f16b11209e33b62232c18b6c5035"
+  }
+}

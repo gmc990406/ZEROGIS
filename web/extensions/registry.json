@@ -1,0 +1,12 @@
+{
+  "apiVersion": 1,
+  "bundled": [
+    "/extensions/gis.ref-map/plugin.js",
+    "/extensions/gis.ref-analysis/plugin.js",
+    "/extensions/gis.ref-quality/plugin.js",
+    "/extensions/gis.ref-cartography/plugin.js",
+    "/extensions/gis.ref-editor/plugin.js",
+    "/extensions/gis.ref-view/plugin.js",
+    "/extensions/gis.layer-overview/plugin.js"
+  ]
+}

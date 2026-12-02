@@ -1,0 +1,154 @@
+﻿源码目录,包含登记文件数,代表文件(例),分类状态,核验级别
+plugins/subsystems/data_import,2,plugins/subsystems/data_import/modules/identify_presentation/rules.json; plugins/subsystems/data_import/subsystem.json,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+plugins/subsystems/space_editor,3,plugins/subsystems/space_editor/__init__.py; plugins/subsystems/space_editor/main.py; plugins/subsystems/space_editor/subsystem.json,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/adapters/storage,1,src/adapters/storage/local_preference_storage.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/agent_mcp,5,src/agent_mcp/__init__.py; src/agent_mcp/__main__.py; src/agent_mcp/bridge_client.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop,10,src/desktop/desktop_env_bootstrap.py; src/desktop/desktop_worker.py; src/desktop/field_calc_tool.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app,17,src/desktop/app/__init__.py; src/desktop/app/desktop_exit_coordinator.py; src/desktop/app/desktop_shell_module.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/account,4,src/desktop/app/account/__init__.py; src/desktop/app/account/account_center_window_service.py; src/desktop/app/account/account_session_store.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/actions,4,src/desktop/app/actions/__init__.py; src/desktop/app/actions/shell_action_ids.py; src/desktop/app/actions/shell_action_provider.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/background_jobs,2,src/desktop/app/background_jobs/__init__.py; src/desktop/app/background_jobs/background_job_statusbar_bridge.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/diagnostics,8,src/desktop/app/diagnostics/__init__.py; src/desktop/app/diagnostics/api_provider.py; src/desktop/app/diagnostics/bootstrap.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/local_state,4,src/desktop/app/local_state/__init__.py; src/desktop/app/local_state/database.py; src/desktop/app/local_state/migrations.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/login,15,src/desktop/app/login/__init__.py; src/desktop/app/login/login_bootstrap_client.py; src/desktop/app/login/login_controller.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/menu_refresh,6,src/desktop/app/menu_refresh/__init__.py; src/desktop/app/menu_refresh/menu_definition_clone_helper.py; src/desktop/app/menu_refresh/menu_definition_filter.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/online,3,src/desktop/app/online/__init__.py; src/desktop/app/online/message_center_window_service.py; src/desktop/app/online/titlebar_notification_state_controller.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/project,18,src/desktop/app/project/__init__.py; src/desktop/app/project/application_exit_coordinator.py; src/desktop/app/project/close_decision_service.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/search,2,src/desktop/app/search/__init__.py; src/desktop/app/search/common_search_controller.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/subsystem,9,src/desktop/app/subsystem/__init__.py; src/desktop/app/subsystem/hotload_composition.py; src/desktop/app/subsystem/subsystem_catalog_client.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/desktop/app/update,18,src/desktop/app/update/__init__.py; src/desktop/app/update/auto_update_service.py; src/desktop/app/update/installed_version_store.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/domain,3,src/domain/intent.py; src/domain/preference.py; src/domain/skill.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core,11,src/framework/core/__init__.py; src/framework/core/bootstrapper.py; src/framework/core/dialog_trigger_debug.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/application,66,src/framework/core/application/__init__.py; src/framework/core/application/actions/__init__.py; src/framework/core/application/actions/action.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/aspects,3,src/framework/core/aspects/__init__.py; src/framework/core/aspects/cross_cutting_concerns.py; src/framework/core/aspects/i_avoid_duplicate_cross_cutting_concerns.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/auditing,15,src/framework/core/auditing/__init__.py; src/framework/core/auditing/attributes.py; src/framework/core/auditing/audit_info.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/authorization,21,src/framework/core/authorization/__init__.py; src/framework/core/authorization/attributes.py; src/framework/core/authorization/authorization_configuration.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/background_jobs,16,src/framework/core/background_jobs/__init__.py; src/framework/core/background_jobs/background_job_configuration.py; src/framework/core/background_jobs/background_job_exception.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/cached_unique_keys,3,src/framework/core/cached_unique_keys/__init__.py; src/framework/core/cached_unique_keys/cached_unique_key_per_user.py; src/framework/core/cached_unique_keys/i_cached_unique_key_per_user.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/collections,2,src/framework/core/collections/__init__.py; src/framework/core/collections/list_extensions.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/configuration,25,src/framework/core/configuration/__init__.py; src/framework/core/configuration/custom_config_provider.py; src/framework/core/configuration/default_setting_provider.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/dependency,19,src/framework/core/dependency/__init__.py; src/framework/core/dependency/bindings.py; src/framework/core/dependency/container.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/domain,60,src/framework/core/domain/__init__.py; src/framework/core/domain/entities/__init__.py; src/framework/core/domain/entities/aggregate_root.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/entity_history,19,src/framework/core/entity_history/__init__.py; src/framework/core/entity_history/entity_change.py; src/framework/core/entity_history/entity_change_set.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/event_bus,16,src/framework/core/event_bus/__init__.py; src/framework/core/event_bus/action_handlers.py; src/framework/core/event_bus/entities/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/extensions,8,src/framework/core/extensions/__init__.py; src/framework/core/extensions/check.py; src/framework/core/extensions/comparable_extensions.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/hotload,14,src/framework/core/hotload/__init__.py; src/framework/core/hotload/access.py; src/framework/core/hotload/cleanup.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/localization,21,src/framework/core/localization/__init__.py; src/framework/core/localization/default_language_provider.py; src/framework/core/localization/dictionaries/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/logging,11,src/framework/core/logging/__init__.py; src/framework/core/logging/interfaces.py; src/framework/core/logging/log_helper.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/modules,6,src/framework/core/modules/__init__.py; src/framework/core/modules/kernel_module.py; src/framework/core/modules/module.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/notifications,21,src/framework/core/notifications/__init__.py; src/framework/core/notifications/i_notification_publisher.py; src/framework/core/notifications/i_notification_store.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/object_mapping,4,src/framework/core/object_mapping/__init__.py; src/framework/core/object_mapping/dataclass_object_mapper.py; src/framework/core/object_mapping/i_object_mapper.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/plugins,10,src/framework/core/plugins/__init__.py; src/framework/core/plugins/folder_plug_in_source.py; src/framework/core/plugins/i_plug_in_manager.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/runtime,53,src/framework/core/runtime/__init__.py; src/framework/core/runtime/ambient.py; src/framework/core/runtime/caching/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/state,4,src/framework/core/state/__init__.py; src/framework/core/state/events.py; src/framework/core/state/in_memory_state_store.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/threading,9,src/framework/core/threading/__init__.py; src/framework/core/threading/background_workers/__init__.py; src/framework/core/threading/background_workers/background_worker_base.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/core/timing,7,src/framework/core/timing/__init__.py; src/framework/core/timing/clock.py; src/framework/core/timing/clock_provider.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/gis/rendering,3,src/framework/gis/rendering/__init__.py; src/framework/gis/rendering/qgis_render_controller.py; src/framework/gis/rendering/render_state.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/sqlalchemy,2,src/framework/sqlalchemy/__init__.py; src/framework/sqlalchemy/module.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/sqlalchemy/database,10,src/framework/sqlalchemy/database/__init__.py; src/framework/sqlalchemy/database/connection_pool.py; src/framework/sqlalchemy/database/constants.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/sqlalchemy/entity_history,2,src/framework/sqlalchemy/entity_history/__init__.py; src/framework/sqlalchemy/entity_history/abp_entity_history_store.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/framework/sqlalchemy/persistence,6,src/framework/sqlalchemy/persistence/__init__.py; src/framework/sqlalchemy/persistence/repositories/__init__.py; src/framework/sqlalchemy/persistence/repositories/session_access_base.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/plugins/system/project,7,src/plugins/system/project/__init__.py; src/plugins/system/project/cbjyq/__init__.py; src/plugins/system/project/cbjyq/definition.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api,14,src/product_public_api/__init__.py; src/product_public_api/_bridge.py; src/product_public_api/_contracts.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map,7,src/product_public_api/map/__init__.py; src/product_public_api/map/clipboard.py; src/product_public_api/map/document.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/attribute_table,1,src/product_public_api/map/attribute_table/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/compare,4,src/product_public_api/map/compare/__init__.py; src/product_public_api/map/compare/contract.py; src/product_public_api/map/compare/models.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/contents,17,src/product_public_api/map/contents/__init__.py; src/product_public_api/map/contents/bookmarks/__init__.py; src/product_public_api/map/contents/bookmarks/contract.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/editor,6,src/product_public_api/map/editor/__init__.py; src/product_public_api/map/editor/action_ids.py; src/product_public_api/map/editor/commands.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/identify,3,src/product_public_api/map/identify/__init__.py; src/product_public_api/map/identify/contracts.py; src/product_public_api/map/identify/models.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/labeling,3,src/product_public_api/map/labeling/__init__.py; src/product_public_api/map/labeling/contracts.py; src/product_public_api/map/labeling/models.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/layer,14,src/product_public_api/map/layer/__init__.py; src/product_public_api/map/layer/elevation/__init__.py; src/product_public_api/map/layer/elevation/contract.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/navigation,4,src/product_public_api/map/navigation/__init__.py; src/product_public_api/map/navigation/contract.py; src/product_public_api/map/navigation/models.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/rendering,4,src/product_public_api/map/rendering/__init__.py; src/product_public_api/map/rendering/contract.py; src/product_public_api/map/rendering/models.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/selection,4,src/product_public_api/map/selection/__init__.py; src/product_public_api/map/selection/contract.py; src/product_public_api/map/selection/models.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/spatial_analysis,4,src/product_public_api/map/spatial_analysis/__init__.py; src/product_public_api/map/spatial_analysis/contracts.py; src/product_public_api/map/spatial_analysis/models.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/map/swipe,4,src/product_public_api/map/swipe/__init__.py; src/product_public_api/map/swipe/contract.py; src/product_public_api/map/swipe/models.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/product_public_api/system,3,src/product_public_api/system/__init__.py; src/product_public_api/system/diagnostics.py; src/product_public_api/system/preferences.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/server,2,src/server/run.py; src/server/server_app_module.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/server/app,3,src/server/app/__init__.py; src/server/app/main.py; src/server/app/server_app_module.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/server/app/api,35,src/server/app/api/__init__.py; src/server/app/api/app.py; src/server/app/api/deps/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/server/app/config,2,src/server/app/config/__init__.py; src/server/app/config/settings.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/server/app/core,35,src/server/app/core/__init__.py; src/server/app/core/auth/__init__.py; src/server/app/core/auth/auth_validator.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/server/app/utils,1,src/server/app/utils/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/share,1,src/share/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/share/client,4,src/share/client/__init__.py; src/share/client/gateway_client_v2_1.py; src/share/client/local_bridge.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/share/interfaces,1,src/share/interfaces/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/share/interfaces/auth,1,src/share/interfaces/auth/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/share/interfaces/comm,1,src/share/interfaces/comm/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/share/interfaces/gis,5,src/share/interfaces/gis/__init__.py; src/share/interfaces/gis/ianalysis_service.py; src/share/interfaces/gis/iedit_service.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/share/interfaces/plugin,3,src/share/interfaces/plugin/__init__.py; src/share/interfaces/plugin/hook_specs.py; src/share/interfaces/plugin/plugin_base.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/share/models,8,src/share/models/__init__.py; src/share/models/gis_data.py; src/share/models/login_contract.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/share/protocol,5,src/share/protocol/__init__.py; src/share/protocol/constants.py; src/share/protocol/im_identity.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/share/utils,4,src/share/utils/__init__.py; src/share/utils/crypto.py; src/share/utils/serializer.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/tests,4,src/tests/test_intent.py; src/tests/test_preference.py; src/tests/test_skill.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros,1,src/zeros/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/business,1,src/zeros/business/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/business/building_table,3,src/zeros/business/building_table/__init__.py; src/zeros/business/building_table/definition.py; src/zeros/business/building_table/structure_sources.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/business/surface_parcel_survey,8,src/zeros/business/surface_parcel_survey/__init__.py; src/zeros/business/surface_parcel_survey/definition.py; src/zeros/business/surface_parcel_survey/geopackage_crs.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core,3,src/zeros/core/__init__.py; src/zeros/core/exceptions.py; src/zeros/core/zeros_core_module.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/application,9,src/zeros/core/application/__init__.py; src/zeros/core/application/editions/__init__.py; src/zeros/core/application/editions/edition.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/auth,3,src/zeros/core/auth/__init__.py; src/zeros/core/auth/login_result.py; src/zeros/core/auth/login_result_type.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/authorization,23,src/zeros/core/authorization/__init__.py; src/zeros/core/authorization/interfaces.py; src/zeros/core/authorization/permission_actor.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/background_jobs,3,src/zeros/core/background_jobs/__init__.py; src/zeros/core/background_jobs/background_job_management_app_service.py; src/zeros/core/background_jobs/background_job_management_models.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/configuration,11,src/zeros/core/configuration/__init__.py; src/zeros/core/configuration/entity_types.py; src/zeros/core/configuration/language_management_config.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/db,2,src/zeros/core/db/__init__.py; src/zeros/core/db/session_provider.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/domain,6,src/zeros/core/domain/__init__.py; src/zeros/core/domain/organization_unit_manager.py; src/zeros/core/domain/role_manager.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/login,3,src/zeros/core/login/__init__.py; src/zeros/core/login/interfaces.py; src/zeros/core/login/user_login_attempt_repository.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/multitenancy,6,src/zeros/core/multitenancy/__init__.py; src/zeros/core/multitenancy/interfaces.py; src/zeros/core/multitenancy/tenant.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/notifications,6,src/zeros/core/notifications/__init__.py; src/zeros/core/notifications/interfaces.py; src/zeros/core/notifications/notification_info.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/organizations,2,src/zeros/core/organizations/__init__.py; src/zeros/core/organizations/organization_unit.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/roles,2,src/zeros/core/roles/__init__.py; src/zeros/core/roles/role.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/runtime,5,src/zeros/core/runtime/__init__.py; src/zeros/core/runtime/client_connection_mode.py; src/zeros/core/runtime/current_system_runtime_info.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/subsystems,3,src/zeros/core/subsystems/__init__.py; src/zeros/core/subsystems/dto.py; src/zeros/core/subsystems/operation_result.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/ui_state,6,src/zeros/core/ui_state/__init__.py; src/zeros/core/ui_state/command_state_manager.py; src/zeros/core/ui_state/interfaces.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core/users,6,src/zeros/core/users/__init__.py; src/zeros/core/users/dto/__init__.py; src/zeros/core/users/dto/create_user_input.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client,3,src/zeros/core4client/__init__.py; src/zeros/core4client/local_data_paths.py; src/zeros/core4client/zeros_core4client_module.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/api_runtime,9,src/zeros/core4client/api_runtime/__init__.py; src/zeros/core4client/api_runtime/dispatcher.py; src/zeros/core4client/api_runtime/docs/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/application,4,src/zeros/core4client/application/__init__.py; src/zeros/core4client/application/features/__init__.py; src/zeros/core4client/application/features/client_feature_checker.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/assistant,61,src/zeros/core4client/assistant/__init__.py; src/zeros/core4client/assistant/application/__init__.py; src/zeros/core4client/assistant/application/assistant_service.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/authorization,3,src/zeros/core4client/authorization/__init__.py; src/zeros/core4client/authorization/client_authorization_provider.py; src/zeros/core4client/authorization/client_permission_checker.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/background_jobs,10,src/zeros/core4client/background_jobs/__init__.py; src/zeros/core4client/background_jobs/background_job_management_service.py; src/zeros/core4client/background_jobs/background_jobs_panel_ids.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/configuration,2,src/zeros/core4client/configuration/__init__.py; src/zeros/core4client/configuration/zeros_config_impl.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/document_types,8,src/zeros/core4client/document_types/__init__.py; src/zeros/core4client/document_types/word/__init__.py; src/zeros/core4client/document_types/word/api_provider.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/hotload,7,src/zeros/core4client/hotload/__init__.py; src/zeros/core4client/hotload/contribution_bridge.py; src/zeros/core4client/hotload/host_service.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/infrastructure,4,src/zeros/core4client/infrastructure/__init__.py; src/zeros/core4client/infrastructure/http/__init__.py; src/zeros/core4client/infrastructure/http/base_remote_client.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/login,4,src/zeros/core4client/login/__init__.py; src/zeros/core4client/login/default_login_result_handler.py; src/zeros/core4client/login/login_events.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/management,20,src/zeros/core4client/management/__init__.py; src/zeros/core4client/management/base_http_client.py; src/zeros/core4client/management/feature_management_client.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/online,7,src/zeros/core4client/online/__init__.py; src/zeros/core4client/online/chat_panel_widget.py; src/zeros/core4client/online/message_center_panel_widget.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/pg_bridge,2,src/zeros/core4client/pg_bridge/__init__.py; src/zeros/core4client/pg_bridge/local_pg_bridge_service.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/preferences,5,src/zeros/core4client/preferences/__init__.py; src/zeros/core4client/preferences/api_provider.py; src/zeros/core4client/preferences/capability.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/project,65,src/zeros/core4client/project/__init__.py; src/zeros/core4client/project/contracts.py; src/zeros/core4client/project/coordinator.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/remote,13,src/zeros/core4client/remote/__init__.py; src/zeros/core4client/remote/qt_network_request.py; src/zeros/core4client/remote/remote_feature_management_gateway.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/runtime,2,src/zeros/core4client/runtime/__init__.py; src/zeros/core4client/runtime/null_client_runtime_context.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/spatial_quality,19,src/zeros/core4client/spatial_quality/__init__.py; src/zeros/core4client/spatial_quality/inspection/__init__.py; src/zeros/core4client/spatial_quality/inspection/inspection_contracts.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/subsystem_packaging,2,src/zeros/core4client/subsystem_packaging/__init__.py; src/zeros/core4client/subsystem_packaging/contracts.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/ui,68,src/zeros/core4client/ui/__init__.py; src/zeros/core4client/ui/commands/__init__.py; src/zeros/core4client/ui/commands/builtin_commands.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4client/ztgeo_ui,95,src/zeros/core4client/ztgeo_ui/__init__.py; src/zeros/core4client/ztgeo_ui/browsers/__init__.py; src/zeros/core4client/ztgeo_ui/browsers/directory_resource_provider.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server,2,src/zeros/core4server/__init__.py; src/zeros/core4server/zeros_core4server_module.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/application,3,src/zeros/core4server/application/__init__.py; src/zeros/core4server/application/features/__init__.py; src/zeros/core4server/application/features/server_feature_value_store.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/auth,2,src/zeros/core4server/auth/__init__.py; src/zeros/core4server/auth/password.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/authorization,2,src/zeros/core4server/authorization/__init__.py; src/zeros/core4server/authorization/permission_app_service.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/configuration,2,src/zeros/core4server/configuration/__init__.py; src/zeros/core4server/configuration/setting_management_app_service.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/entities,10,src/zeros/core4server/entities/__init__.py; src/zeros/core4server/entities/abp_edition.py; src/zeros/core4server/entities/abp_role.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/im,15,src/zeros/core4server/im/__init__.py; src/zeros/core4server/im/chat/__init__.py; src/zeros/core4server/im/chat/chat_models.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/login,2,src/zeros/core4server/login/__init__.py; src/zeros/core4server/login/login_service.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/notifications,2,src/zeros/core4server/notifications/__init__.py; src/zeros/core4server/notifications/abp_notification_publisher.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/platform_subsystem,3,src/zeros/core4server/platform_subsystem/__init__.py; src/zeros/core4server/platform_subsystem/platform_subsystem_service.py; src/zeros/core4server/platform_subsystem/release_publish_service.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/repositories,28,src/zeros/core4server/repositories/__init__.py; src/zeros/core4server/repositories/abp_notification_store.py; src/zeros/core4server/repositories/abp_permission_store_base.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/roles,2,src/zeros/core4server/roles/__init__.py; src/zeros/core4server/roles/role_manager.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/subsystems,3,src/zeros/core4server/subsystems/__init__.py; src/zeros/core4server/subsystems/subsystem_management_app_service.py; src/zeros/core4server/subsystems/subsystem_upload_service.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/tenants,4,src/zeros/core4server/tenants/__init__.py; src/zeros/core4server/tenants/tenant_cache.py; src/zeros/core4server/tenants/tenant_manager.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/core4server/users,2,src/zeros/core4server/users/__init__.py; src/zeros/core4server/users/user_manager.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/docking_panel,15,src/zeros/docking_panel/__init__.py; src/zeros/docking_panel/auto_hide_size_memory.py; src/zeros/docking_panel/dock_panel_group.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/gis,2,src/zeros/gis/__init__.py; src/zeros/gis/crs_portability.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/gis/cartography,201,src/zeros/gis/cartography/__init__.py; src/zeros/gis/cartography/cartography_action_provider.py; src/zeros/gis/cartography/cartography_constants.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/gis/catalog,175,src/zeros/gis/catalog/__init__.py; src/zeros/gis/catalog/actions/__init__.py; src/zeros/gis/catalog/actions/catalog_action_provider.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/gis/geodata,47,src/zeros/gis/geodata/__init__.py; src/zeros/gis/geodata/authentication_reference.py; src/zeros/gis/geodata/builtin_geo_source_specs.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/gis/map,638,src/zeros/gis/map/__init__.py; src/zeros/gis/map/actions/__init__.py; src/zeros/gis/map/actions/basemap_actions.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/gis/spatial_analysis,98,src/zeros/gis/spatial_analysis/__init__.py; src/zeros/gis/spatial_analysis/api/__init__.py; src/zeros/gis/spatial_analysis/api/capability.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/gis/spatial_quality,85,src/zeros/gis/spatial_quality/__init__.py; src/zeros/gis/spatial_quality/inspection/__init__.py; src/zeros/gis/spatial_quality/inspection/execution/__init__.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/gis/toolbox,154,src/zeros/gis/toolbox/__init__.py; src/zeros/gis/toolbox/actions/__init__.py; src/zeros/gis/toolbox/actions/toolbox_action_provider.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/gis/ui,6,src/zeros/gis/ui/__init__.py; src/zeros/gis/ui/crs_picker.py; src/zeros/gis/ui/expression.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/python_support,4,src/zeros/python_support/__init__.py; src/zeros/python_support/execution.py; src/zeros/python_support/module.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/python_terminal,6,src/zeros/python_terminal/__init__.py; src/zeros/python_terminal/api_provider.py; src/zeros/python_terminal/capability.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收
+src/zeros/ribbon,15,src/zeros/ribbon/__init__.py; src/zeros/ribbon/i_ribbon_builder.py; src/zeros/ribbon/menu_type_accessors.py,待逐功能判定,目录/文件存在性已验证；非功能行为验收

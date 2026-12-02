@@ -1,0 +1,1172 @@
+{
+  "id": "gis.ref-map",
+  "version": "1.1.0",
+  "apiVersion": 1,
+  "requires": [],
+  "capabilities": [
+    "ui.commands",
+    "ui.ribbon",
+    "gis.readonly"
+  ],
+  "commands": [
+    {
+      "id": "gis.ref-map.g1-a1",
+      "title": "粘贴",
+      "category": "剪贴板",
+      "icon": "plus",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "paste",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g1-a1.item1",
+      "title": "粘贴",
+      "category": "剪贴板",
+      "icon": "plus",
+      "status": "limited",
+      "target": "pastefeature",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "paste-basic",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g1-a1.item2",
+      "title": "选择性粘贴",
+      "category": "剪贴板",
+      "icon": "file-json",
+      "status": "ready",
+      "target": "pastespecial",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "paste-special",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g1-a2",
+      "title": "剪切",
+      "category": "剪贴板",
+      "icon": "pencil",
+      "status": "limited",
+      "target": "cutfeature",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "cut",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g1-a3",
+      "title": "复制",
+      "category": "剪贴板",
+      "icon": "file-json",
+      "status": "limited",
+      "target": "copyfeature",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "copy",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g1-a4",
+      "title": "复制路径",
+      "category": "剪贴板",
+      "icon": "folder-open",
+      "status": "limited",
+      "target": "copyfeaturepath",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "copy-path",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g2-a1",
+      "title": "新建地图",
+      "category": "文档",
+      "icon": "map",
+      "status": "ready",
+      "target": "newmap",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "newmap",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a1",
+      "title": "底图",
+      "category": "图层",
+      "icon": "layers",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "basemap",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a1.item1",
+      "title": "添加影像",
+      "category": "图层",
+      "icon": "layers",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "imagery",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a1.item2",
+      "title": "添加 DEM",
+      "category": "图层",
+      "icon": "layers",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "dem",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a2",
+      "title": "添加数据",
+      "category": "图层",
+      "icon": "plus",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "add-data",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a2.item1",
+      "title": "本地浏览",
+      "category": "图层",
+      "icon": "folder-open",
+      "status": "ready",
+      "target": "openfile",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "local-file",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a2.item2",
+      "title": "添加 TIF",
+      "category": "图层",
+      "icon": "layers",
+      "status": "limited",
+      "target": "addtif",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "local-tif",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a2.item3",
+      "title": "数据库连接选择",
+      "category": "图层",
+      "icon": "database",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "db-connection",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a2.item4",
+      "title": "地图服务",
+      "category": "图层",
+      "icon": "cloud",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "map-service",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a3",
+      "title": "在线服务",
+      "category": "图层",
+      "icon": "cloud",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "online",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a3.item1",
+      "title": "连接 WMS",
+      "category": "图层",
+      "icon": "cloud",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "wms",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a3.item2",
+      "title": "连接 WMTS",
+      "category": "图层",
+      "icon": "cloud",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "wmts",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a3.item3",
+      "title": "连接 XYZ",
+      "category": "图层",
+      "icon": "cloud",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "xyz",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a3.item4",
+      "title": "连接 WFS",
+      "category": "图层",
+      "icon": "cloud",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "wfs",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a4",
+      "title": "从路径添加数据",
+      "category": "图层",
+      "icon": "folder-open",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "add-by-path",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a5",
+      "title": "XY 表转点",
+      "category": "图层",
+      "icon": "map-pinned",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "xy-to-point",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a6",
+      "title": "新建",
+      "category": "图层",
+      "icon": "plus-circle",
+      "status": "ready",
+      "target": "createdata",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "create-data",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a7",
+      "title": "GeoJson 文件",
+      "category": "图层",
+      "icon": "file-json",
+      "status": "limited",
+      "target": "addgeojson",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "geojson",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a8",
+      "title": "SHP File",
+      "category": "图层",
+      "icon": "database",
+      "status": "limited",
+      "target": "addshp",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "shp",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a9",
+      "title": "VCT 文件",
+      "category": "图层",
+      "icon": "database",
+      "status": "limited",
+      "target": "vctimport",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "vct",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a1",
+      "title": "全图",
+      "category": "地图导航",
+      "icon": "maximize",
+      "status": "ready",
+      "target": "fit",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "extent",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a2",
+      "title": "放大",
+      "category": "地图导航",
+      "icon": "zoom-in",
+      "status": "ready",
+      "target": "zoomin",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "zoom-in",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a3",
+      "title": "上一视图",
+      "category": "地图导航",
+      "icon": "rotate-ccw",
+      "status": "limited",
+      "target": "prevview",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "prev-view",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a4",
+      "title": "缩放至所选要素",
+      "category": "地图导航",
+      "icon": "map-pinned",
+      "status": "limited",
+      "target": "zoomselected",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "zoom-to-selection",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a5",
+      "title": "缩小",
+      "category": "地图导航",
+      "icon": "zoom-out",
+      "status": "ready",
+      "target": "zoomout",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "zoom-out",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a6",
+      "title": "下一视图",
+      "category": "地图导航",
+      "icon": "rotate-cw",
+      "status": "limited",
+      "target": "nextview",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "next-view",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a7",
+      "title": "平移",
+      "category": "地图导航",
+      "icon": "mouse-pointer",
+      "status": "ready",
+      "target": "navpan",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "pan",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a8",
+      "title": "识别",
+      "category": "地图导航",
+      "icon": "crosshair",
+      "status": "ready",
+      "target": "identify",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "identify",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a9",
+      "title": "定位到",
+      "category": "地图导航",
+      "icon": "map-pinned",
+      "status": "limited",
+      "target": "locate",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "locate",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a10",
+      "title": "缩放",
+      "category": "地图导航",
+      "icon": "zoom-in",
+      "status": "limited",
+      "target": "setscale",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "set-scale",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a11",
+      "title": "框放大",
+      "category": "地图导航",
+      "icon": "zoom-in",
+      "status": "ready",
+      "target": "zoomboxin",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "box-zoom-in",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a12",
+      "title": "框缩小",
+      "category": "地图导航",
+      "icon": "zoom-out",
+      "status": "ready",
+      "target": "zoomboxout",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "box-zoom-out",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a13",
+      "title": "书签",
+      "category": "地图导航",
+      "icon": "map-pinned",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "bookmark",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a13.item1",
+      "title": "新建书签",
+      "category": "地图导航",
+      "icon": "plus",
+      "status": "limited",
+      "target": "bookmarkAdd",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "bookmark-add",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g4-a13.item2",
+      "title": "管理书签",
+      "category": "地图导航",
+      "icon": "folder-open",
+      "status": "limited",
+      "target": "bookmarkManage",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "bookmark-manage",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g5-a1",
+      "title": "选择",
+      "category": "选择",
+      "icon": "mouse-pointer-2",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "selection-type",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g5-a1.item1",
+      "title": "点选",
+      "category": "选择",
+      "icon": "mouse-pointer-2",
+      "status": "ready",
+      "target": "select",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "select-point",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g5-a1.item2",
+      "title": "矩形",
+      "category": "选择",
+      "icon": "pentagon",
+      "status": "ready",
+      "target": "selectbox",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "select-rect",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g5-a1.item3",
+      "title": "多边形",
+      "category": "选择",
+      "icon": "pentagon",
+      "status": "ready",
+      "target": "selectpolygon",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "select-polygon",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g5-a2",
+      "title": "按属性选择",
+      "category": "选择",
+      "icon": "search",
+      "status": "limited",
+      "target": "selectattr",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "select-attr",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g5-a3",
+      "title": "按位置选择",
+      "category": "选择",
+      "icon": "map-pinned",
+      "status": "limited",
+      "target": "selectloc",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "select-location",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g5-a4",
+      "title": "清除",
+      "category": "选择",
+      "icon": "x",
+      "status": "ready",
+      "target": "clearselect",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "clear-selection",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g6-a1",
+      "title": "距离",
+      "category": "测量",
+      "icon": "ruler",
+      "status": "limited",
+      "target": "measure",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "distance",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g6-a2",
+      "title": "面积",
+      "category": "测量",
+      "icon": "pentagon",
+      "status": "limited",
+      "target": "measurearea",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "area",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g6-a3",
+      "title": "要素",
+      "category": "测量",
+      "icon": "ruler",
+      "status": "limited",
+      "target": "measurefeature",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "feature-measure",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g7-a1",
+      "title": "标记",
+      "category": "工具",
+      "icon": "crosshair",
+      "status": "ready",
+      "target": "marker",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "marker",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g7-a2",
+      "title": "卷帘",
+      "category": "工具",
+      "icon": "layers",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "swipe",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g7-a3",
+      "title": "文档对比",
+      "category": "工具",
+      "icon": "map",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "compare",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g8-a1",
+      "title": "符号库管理",
+      "category": "样式",
+      "icon": "palette",
+      "status": "limited",
+      "target": "symbolLibrary",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "symbols",
+      "page": "地图"
+    }
+  ],
+  "ribbon": [
+    {
+      "tab": "地图",
+      "group": "剪贴板",
+      "command": "gis.ref-map.g1-a1",
+      "icon": "plus",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "paste",
+      "children": [
+        {
+          "label": "粘贴",
+          "icon": "plus",
+          "command": "gis.ref-map.g1-a1.item1",
+          "status": "limited",
+          "target": "pastefeature"
+        },
+        {
+          "label": "选择性粘贴",
+          "icon": "file-json",
+          "command": "gis.ref-map.g1-a1.item2",
+          "status": "ready",
+          "target": "pastespecial"
+        }
+      ]
+    },
+    {
+      "tab": "地图",
+      "group": "剪贴板",
+      "command": "gis.ref-map.g1-a2",
+      "icon": "pencil",
+      "status": "limited",
+      "target": "cutfeature",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "cut",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "剪贴板",
+      "command": "gis.ref-map.g1-a3",
+      "icon": "file-json",
+      "status": "limited",
+      "target": "copyfeature",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "copy",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "剪贴板",
+      "command": "gis.ref-map.g1-a4",
+      "icon": "folder-open",
+      "status": "limited",
+      "target": "copyfeaturepath",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "copy-path",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "文档",
+      "command": "gis.ref-map.g2-a1",
+      "icon": "map",
+      "status": "ready",
+      "target": "newmap",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "newmap",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "图层",
+      "command": "gis.ref-map.g3-a1",
+      "icon": "layers",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "basemap",
+      "children": [
+        {
+          "label": "添加影像",
+          "icon": "layers",
+          "command": "gis.ref-map.g3-a1.item1",
+          "status": "limited",
+          "target": null
+        },
+        {
+          "label": "添加 DEM",
+          "icon": "layers",
+          "command": "gis.ref-map.g3-a1.item2",
+          "status": "limited",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "地图",
+      "group": "图层",
+      "command": "gis.ref-map.g3-a2",
+      "icon": "plus",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "add-data",
+      "children": [
+        {
+          "label": "本地浏览",
+          "icon": "folder-open",
+          "command": "gis.ref-map.g3-a2.item1",
+          "status": "ready",
+          "target": "openfile"
+        },
+        {
+          "label": "添加 TIF",
+          "icon": "layers",
+          "command": "gis.ref-map.g3-a2.item2",
+          "status": "limited",
+          "target": "addtif"
+        },
+        {
+          "label": "数据库连接选择",
+          "icon": "database",
+          "command": "gis.ref-map.g3-a2.item3",
+          "status": "limited",
+          "target": null
+        },
+        {
+          "label": "地图服务",
+          "icon": "cloud",
+          "command": "gis.ref-map.g3-a2.item4",
+          "status": "limited",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "地图",
+      "group": "图层",
+      "command": "gis.ref-map.g3-a3",
+      "icon": "cloud",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "online",
+      "children": [
+        {
+          "label": "连接 WMS",
+          "icon": "cloud",
+          "command": "gis.ref-map.g3-a3.item1",
+          "status": "limited",
+          "target": null
+        },
+        {
+          "label": "连接 WMTS",
+          "icon": "cloud",
+          "command": "gis.ref-map.g3-a3.item2",
+          "status": "limited",
+          "target": null
+        },
+        {
+          "label": "连接 XYZ",
+          "icon": "cloud",
+          "command": "gis.ref-map.g3-a3.item3",
+          "status": "limited",
+          "target": null
+        },
+        {
+          "label": "连接 WFS",
+          "icon": "cloud",
+          "command": "gis.ref-map.g3-a3.item4",
+          "status": "limited",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "地图",
+      "group": "图层",
+      "command": "gis.ref-map.g3-a4",
+      "icon": "folder-open",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "add-by-path",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "图层",
+      "command": "gis.ref-map.g3-a5",
+      "icon": "map-pinned",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "xy-to-point",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "图层",
+      "command": "gis.ref-map.g3-a6",
+      "icon": "plus-circle",
+      "status": "ready",
+      "target": "createdata",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "create-data",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "图层",
+      "command": "gis.ref-map.g3-a7",
+      "icon": "file-json",
+      "status": "limited",
+      "target": "addgeojson",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "geojson",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "图层",
+      "command": "gis.ref-map.g3-a8",
+      "icon": "database",
+      "status": "limited",
+      "target": "addshp",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "shp",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "图层",
+      "command": "gis.ref-map.g3-a9",
+      "icon": "database",
+      "status": "limited",
+      "target": "vctimport",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "vct",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a1",
+      "icon": "maximize",
+      "status": "ready",
+      "target": "fit",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "extent",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a2",
+      "icon": "zoom-in",
+      "status": "ready",
+      "target": "zoomin",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "zoom-in",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a3",
+      "icon": "rotate-ccw",
+      "status": "limited",
+      "target": "prevview",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "prev-view",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a4",
+      "icon": "map-pinned",
+      "status": "limited",
+      "target": "zoomselected",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "zoom-to-selection",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a5",
+      "icon": "zoom-out",
+      "status": "ready",
+      "target": "zoomout",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "zoom-out",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a6",
+      "icon": "rotate-cw",
+      "status": "limited",
+      "target": "nextview",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "next-view",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a7",
+      "icon": "mouse-pointer",
+      "status": "ready",
+      "target": "navpan",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "pan",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a8",
+      "icon": "crosshair",
+      "status": "ready",
+      "target": "identify",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "identify",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a9",
+      "icon": "map-pinned",
+      "status": "limited",
+      "target": "locate",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "locate",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a10",
+      "icon": "zoom-in",
+      "status": "limited",
+      "target": "setscale",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "set-scale",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a11",
+      "icon": "zoom-in",
+      "status": "ready",
+      "target": "zoomboxin",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "box-zoom-in",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a12",
+      "icon": "zoom-out",
+      "status": "ready",
+      "target": "zoomboxout",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "box-zoom-out",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "地图导航",
+      "command": "gis.ref-map.g4-a13",
+      "icon": "map-pinned",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "bookmark",
+      "children": [
+        {
+          "label": "新建书签",
+          "icon": "plus",
+          "command": "gis.ref-map.g4-a13.item1",
+          "status": "limited",
+          "target": "bookmarkAdd"
+        },
+        {
+          "label": "管理书签",
+          "icon": "folder-open",
+          "command": "gis.ref-map.g4-a13.item2",
+          "status": "limited",
+          "target": "bookmarkManage"
+        }
+      ]
+    },
+    {
+      "tab": "地图",
+      "group": "选择",
+      "command": "gis.ref-map.g5-a1",
+      "icon": "mouse-pointer-2",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "selection-type",
+      "children": [
+        {
+          "label": "点选",
+          "icon": "mouse-pointer-2",
+          "command": "gis.ref-map.g5-a1.item1",
+          "status": "ready",
+          "target": "select"
+        },
+        {
+          "label": "矩形",
+          "icon": "pentagon",
+          "command": "gis.ref-map.g5-a1.item2",
+          "status": "ready",
+          "target": "selectbox"
+        },
+        {
+          "label": "多边形",
+          "icon": "pentagon",
+          "command": "gis.ref-map.g5-a1.item3",
+          "status": "ready",
+          "target": "selectpolygon"
+        }
+      ]
+    },
+    {
+      "tab": "地图",
+      "group": "选择",
+      "command": "gis.ref-map.g5-a2",
+      "icon": "search",
+      "status": "limited",
+      "target": "selectattr",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "select-attr",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "选择",
+      "command": "gis.ref-map.g5-a3",
+      "icon": "map-pinned",
+      "status": "limited",
+      "target": "selectloc",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "select-location",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "选择",
+      "command": "gis.ref-map.g5-a4",
+      "icon": "x",
+      "status": "ready",
+      "target": "clearselect",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "clear-selection",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "测量",
+      "command": "gis.ref-map.g6-a1",
+      "icon": "ruler",
+      "status": "limited",
+      "target": "measure",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "distance",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "测量",
+      "command": "gis.ref-map.g6-a2",
+      "icon": "pentagon",
+      "status": "limited",
+      "target": "measurearea",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "area",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "测量",
+      "command": "gis.ref-map.g6-a3",
+      "icon": "ruler",
+      "status": "limited",
+      "target": "measurefeature",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "feature-measure",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "工具",
+      "command": "gis.ref-map.g7-a1",
+      "icon": "crosshair",
+      "status": "ready",
+      "target": "marker",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "marker",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "工具",
+      "command": "gis.ref-map.g7-a2",
+      "icon": "layers",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "swipe",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "工具",
+      "command": "gis.ref-map.g7-a3",
+      "icon": "map",
+      "status": "limited",
+      "target": null,
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "compare",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "样式",
+      "command": "gis.ref-map.g8-a1",
+      "icon": "palette",
+      "status": "limited",
+      "target": "symbolLibrary",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "symbols",
+      "children": []
+    }
+  ],
+  "summary": {
+    "mainButtons": 38,
+    "subItems": 17,
+    "commandCount": 55,
+    "real": 15,
+    "limited": 34,
+    "placeholder": 0,
+    "menus": 6
+  }
+}

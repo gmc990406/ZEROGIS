@@ -1,0 +1,1322 @@
+{
+  "id": "gis.ref-analysis",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "requires": [],
+  "capabilities": [
+    "ui.commands",
+    "ui.ribbon",
+    "gis.readonly"
+  ],
+  "commands": [
+    {
+      "id": "gis.ref-analysis.g1-a1",
+      "title": "条件提取",
+      "category": "提取分析",
+      "icon": "filter",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_by_condition",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g1-a2",
+      "title": "位置提取",
+      "category": "提取分析",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_by_location",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g1-a3",
+      "title": "范围提取",
+      "category": "提取分析",
+      "icon": "scan-line",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_by_extent",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g1-a4",
+      "title": "按表达式提取",
+      "category": "提取分析",
+      "icon": "search",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_by_expression",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g1-a5",
+      "title": "按距离提取",
+      "category": "提取分析",
+      "icon": "ruler",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_within_distance",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a1",
+      "title": "相交",
+      "category": "叠加分析",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "intersect",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a2",
+      "title": "裁剪",
+      "category": "叠加分析",
+      "icon": "scissors",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "clip",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a3",
+      "title": "擦除",
+      "category": "叠加分析",
+      "icon": "x",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "erase",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a4",
+      "title": "融合",
+      "category": "叠加分析",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "dissolve",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a5",
+      "title": "联合",
+      "category": "叠加分析",
+      "icon": "plus-circle",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "union",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a6",
+      "title": "对称差",
+      "category": "叠加分析",
+      "icon": "arrow-left-right",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "sym_difference",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a7",
+      "title": "线交点",
+      "category": "叠加分析",
+      "icon": "git-branch",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "line_intersections",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a8",
+      "title": "多图层叠加",
+      "category": "叠加分析",
+      "icon": "layers",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "multiple-overlay",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a8.item1",
+      "title": "多图层擦除",
+      "category": "叠加分析",
+      "icon": "scissors",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "multiple_erase",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a8.item2",
+      "title": "多图层相交",
+      "category": "叠加分析",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "multiple_intersect",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g2-a8.item3",
+      "title": "多图层联合",
+      "category": "叠加分析",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "multiple_union",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g3-a1",
+      "title": "缓冲区",
+      "category": "邻近分析",
+      "icon": "ruler",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "buffer-menu",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g3-a1.item1",
+      "title": "缓冲区",
+      "category": "邻近分析",
+      "icon": "circle-dot",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "buffer",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g3-a1.item2",
+      "title": "多环缓冲区",
+      "category": "邻近分析",
+      "icon": "circle-dot",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "multi_ring_buffer",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g3-a1.item3",
+      "title": "单侧缓冲区",
+      "category": "邻近分析",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "single_sided_buffer",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g3-a2",
+      "title": "近邻分析",
+      "category": "邻近分析",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "nearest",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g3-a3",
+      "title": "距离矩阵",
+      "category": "邻近分析",
+      "icon": "grid-3x3",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "distance_matrix",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g3-a4",
+      "title": "最近目标距离",
+      "category": "邻近分析",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "nearest_hub",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g3-a5",
+      "title": "要素间最短连线",
+      "category": "邻近分析",
+      "icon": "route",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "shortest_line",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g4-a1",
+      "title": "空间连接",
+      "category": "空间统计",
+      "icon": "git-branch",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "spatial_join",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g4-a2",
+      "title": "分类统计",
+      "category": "空间统计",
+      "icon": "chart-column",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "statistics_by_category",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g4-a3",
+      "title": "范围内统计",
+      "category": "空间统计",
+      "icon": "chart-column",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "feature-summary",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g4-a3.item1",
+      "title": "范围内统计",
+      "category": "空间统计",
+      "icon": "chart-column",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "summarize_within",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g4-a3.item2",
+      "title": "面内点计数",
+      "category": "空间统计",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "count_points",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g4-a3.item3",
+      "title": "面内线长度汇总",
+      "category": "空间统计",
+      "icon": "ruler",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "sum_line_lengths",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g4-a3.item4",
+      "title": "重叠面积与比例",
+      "category": "空间统计",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "overlap_analysis",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g4-a4",
+      "title": "交叉统计",
+      "category": "空间统计",
+      "icon": "chart-column",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "cross_statistics",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g4-a5",
+      "title": "分区统计",
+      "category": "空间统计",
+      "icon": "chart-column",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "zonal_statistics",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g4-a6",
+      "title": "唯一值统计",
+      "category": "空间统计",
+      "icon": "table-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "unique_values",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a1",
+      "title": "栅格计算器",
+      "category": "栅格分析",
+      "icon": "grid-3x3",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "calculate_raster",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a2",
+      "title": "重分类",
+      "category": "栅格分析",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "reclassify_raster",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a3",
+      "title": "栅格提取",
+      "category": "栅格分析",
+      "icon": "scissors",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_raster",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a4",
+      "title": "像元运算",
+      "category": "栅格分析",
+      "icon": "grid-3x3",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "cell-operations",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a4.item1",
+      "title": "像元统计",
+      "category": "栅格分析",
+      "icon": "grid-3x3",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "cell_statistics",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a4.item2",
+      "title": "栅格逻辑与",
+      "category": "栅格分析",
+      "icon": "check-circle-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster_boolean_and",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a4.item3",
+      "title": "栅格逻辑或",
+      "category": "栅格分析",
+      "icon": "arrow-left-right",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster_boolean_or",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a5",
+      "title": "坡度",
+      "category": "栅格分析",
+      "icon": "route",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "slope",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a6",
+      "title": "坡向",
+      "category": "栅格分析",
+      "icon": "route",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "aspect",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a7",
+      "title": "栅格统计",
+      "category": "栅格分析",
+      "icon": "grid-3x3",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster-statistics",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a7.item1",
+      "title": "栅格整体统计",
+      "category": "栅格分析",
+      "icon": "chart-column",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster_statistics",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a7.item2",
+      "title": "栅格分类值报告",
+      "category": "栅格分析",
+      "icon": "table-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster_unique_values",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g5-a7.item3",
+      "title": "栅格分区统计",
+      "category": "栅格分析",
+      "icon": "chart-column",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster_zonal_statistics",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g6-a1",
+      "title": "核密度／热力分析",
+      "category": "密度与分布",
+      "icon": "grid-3x3",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "kernel_density",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g6-a2",
+      "title": "线密度",
+      "category": "密度与分布",
+      "icon": "route",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "line_density",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g6-a3",
+      "title": "最近邻分布分析",
+      "category": "密度与分布",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "nearest_distribution",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g6-a4",
+      "title": "平均中心",
+      "category": "密度与分布",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "mean_center",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g7-a1",
+      "title": "最小外包几何",
+      "category": "包络分析",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "minimum_bounding_geometry",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a1",
+      "title": "几何处理",
+      "category": "分析前处理",
+      "icon": "settings-2",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "geometry-preparation",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a1.item1",
+      "title": "几何有效性检查",
+      "category": "分析前处理",
+      "icon": "shield-check",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "check_validity",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a1.item2",
+      "title": "修复几何",
+      "category": "分析前处理",
+      "icon": "pencil",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "fix_geometries",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a1.item3",
+      "title": "添加几何指标",
+      "category": "分析前处理",
+      "icon": "ruler",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "geometry_attributes",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a2",
+      "title": "投影与关联",
+      "category": "分析前处理",
+      "icon": "settings-2",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "vector-preparation",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a2.item1",
+      "title": "图层重投影",
+      "category": "分析前处理",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "reproject_layer",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a2.item2",
+      "title": "按字段连接属性",
+      "category": "分析前处理",
+      "icon": "git-branch",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "join_attributes",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a3",
+      "title": "栅格转换",
+      "category": "分析前处理",
+      "icon": "settings-2",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster-conversion",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a3.item1",
+      "title": "栅格像元转点",
+      "category": "分析前处理",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster_pixels_to_points",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a3.item2",
+      "title": "栅格像元转面",
+      "category": "分析前处理",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster_pixels_to_polygons",
+      "page": "分析"
+    },
+    {
+      "id": "gis.ref-analysis.g8-a3.item3",
+      "title": "从栅格赋高程",
+      "category": "分析前处理",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "drape",
+      "page": "分析"
+    }
+  ],
+  "ribbon": [
+    {
+      "tab": "分析",
+      "group": "提取分析",
+      "command": "gis.ref-analysis.g1-a1",
+      "icon": "filter",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_by_condition",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "提取分析",
+      "command": "gis.ref-analysis.g1-a2",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_by_location",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "提取分析",
+      "command": "gis.ref-analysis.g1-a3",
+      "icon": "scan-line",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_by_extent",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "提取分析",
+      "command": "gis.ref-analysis.g1-a4",
+      "icon": "search",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_by_expression",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "提取分析",
+      "command": "gis.ref-analysis.g1-a5",
+      "icon": "ruler",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_within_distance",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "叠加分析",
+      "command": "gis.ref-analysis.g2-a1",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "intersect",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "叠加分析",
+      "command": "gis.ref-analysis.g2-a2",
+      "icon": "scissors",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "clip",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "叠加分析",
+      "command": "gis.ref-analysis.g2-a3",
+      "icon": "x",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "erase",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "叠加分析",
+      "command": "gis.ref-analysis.g2-a4",
+      "icon": "layers",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "dissolve",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "叠加分析",
+      "command": "gis.ref-analysis.g2-a5",
+      "icon": "plus-circle",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "union",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "叠加分析",
+      "command": "gis.ref-analysis.g2-a6",
+      "icon": "arrow-left-right",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "sym_difference",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "叠加分析",
+      "command": "gis.ref-analysis.g2-a7",
+      "icon": "git-branch",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "line_intersections",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "叠加分析",
+      "command": "gis.ref-analysis.g2-a8",
+      "icon": "layers",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "multiple-overlay",
+      "children": [
+        {
+          "label": "多图层擦除",
+          "icon": "scissors",
+          "command": "gis.ref-analysis.g2-a8.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "多图层相交",
+          "icon": "crosshair",
+          "command": "gis.ref-analysis.g2-a8.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "多图层联合",
+          "icon": "layers",
+          "command": "gis.ref-analysis.g2-a8.item3",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "分析",
+      "group": "邻近分析",
+      "command": "gis.ref-analysis.g3-a1",
+      "icon": "ruler",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "buffer-menu",
+      "children": [
+        {
+          "label": "缓冲区",
+          "icon": "circle-dot",
+          "command": "gis.ref-analysis.g3-a1.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "多环缓冲区",
+          "icon": "circle-dot",
+          "command": "gis.ref-analysis.g3-a1.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "单侧缓冲区",
+          "icon": "pentagon",
+          "command": "gis.ref-analysis.g3-a1.item3",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "分析",
+      "group": "邻近分析",
+      "command": "gis.ref-analysis.g3-a2",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "nearest",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "邻近分析",
+      "command": "gis.ref-analysis.g3-a3",
+      "icon": "grid-3x3",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "distance_matrix",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "邻近分析",
+      "command": "gis.ref-analysis.g3-a4",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "nearest_hub",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "邻近分析",
+      "command": "gis.ref-analysis.g3-a5",
+      "icon": "route",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "shortest_line",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "空间统计",
+      "command": "gis.ref-analysis.g4-a1",
+      "icon": "git-branch",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "spatial_join",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "空间统计",
+      "command": "gis.ref-analysis.g4-a2",
+      "icon": "chart-column",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "statistics_by_category",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "空间统计",
+      "command": "gis.ref-analysis.g4-a3",
+      "icon": "chart-column",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "feature-summary",
+      "children": [
+        {
+          "label": "范围内统计",
+          "icon": "chart-column",
+          "command": "gis.ref-analysis.g4-a3.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "面内点计数",
+          "icon": "crosshair",
+          "command": "gis.ref-analysis.g4-a3.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "面内线长度汇总",
+          "icon": "ruler",
+          "command": "gis.ref-analysis.g4-a3.item3",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "重叠面积与比例",
+          "icon": "layers",
+          "command": "gis.ref-analysis.g4-a3.item4",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "分析",
+      "group": "空间统计",
+      "command": "gis.ref-analysis.g4-a4",
+      "icon": "chart-column",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "cross_statistics",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "空间统计",
+      "command": "gis.ref-analysis.g4-a5",
+      "icon": "chart-column",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "zonal_statistics",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "空间统计",
+      "command": "gis.ref-analysis.g4-a6",
+      "icon": "table-2",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "unique_values",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "栅格分析",
+      "command": "gis.ref-analysis.g5-a1",
+      "icon": "grid-3x3",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "calculate_raster",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "栅格分析",
+      "command": "gis.ref-analysis.g5-a2",
+      "icon": "sliders-horizontal",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "reclassify_raster",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "栅格分析",
+      "command": "gis.ref-analysis.g5-a3",
+      "icon": "scissors",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "extract_raster",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "栅格分析",
+      "command": "gis.ref-analysis.g5-a4",
+      "icon": "grid-3x3",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "cell-operations",
+      "children": [
+        {
+          "label": "像元统计",
+          "icon": "grid-3x3",
+          "command": "gis.ref-analysis.g5-a4.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "栅格逻辑与",
+          "icon": "check-circle-2",
+          "command": "gis.ref-analysis.g5-a4.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "栅格逻辑或",
+          "icon": "arrow-left-right",
+          "command": "gis.ref-analysis.g5-a4.item3",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "分析",
+      "group": "栅格分析",
+      "command": "gis.ref-analysis.g5-a5",
+      "icon": "route",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "slope",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "栅格分析",
+      "command": "gis.ref-analysis.g5-a6",
+      "icon": "route",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "aspect",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "栅格分析",
+      "command": "gis.ref-analysis.g5-a7",
+      "icon": "grid-3x3",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster-statistics",
+      "children": [
+        {
+          "label": "栅格整体统计",
+          "icon": "chart-column",
+          "command": "gis.ref-analysis.g5-a7.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "栅格分类值报告",
+          "icon": "table-2",
+          "command": "gis.ref-analysis.g5-a7.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "栅格分区统计",
+          "icon": "chart-column",
+          "command": "gis.ref-analysis.g5-a7.item3",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "分析",
+      "group": "密度与分布",
+      "command": "gis.ref-analysis.g6-a1",
+      "icon": "grid-3x3",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "kernel_density",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "密度与分布",
+      "command": "gis.ref-analysis.g6-a2",
+      "icon": "route",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "line_density",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "密度与分布",
+      "command": "gis.ref-analysis.g6-a3",
+      "icon": "map-pinned",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "nearest_distribution",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "密度与分布",
+      "command": "gis.ref-analysis.g6-a4",
+      "icon": "crosshair",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "mean_center",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "包络分析",
+      "command": "gis.ref-analysis.g7-a1",
+      "icon": "pentagon",
+      "status": "placeholder",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "minimum_bounding_geometry",
+      "children": []
+    },
+    {
+      "tab": "分析",
+      "group": "分析前处理",
+      "command": "gis.ref-analysis.g8-a1",
+      "icon": "settings-2",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "geometry-preparation",
+      "children": [
+        {
+          "label": "几何有效性检查",
+          "icon": "shield-check",
+          "command": "gis.ref-analysis.g8-a1.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "修复几何",
+          "icon": "pencil",
+          "command": "gis.ref-analysis.g8-a1.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "添加几何指标",
+          "icon": "ruler",
+          "command": "gis.ref-analysis.g8-a1.item3",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "分析",
+      "group": "分析前处理",
+      "command": "gis.ref-analysis.g8-a2",
+      "icon": "settings-2",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "vector-preparation",
+      "children": [
+        {
+          "label": "图层重投影",
+          "icon": "map-pinned",
+          "command": "gis.ref-analysis.g8-a2.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "按字段连接属性",
+          "icon": "git-branch",
+          "command": "gis.ref-analysis.g8-a2.item2",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    },
+    {
+      "tab": "分析",
+      "group": "分析前处理",
+      "command": "gis.ref-analysis.g8-a3",
+      "icon": "settings-2",
+      "status": "menu",
+      "target": null,
+      "source": "src/zeros/gis/spatial_analysis/spatial_analysis_group_builders.py",
+      "referenceKey": "raster-conversion",
+      "children": [
+        {
+          "label": "栅格像元转点",
+          "icon": "crosshair",
+          "command": "gis.ref-analysis.g8-a3.item1",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "栅格像元转面",
+          "icon": "pentagon",
+          "command": "gis.ref-analysis.g8-a3.item2",
+          "status": "placeholder",
+          "target": null
+        },
+        {
+          "label": "从栅格赋高程",
+          "icon": "layers",
+          "command": "gis.ref-analysis.g8-a3.item3",
+          "status": "placeholder",
+          "target": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "mainButtons": 39,
+    "subItems": 24,
+    "commandCount": 63,
+    "real": 0,
+    "limited": 0,
+    "placeholder": 55,
+    "menus": 8
+  }
+}

@@ -1,0 +1,629 @@
+{
+    "id": "gis.ref-editor",
+    "version": "1.2.0",
+    "apiVersion": 1,
+    "requires": [],
+    "capabilities": [
+        "ui.commands",
+        "ui.ribbon",
+        "gis.readonly"
+    ],
+    "commands": [
+        {
+            "id": "gis.ref-editor.g1-a1",
+            "title": "开启编辑",
+            "category": "编辑会话",
+            "icon": "pencil",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-start",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g1-a2",
+            "title": "保存编辑",
+            "category": "编辑会话",
+            "icon": "file-down",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-save",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g1-a3",
+            "title": "结束编辑",
+            "category": "编辑会话",
+            "icon": "x",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-stop",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g1-undo",
+            "title": "撤销",
+            "category": "编辑会话",
+            "icon": "undo-2",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-undo",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g1-redo",
+            "title": "重做",
+            "category": "编辑会话",
+            "icon": "redo-2",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-redo",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g2-a1",
+            "title": "要素选择",
+            "category": "选择",
+            "icon": "mouse-pointer-2",
+            "status": "menu",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g2-a1.item1",
+            "title": "点选",
+            "category": "选择",
+            "icon": "mouse-pointer-2",
+            "status": "ready",
+            "target": "select",
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select-point",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g2-a1.item2",
+            "title": "矩形",
+            "category": "选择",
+            "icon": "pentagon",
+            "status": "ready",
+            "target": "selectbox",
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select-rect",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g2-a1.item3",
+            "title": "多边形",
+            "category": "选择",
+            "icon": "pentagon",
+            "status": "ready",
+            "target": "selectpolygon",
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select-polygon",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g2-a2",
+            "title": "属性",
+            "category": "选择",
+            "icon": "search",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select-attr",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g2-a3",
+            "title": "清除",
+            "category": "选择",
+            "icon": "x",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select-clear",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g2-a4",
+            "title": "缩放至",
+            "category": "选择",
+            "icon": "map-pinned",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select-zoom",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g2-a5",
+            "title": "选择图层",
+            "category": "选择",
+            "icon": "settings-2",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "selection-inline-widget",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g3-a1",
+            "title": "创建要素",
+            "category": "要素编辑",
+            "icon": "plus-circle",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "create",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g3-a2",
+            "title": "修改要素",
+            "category": "要素编辑",
+            "icon": "pencil",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "modify",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g3-a3",
+            "title": "删除要素",
+            "category": "要素编辑",
+            "icon": "x",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "delete",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g4-a1",
+            "title": "编辑折点",
+            "category": "几何编辑",
+            "icon": "pencil",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-vertices",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g4-a2",
+            "title": "修整要素",
+            "category": "几何编辑",
+            "icon": "pentagon",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "reshape",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g4-a3",
+            "title": "合并",
+            "category": "几何编辑",
+            "icon": "layers",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "merge",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g4-a4",
+            "title": "分割",
+            "category": "几何编辑",
+            "icon": "scissors",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "divide",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g4-a5",
+            "title": "替换几何",
+            "category": "几何编辑",
+            "icon": "pentagon",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "replace-geometry",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g5-a1",
+            "title": "移动要素",
+            "category": "要素编辑",
+            "icon": "move",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "move",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g5-a2",
+            "title": "移动至",
+            "category": "移动变换",
+            "icon": "move",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "move-to",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g5-a3",
+            "title": "对齐要素",
+            "category": "移动变换",
+            "icon": "sliders-horizontal",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "align",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g5-a4",
+            "title": "旋转",
+            "category": "要素编辑",
+            "icon": "rotate-cw",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "rotate",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g5-a5",
+            "title": "缩放",
+            "category": "要素编辑",
+            "icon": "maximize",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "scale",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g5-a6",
+            "title": "变换",
+            "category": "移动变换",
+            "icon": "sliders-horizontal",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "transform",
+            "page": "编辑"
+        },
+        {
+            "id": "gis.ref-editor.g6-a1",
+            "title": "捕捉设置",
+            "category": "捕捉",
+            "icon": "crosshair",
+            "status": "placeholder",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "snap-inline-widget",
+            "page": "编辑"
+        }
+    ],
+    "ribbon": [
+        {
+            "tab": "编辑",
+            "group": "编辑会话",
+            "command": "gis.ref-editor.g1-a1",
+            "icon": "pencil",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-start",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "编辑会话",
+            "command": "gis.ref-editor.g1-a2",
+            "icon": "file-down",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-save",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "编辑会话",
+            "command": "gis.ref-editor.g1-a3",
+            "icon": "x",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-stop",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "编辑会话",
+            "command": "gis.ref-editor.g1-undo",
+            "icon": "undo-2",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-undo",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "编辑会话",
+            "command": "gis.ref-editor.g1-redo",
+            "icon": "redo-2",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-redo",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "选择",
+            "command": "gis.ref-editor.g2-a1",
+            "icon": "mouse-pointer-2",
+            "status": "menu",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select",
+            "children": [
+                {
+                    "label": "点选",
+                    "icon": "mouse-pointer-2",
+                    "command": "gis.ref-editor.g2-a1.item1",
+                    "status": "ready",
+                    "target": "select"
+                },
+                {
+                    "label": "矩形",
+                    "icon": "pentagon",
+                    "command": "gis.ref-editor.g2-a1.item2",
+                    "status": "ready",
+                    "target": "selectbox"
+                },
+                {
+                    "label": "多边形",
+                    "icon": "pentagon",
+                    "command": "gis.ref-editor.g2-a1.item3",
+                    "status": "ready",
+                    "target": "selectpolygon"
+                }
+            ]
+        },
+        {
+            "tab": "编辑",
+            "group": "选择",
+            "command": "gis.ref-editor.g2-a2",
+            "icon": "search",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select-attr",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "选择",
+            "command": "gis.ref-editor.g2-a3",
+            "icon": "x",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select-clear",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "选择",
+            "command": "gis.ref-editor.g2-a4",
+            "icon": "map-pinned",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "select-zoom",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "选择",
+            "command": "gis.ref-editor.g2-a5",
+            "icon": "settings-2",
+            "status": "limited",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "selection-inline-widget",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "要素编辑",
+            "command": "gis.ref-editor.g3-a1",
+            "icon": "plus-circle",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "create",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "要素编辑",
+            "command": "gis.ref-editor.g3-a2",
+            "icon": "pencil",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "modify",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "要素编辑",
+            "command": "gis.ref-editor.g3-a3",
+            "icon": "x",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "delete",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "几何编辑",
+            "command": "gis.ref-editor.g4-a1",
+            "icon": "pencil",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "edit-vertices",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "几何编辑",
+            "command": "gis.ref-editor.g4-a2",
+            "icon": "pentagon",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "reshape",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "几何编辑",
+            "command": "gis.ref-editor.g4-a3",
+            "icon": "layers",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "merge",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "几何编辑",
+            "command": "gis.ref-editor.g4-a4",
+            "icon": "scissors",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "divide",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "几何编辑",
+            "command": "gis.ref-editor.g4-a5",
+            "icon": "pentagon",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "replace-geometry",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "要素编辑",
+            "command": "gis.ref-editor.g5-a1",
+            "icon": "move",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "move",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "移动变换",
+            "command": "gis.ref-editor.g5-a2",
+            "icon": "move",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "move-to",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "移动变换",
+            "command": "gis.ref-editor.g5-a3",
+            "icon": "sliders-horizontal",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "align",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "要素编辑",
+            "command": "gis.ref-editor.g5-a4",
+            "icon": "rotate-cw",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "rotate",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "要素编辑",
+            "command": "gis.ref-editor.g5-a5",
+            "icon": "maximize",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "scale",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "移动变换",
+            "command": "gis.ref-editor.g5-a6",
+            "icon": "sliders-horizontal",
+            "status": "ready",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "transform",
+            "children": []
+        },
+        {
+            "tab": "编辑",
+            "group": "捕捉",
+            "command": "gis.ref-editor.g6-a1",
+            "icon": "crosshair",
+            "status": "placeholder",
+            "target": null,
+            "source": "src/zeros/gis/map/editor/integration/editor_menu_surface.py",
+            "referenceKey": "snap-inline-widget",
+            "children": []
+        }
+    ],
+    "summary": {
+        "mainButtons": 25,
+        "subItems": 3,
+        "commandCount": 28,
+        "real": 4,
+        "limited": 17,
+        "placeholder": 6,
+        "menus": 1
+    }
+}

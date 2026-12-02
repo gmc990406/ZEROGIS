@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>GeoWorkspaceStudio</AssemblyName>
+    <ApplicationIcon>Assets\\zerogis.ico</ApplicationIcon>
+    <Product>ZEROGIS</Product>
+    <Description>ZEROGIS Windows Desktop GIS Workstation</Description>
+    <Version>3.6.3-preview.20261108</Version>
+    <FileVersion>3.6.3.1108</FileVersion>
+    <AssemblyVersion>3.6.3.0</AssemblyVersion>
+    <RootNamespace>GeoWorkspaceStudio</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\\zerogis.ico" />
+    <Resource Include="Assets\\zerogis-logo-256.png" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4129.50" />
+  </ItemGroup>
+</Project>

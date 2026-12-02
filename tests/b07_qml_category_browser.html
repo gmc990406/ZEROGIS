@@ -1,0 +1,75 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>ZEROGIS B07 QML Categorized QA</title>
+<style>body{font:14px "Microsoft YaHei",sans-serif;background:#f5f7fa;color:#143951;padding:28px;}main{max-width:960px;margin:auto;background:white;padding:25px;border-radius:12px}pre{white-space:pre-wrap;word-break:break-word} .bad{color:#bd2842}.pass{color:green}</style>
+<main><h2>ZEROGIS B07 分类 QML 兼容专项测试</h2><div id="result">测试运行中</div><pre id="cases"></pre></main>
+<script src="../web/gw-decor07.js"></script><script src="../web/gw-b07-xml.js"></script>
+<script>
+"use strict";
+const tests=[];
+function test(name,fn){try{fn();tests.push({name,ok:true})}catch(err){tests.push({name,ok:false,error:String(err.message||err)})}}
+function eq(a,b,name){if(JSON.stringify(a)!==JSON.stringify(b))throw Error(name+": "+JSON.stringify(a)+" != "+JSON.stringify(b))}
+function throws(fn,label){let threw=false;try{fn()}catch(e){threw=true}if(!threw)throw Error("应拒绝："+label)}
+const base={schema:"zerogis.symbol-preset",version:1,color:"#336699",opacity:0.75,
+ radius:6,weight:2,decoration:{marker:"circle",strokeColor:"#112233",strokeWidth:1,dash:"solid",pattern:"solid"}};
+function make(type){let d=JSON.parse(JSON.stringify(base));if(type==="line")d.decoration.dash="dashdot";return {...d,categorized:{field:"土地用途",items:[{value:"住宅",color:"#aa2200"},{value:"交通&运输",color:"#00bb88"}],fallback:"#888888"}}}
+for(const type of ["point","line","polygon"]){
+ test(type+" QML 分类导出/回读原始字段、色彩和样式",()=>{
+  const spec=make(type),xml=GWB07XML.qmlExport(spec,type),actual=GWB07XML.read(xml,type,"qml");
+  eq(actual.categorized,spec.categorized,"分类属性");
+  eq(actual.color,spec.categorized.items[0].color,"分类样式起始颜色");
+  eq(actual.decoration.marker,spec.decoration.marker,"点形");eq(actual.decoration.dash,spec.decoration.dash,"线型");eq(actual.decoration.pattern,spec.decoration.pattern,"面纹理");
+  if(Math.abs(actual.opacity-spec.opacity)>.001)throw Error("透明度不一致");
+ });
+ test(type+" QML 分类XML正确数量",()=>{
+  const text=GWB07XML.qmlExport(make(type),type);
+  const xml=new DOMParser().parseFromString(text,"application/xml");
+  const categories=[...xml.getElementsByTagName("category")],symbols=[...xml.getElementsByTagName("symbol")];
+  eq(categories.length,3,"分类数量");eq(symbols.length,3,"符号数量");
+ });
+}
+test("分类中文双字节和XML转义",()=>{
+ const xml=GWB07XML.qmlExport(make("polygon"),"polygon");
+ if(!xml.includes("交通&amp;运输"))throw Error("丢失HTML/XML转义");
+});
+test("分类颜色与原始顺序",()=>{
+ const d=GWB07XML.read(GWB07XML.qmlExport(make("polygon"),"polygon"),"polygon","qml");
+ eq(d.categorized.items.map(x=>x.value),["住宅","交通&运输"],"类别次序");
+});
+for(const [name,modify] of [
+ ["拒绝QML分类字段表达式",t=>t.replace('attr="土地用途"','attr="concat(\\\'a\\\', \\\"b\\\")"')],
+ ["拒绝QML重复值",t=>t.replace('value="交通&amp;运输"','value="住宅"')],
+ ["拒绝QML外部网络",t=>t.replace('</layer>','<image href="https://bad.invalid/x"/></layer>')],
+ ["拒绝QML XML实体",t=>'<!DOCTYPE qgis [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>'+t],
+ ["拒绝QML未知渲染模式",t=>t.replace('type="categorizedSymbol"','type="RuleRenderer"')],
+ ["拒绝QML丢失符号",t=>t.replace('symbol="1" render="true"','symbol="99" render="true"')],
+ ["拒绝QML禁用类别",t=>t.replace('render="true"','render="false"')],
+ ["拒绝QML分类条件形状不一致",t=>t.replace('value="solid"','value="b_diagonal"')],
+ ["拒绝QML无兜底类别",t=>t.replace(/<category value=""[^>]+\/>/,"")],
+ ["拒绝QML重复兜底",t=>t.replace('</categories>','<category value="" symbol="0" label="other"/></categories>')],
+ ["拒绝QML过多分类",t=>t.replace('</categories>',new Array(15).fill('<category value="X" symbol="0"/>').join('')+'</categories>')],
+ ["拒绝QML复杂复合图层",t=>t.replace('</layer>','<layer class="SimpleFill"/></layer>')],
+ ])test(name,()=>throws(()=>GWB07XML.read(modify(GWB07XML.qmlExport(make("polygon"),"polygon")),"polygon","qml"),name));
+for(const [label,update] of [
+ ["分类导出拒绝标注",d=>{d.labeling={enabled:true};}],
+ ["分类导出拒绝重复值",d=>{d.categorized.items[1].value=d.categorized.items[0].value;}],
+ ["分类导出拒绝点形覆盖颜色",d=>{d.decoration.marker="square";}],
+ ["分类导出拒绝面纹理覆盖颜色",d=>{d.decoration.pattern="dots";}],
+ ["分类导出拒绝无效兜底颜色",d=>{d.categorized.fallback="red";}],
+ ["分类导出拒绝超过12组",d=>{d.categorized.items=Array.from({length:13},(_,i)=>({value:"v"+i,color:"#123456"}));}],
+ ])test(label,()=>{const kind=label.includes("点形")?"point":"polygon";let d=make(kind);update(d);throws(()=>GWB07XML.qmlExport(d,kind),label)});
+test("拒绝QML自定义图例标签静默丢失",()=>{
+ const xml=GWB07XML.qmlExport(make("polygon"),"polygon").replace('label="住宅"','label="住房"');
+ throws(()=>GWB07XML.read(xml,"polygon","qml"),"自定义图例");
+});
+test("拒绝单文件含两个QML渲染器",()=>{
+ const xml=GWB07XML.qmlExport(make("polygon"),"polygon").replace("</qgis>",'<renderer-v2 type="singleSymbol"/></qgis>');
+ throws(()=>GWB07XML.read(xml,"polygon","qml"),"重复渲染器");
+});
+test("拒绝QML数据定义样式失真",()=>{
+ const xml=GWB07XML.qmlExport(make("polygon"),"polygon").replace("</layer>","<data_defined_properties/></layer>");
+ throws(()=>GWB07XML.read(xml,"polygon","qml"),"数据定义样式");
+});
+window.__b07_tests={passed:tests.filter(x=>x.ok).length,total:tests.length,failed:tests.filter(x=>!x.ok),cases:tests};
+document.querySelector("#result").textContent="通过 "+window.__b07_tests.passed+"/"+tests.length;
+document.querySelector("#result").className=window.__b07_tests.failed.length?"bad":"pass";
+document.querySelector("#cases").textContent=JSON.stringify(tests,null,2);
+</script>

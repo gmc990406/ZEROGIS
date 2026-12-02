@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>B07 多字段标注表达式浏览器验收</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./web/design-system.css"><link rel="stylesheet" href="./web/theme-day.css"><link rel="stylesheet" href="./web/ui-governance-v13.css">
+<style>body{margin:0;background:#f5f8fb;font-family:"Microsoft YaHei UI","Segoe UI",sans-serif;color:#253a4e}.top{height:60px;background:white;border-bottom:1px solid #dce4ea;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}main{padding:32px}.status{white-space:pre-wrap;font-family:monospace;color:#22465a;font-size:13px;padding:14px;background:white;border:1px solid #d1e1ea;border-radius:9px;margin-top:20px}</style></head>
+<body><div class="top"><strong>B07-P2 · 原样式弹窗 U1 扩展实机验收</strong><span>保留 ZEROGIS 既有样式</span></div>
+<main><button id="open" class="gw-btn gw-primary">打开符号与标注管理</button><pre class="status" id="status">尚未执行</pre></main>
+<script src="../web/gw-style07-core.js"></script><script src="../web/gw-symbology.js"></script><script src="../web/gw-decor07.js"></script><script src="../web/gw-b07-library.js"></script><script src="../web/gw-b07-xml.js"></script><script src="../web/gw-labels07.js?v=multi1"></script><script src="../web/gw-style07.js?v=multi1"></script>
+<script>
+const layer={id:"test-01",name:"真实字段结构样本",kind:"point",nativeMvt:false,
+ color:"#459bc7",opacity:.7,weight:2,radius:6,visible:true,
+ features:[{type:"Feature",id:1,geometry:{type:"Point",coordinates:[118.394,33.911]},
+ properties:{ZDDM:"123ABC",名称:"测试中文"}}]};
+const geo={id:"unit",styles:[],setStyle(style){this.styles.push(style)}};
+let saves=0;const errors=[];
+window.GeoWorkspace={state:{layers:[layer],layer,geo:new Map([[layer.id,geo]]),map:null},
+ toast:(s,bad)=>{if(bad)errors.push(String(s));document.getElementById("status").textContent=String(s);},
+ refresh:()=>{}};
+window.GWDocuments={activeId:"map-1"};
+window.GWInteraction={dialogOpened:()=>{},dialogClosed:()=>{}};
+window.GWProject={noteEdit:()=>{saves++}};
+window.__P2FORM={layer,geo,errors,get saves(){return saves}};
+document.getElementById("open").onclick=()=>window.GWStyle07.open();
+</script></body></html>

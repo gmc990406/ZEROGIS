@@ -1,0 +1,42 @@
+[344c3a21] 已结束，退出码 0 | 启动于 16:51:52 | & 'C:\Users\Administrator\Desktop\test\Web+WebGIS+WPF+QGIS+MVVM+Python\release\runtime\python\python.exe' -B -m unittest discover -s tests -p 'test_editor_v1.py' -v
+test_01_open_is_readonly (test_editor_v1.EditorIntegration.test_01_open_is_readonly) ... ok
+test_02_attributes_geometry_shared_undo_commit (test_editor_v1.EditorIntegration.test_02_attributes_geometry_shared_undo_commit) ... ok
+test_03_null_empty_whitespace_distinct (test_editor_v1.EditorIntegration.test_03_null_empty_whitespace_distinct) ... ok
+test_04_int64_and_boolean (test_editor_v1.EditorIntegration.test_04_int64_and_boolean) ... ok
+test_05_invalid_types_do_not_apply (test_editor_v1.EditorIntegration.test_05_invalid_types_do_not_apply) ... ok
+test_06_plain_table_create_remap (test_editor_v1.EditorIntegration.test_06_plain_table_create_remap) ... ok
+test_07_create_polygon_crs_and_remap (test_editor_v1.EditorIntegration.test_07_create_polygon_crs_and_remap) ... ok
+test_08_invalid_self_intersection (test_editor_v1.EditorIntegration.test_08_invalid_self_intersection) ... ok
+test_09_transaction_conflict_after_plan (test_editor_v1.EditorIntegration.test_09_transaction_conflict_after_plan) ... ok
+test_10_duplicate_command_idempotent (test_editor_v1.EditorIntegration.test_10_duplicate_command_idempotent) ... ok
+test_11_owner_and_revision_guards (test_editor_v1.EditorIntegration.test_11_owner_and_revision_guards) ... ok
+test_12_encrypted_durable_draft_recovery (test_editor_v1.EditorIntegration.test_12_encrypted_durable_draft_recovery) ... ok
+test_13_ack_loss_queries_receipt_no_rewrite (test_editor_v1.EditorIntegration.test_13_ack_loss_queries_receipt_no_rewrite) ... ok
+test_14_persist_failure_keeps_previous_draft (test_editor_v1.EditorIntegration.test_14_persist_failure_keeps_previous_draft) ... ok
+test_15_effective_paging_deleted_and_new (test_editor_v1.EditorIntegration.test_15_effective_paging_deleted_and_new) ... ok
+test_16_z_geometry_attrs_preserved (test_editor_v1.EditorIntegration.test_16_z_geometry_attrs_preserved) ... ok
+test_17_source_lease_shared (test_editor_v1.EditorIntegration.test_17_source_lease_shared) ... ok
+test_18_close_requires_explicit_discard (test_editor_v1.EditorIntegration.test_18_close_requires_explicit_discard) ... ok
+test_19_calculation_preview_group_undo (test_editor_v1.EditorIntegration.test_19_calculation_preview_group_undo) ... ok
+test_20_expression_and_source_security (test_editor_v1.EditorIntegration.test_20_expression_and_source_security) ... ok
+test_21_rotate_scale_hole_preserved (test_editor_v1.EditorIntegration.test_21_rotate_scale_hole_preserved) ... ok
+test_22_empty_commit_and_protocol_version (test_editor_v1.EditorIntegration.test_22_empty_commit_and_protocol_version) ... ok
+test_23_commit_idempotency_native (test_editor_v1.EditorIntegration.test_23_commit_idempotency_native) ... ok
+test_24_conflict_rebase_mine (test_editor_v1.EditorIntegration.test_24_conflict_rebase_mine) ... ok
+test_25_vertex_preserves_other_source_vertices_and_hole (test_editor_v1.EditorIntegration.test_25_vertex_preserves_other_source_vertices_and_hole) ... ok
+test_26_native_transaction_rolls_back_earlier_row_on_failure (test_editor_v1.EditorIntegration.test_26_native_transaction_rolls_back_earlier_row_on_failure) ... ok
+test_27_more_than_500_source_rows_and_cross_page_selection (test_editor_v1.EditorIntegration.test_27_more_than_500_source_rows_and_cross_page_selection) ... ok
+test_28_crs_and_params_validation (test_editor_v1.EditorIntegration.test_28_crs_and_params_validation) ... ok
+test_29_receipt_not_registered_as_public_gpkg_content (test_editor_v1.EditorIntegration.test_29_receipt_not_registered_as_public_gpkg_content) ... ok
+test_30_source_write_gate_drains_readers (test_editor_v1.EditorIntegration.test_30_source_write_gate_drains_readers) ... ok
+test_31_commit_preserves_owned_tokens_and_refreshes_metadata (test_editor_v1.EditorIntegration.test_31_commit_preserves_owned_tokens_and_refreshes_metadata) ... ok
+test_32_readonly_inspection_does_not_accumulate_session_baseline (test_editor_v1.EditorIntegration.test_32_readonly_inspection_does_not_accumulate_session_baseline) ... ok
+test_33_calculation_error_cannot_partially_apply_group (test_editor_v1.EditorIntegration.test_33_calculation_error_cannot_partially_apply_group) ... ok
+test_34_invalid_vertex_does_not_change_draft (test_editor_v1.EditorIntegration.test_34_invalid_vertex_does_not_change_draft) ... ok
+test_35_actual_geometry_z_rejected_even_when_layer_declared_2d (test_editor_v1.EditorIntegration.test_35_actual_geometry_z_rejected_even_when_layer_declared_2d) ... ok
+test_36_operation_crs_must_be_projected (test_editor_v1.EditorIntegration.test_36_operation_crs_must_be_projected) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 18.446s
+
+OK

@@ -1,0 +1,382 @@
+[
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 870,
+    "text": "添加连接"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 1301,
+    "text": "移除连接"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 1593,
+    "text": "添加关联"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2055,
+    "text": "移除关联"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2318,
+    "text": "选择相关记录"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2320,
+    "text": "操作说明"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2321,
+    "text": "当前图层存在多条关联，请选择本次要使用的关联。"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2322,
+    "text": "选择"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2323,
+    "text": "将使用的关联"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 1161,
+    "text": "当前项目中没有可连接的其他矢量图层。"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 1263,
+    "text": "请选择来源图层。"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2000,
+    "text": "请选择关联图层。"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2010,
+    "text": "请选择当前图层字段和关联图层字段。"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2328,
+    "text": "请选择一条关联后再继续。"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 1549,
+    "text": "请在列表中选择要移除的连接。"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 1551,
+    "text": "当前没有可移除的连接。"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2290,
+    "text": "请在列表中选择要移除的关联。"
+  },
+  {
+    "file": "attribute_relationships\\attribute_join_dialog.py",
+    "line": 2292,
+    "text": "当前没有可移除的关联。"
+  },
+  {
+    "file": "attribute_table\\attribute_record_entry_dialog.py",
+    "line": 804,
+    "text": "填写属性"
+  },
+  {
+    "file": "attribute_table\\attribute_table_add_field_dialog.py",
+    "line": 176,
+    "text": "添加字段"
+  },
+  {
+    "file": "attribute_table\\attribute_table_browse_statistics_dialog.py",
+    "line": 64,
+    "text": "浏览统计数据"
+  },
+  {
+    "file": "attribute_table\\attribute_table_calculate_geometry_dialog.py",
+    "line": 58,
+    "text": "计算几何"
+  },
+  {
+    "file": "attribute_table\\attribute_table_cell_edit_dialog.py",
+    "line": 56,
+    "text": "编辑属性"
+  },
+  {
+    "file": "attribute_table\\attribute_table_cell_edit_dialog.py",
+    "line": 151,
+    "text": "使用文本输入；确认时按字段类型转换并校验约束。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_cell_edit_dialog.py",
+    "line": 111,
+    "text": "字段不存在。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_cell_edit_dialog.py",
+    "line": 116,
+    "text": "该字段为只读，不可编辑。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_cell_edit_dialog.py",
+    "line": 126,
+    "text": "无法读取该要素。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_cell_edit_dialog.py",
+    "line": 133,
+    "text": "使用 QGIS 字段编辑控件（与属性表字段配置一致）。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_cell_edit_dialog.py",
+    "line": 139,
+    "text": "使用值映射下拉（显示名称，写入存储值）。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_custom_sort_dialog.py",
+    "line": 173,
+    "text": "自定义排序"
+  },
+  {
+    "file": "attribute_table\\attribute_table_dualview_tab.py",
+    "line": 718,
+    "text": "为无几何属性表添加一条记录"
+  },
+  {
+    "file": "attribute_table\\attribute_table_dualview_tab.py",
+    "line": 758,
+    "text": "查找上一个匹配单元格"
+  },
+  {
+    "file": "attribute_table\\attribute_table_dualview_tab.py",
+    "line": 760,
+    "text": "查找下一个匹配单元格"
+  },
+  {
+    "file": "attribute_table\\attribute_table_dualview_tab.py",
+    "line": 767,
+    "text": "更多"
+  },
+  {
+    "file": "attribute_table\\attribute_table_dualview_tab.py",
+    "line": 1120,
+    "text": "计算字段"
+  },
+  {
+    "file": "attribute_table\\attribute_table_dualview_tab.py",
+    "line": 5402,
+    "text": "添加连接"
+  },
+  {
+    "file": "attribute_table\\attribute_table_fields_view_dialog.py",
+    "line": 62,
+    "text": "字段视图"
+  },
+  {
+    "file": "attribute_table\\attribute_table_find_replace_dialog.py",
+    "line": 220,
+    "text": "查找和替换"
+  },
+  {
+    "file": "attribute_table\\attribute_table_find_replace_dialog.py",
+    "line": 427,
+    "text": "未找到匹配"
+  },
+  {
+    "file": "attribute_table\\attribute_table_goto_row_dialog.py",
+    "line": 48,
+    "text": "转至行号"
+  },
+  {
+    "file": "attribute_table\\attribute_table_preview_chrome.py",
+    "line": 82,
+    "text": "复制"
+  },
+  {
+    "file": "attribute_table\\attribute_table_preview_chrome.py",
+    "line": 83,
+    "text": "复制选中记录"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 555,
+    "text": "打印属性表"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1058,
+    "text": "选项或选择集已变更，请重新「生成数据」。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1062,
+    "text": "尚未生成数据。请选择范围后点击「生成数据」。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 2179,
+    "text": "正在汇总全部打印数据（含未加载行与编辑补丁）…"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 2294,
+    "text": "暂无预览。请先「生成数据」，再点「生成预览」。\n预览窗口始终只显示一页；滚轮切换上下页。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 2564,
+    "text": "正在准备单页预览（建立行索引）…"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 2668,
+    "text": "打印属性表"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 174,
+    "text": "数据已过期或生成中：表格只读，请重新「生成数据」。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 959,
+    "text": "导出 Excel（缺 openpyxl）"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 960,
+    "text": "未检测到 openpyxl 库，无法导出 .xlsx。\n请安装 openpyxl>=3.1.0 后重启应用。"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1085,
+    "text": "取消"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1087,
+    "text": "取消正在进行的数据生成"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1094,
+    "text": "从图层读取数据到编辑表（可后台子进程）"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1104,
+    "text": "导出中…"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1111,
+    "text": "导出 HTML"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 2302,
+    "text": "第 — 页"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1090,
+    "text": "重新生成"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1092,
+    "text": "生成数据"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1113,
+    "text": "导出 Excel"
+  },
+  {
+    "file": "attribute_table\\attribute_table_print_dialog.py",
+    "line": 1115,
+    "text": "导出 Excel（缺 openpyxl）"
+  },
+  {
+    "file": "attribute_table\\attribute_table_summarize_dialog.py",
+    "line": 74,
+    "text": "汇总"
+  },
+  {
+    "file": "attribute_table\\attribute_table_visualize_statistics_dialog.py",
+    "line": 81,
+    "text": "可视化统计数据"
+  },
+  {
+    "file": "attribute_table\\field_management_dialog.py",
+    "line": 335,
+    "text": "字段管理"
+  },
+  {
+    "file": "attribute_table\\field_management_dialog.py",
+    "line": 1198,
+    "text": "重命名字段"
+  },
+  {
+    "file": "attribute_table\\field_management_dialog.py",
+    "line": 772,
+    "text": "请选择字段"
+  },
+  {
+    "file": "field_calculation\\field_calculation_buffered.py",
+    "line": 820,
+    "text": "计算字段"
+  },
+  {
+    "file": "field_calculation\\field_calculation_bulk.py",
+    "line": 979,
+    "text": "属性表 — 批量计算"
+  },
+  {
+    "file": "field_calculation\\field_calculation_dialog.py",
+    "line": 245,
+    "text": "关闭窗口"
+  },
+  {
+    "file": "field_calculation\\field_calculation_dialog.py",
+    "line": 253,
+    "text": "最小化"
+  },
+  {
+    "file": "field_calculation\\field_calculation_dialog.py",
+    "line": 996,
+    "text": "计算字段"
+  },
+  {
+    "file": "field_calculation\\field_panel.py",
+    "line": 118,
+    "text": "当前图层字段"
+  },
+  {
+    "file": "field_calculation\\help_panel.py",
+    "line": 103,
+    "text": "帮助"
+  },
+  {
+    "file": "field_calculation\\help_panel.py",
+    "line": 115,
+    "text": "帮助 (已折叠)"
+  },
+  {
+    "file": "field_calculation\\help_panel.py",
+    "line": 117,
+    "text": "帮助"
+  }
+]

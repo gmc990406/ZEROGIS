@@ -1,0 +1,73 @@
+/* v0.3: results occupy NO layout space until actually opened. */
+#map.map-view,
+#map.map-view.leaflet-container,
+#map.leaflet-container,
+.map-stage {
+  background: #dce7e9 !important;
+  background-image: none !important;
+  background-repeat: no-repeat !important;
+}
+.dynamic-results-dock {
+  height: 260px;
+  min-height: 135px;
+  max-height: 65%;
+  background: #132237;
+  border-top: 1px solid #47617e;
+  box-shadow: 0 -7px 24px #101b2965;
+  flex: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+.dynamic-results-dock .bottom-tabs {
+  min-height: 37px;
+  height: 37px;
+  background: #182b40;
+}
+.dynamic-results-dock .bottom-tabs button {
+  min-width: 95px;
+}
+.dynamic-results-dock .bottom-tabs .result-close {
+  margin-left: auto;
+  min-width: 66px;
+  display: inline-flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  border-left: 1px solid #354b64;
+  color: #afc5da;
+}
+.dynamic-results-dock .bottom-tabs .result-close:hover {
+  background: #38495d;
+  color: #fff;
+}
+.dynamic-results-dock .bottom-body {
+  height: calc(100% - 37px);
+  overflow: hidden;
+}
+.dynamic-results-dock #bottom-panel-body {
+  overflow: auto;
+  /* scrollbar unified by zerogis-theme-contract.css */
+}
+.dynamic-results-dock .result-resize-grip {
+  height: 6px;
+  position: absolute;
+  top: -4px;
+  left: 0;
+  right: 0;
+  z-index: 11;
+  cursor: row-resize;
+  background: transparent;
+}
+.dynamic-results-dock .result-resize-grip:hover,
+.dynamic-results-dock .result-resize-grip.dragging {
+  background: #4c92bb;
+}
+.dynamic-results-dock #result-table-toolbar {
+  min-height: 34px;
+}
+@media (max-width: 680px) {
+  .dynamic-results-dock { height: 220px; max-height: 62%; }
+  .dynamic-results-dock .bottom-tabs button { min-width: 78px; padding: 0 9px; }
+}

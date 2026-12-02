@@ -1,0 +1,10 @@
+自动验收使用的专用表已删除。需要自己复测时，可在数据库管理工具执行对应创建脚本，再回软件刷新连接目录。脚本没有连接密码，不自动执行，也不会注册成 ArcSDE 业务数据集。
+
+仅清理本目录脚本创建的样例；确认名称后在对应数据库执行。
+PG：
+DROP TABLE sde.zgw_edit_test_v4;
+DROP SEQUENCE sde.zgw_edit_test_v4_s;
+Oracle：
+DROP TABLE ZGW_EDIT_TEST_V4 PURGE;
+DROP SEQUENCE ZGW_EDIT_TEST_V4_S;
+删除表时相应的示例触发器会一同删除。本文件不会自动执行。

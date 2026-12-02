@@ -1,0 +1,33 @@
+<Window x:Class="GeoWorkspaceStudio.SplashWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="ZEROGIS · 空间信息工作站" Icon="Assets/zerogis.ico"
+ Width="460" Height="326"
+ WindowStartupLocation="CenterScreen" WindowStyle="None"
+ ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
+ ShowInTaskbar="True">
+ <Grid Margin="20">
+  <Border Background="White" BorderBrush="#C7D6E5" BorderThickness="1"
+          CornerRadius="14" Padding="28" SnapsToDevicePixels="True"
+          MouseLeftButtonDown="Card_MouseLeftButtonDown">
+   <Border.Effect>
+    <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270" Color="#183A52" Opacity="0.18"/>
+   </Border.Effect>
+   <StackPanel VerticalAlignment="Center">
+    <Image Source="Assets/zerogis-logo-256.png" Width="60" Height="60" Stretch="Uniform"
+           RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center"/>
+    <TextBlock Foreground="#135477" FontSize="21" FontWeight="SemiBold" Margin="0,14,0,0"
+               HorizontalAlignment="Center" Text="ZEROGIS"/>
+    <TextBlock Foreground="#5C768A" FontSize="12" Margin="0,6,0,22"
+               HorizontalAlignment="Center" Text="空间信息工作站"/>
+    <TextBlock x:Name="StatusText" Foreground="#28485F" Margin="0,0,0,15"
+               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+               FontSize="12" Text="正在启动本地 GIS 服务…"/>
+    <ProgressBar IsIndeterminate="True" Height="4" Foreground="#159785" Background="#DFEAF3"/>
+    <TextBlock Text="正在连接本地服务，请勿重复启动应用"
+               Foreground="#71889A" FontSize="11" Margin="0,15,0,0"
+               HorizontalAlignment="Center"/>
+   </StackPanel>
+  </Border>
+ </Grid>
+</Window>
