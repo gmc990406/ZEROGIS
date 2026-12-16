@@ -446,7 +446,7 @@ function openPage(initial=""){
    info.append(row);
   }
   info.append(elt("p","zg-bs-help",result.native_qgis_project?
-    "包含 QGIS 原生工程。":"当前使用 MapLibre 地图状态，不含原生 project.qgz；外部数据需要另行复制。"));
+    "包含原生工程配置。":"当前保存工作站地图状态；外部数据文件需要另行复制。"));
   info.append(elt("h3","","数据源引用"));
   for(const source of (result.resources||[]).slice(0,80)){
    const line=elt("div","zg-bs-inspect-source");

@@ -117,6 +117,39 @@
 }
 .zg-login-top{
  display:flex;align-items:center;justify-content:space-between;gap:10px;
+ user-select:none;-webkit-user-select:none;
+}
+.zg-login-window-controls{
+ display:none;align-items:center;gap:2px;margin-left:6px;margin-right:-16px;margin-top:-4px;
+}
+html.zg-desktop-host .zg-login-window-controls{
+ display:flex;
+}
+.zg-login-window-controls button{
+ width:36px;height:30px;display:grid;place-items:center;padding:0;margin:0;
+ background:transparent;border:0;border-radius:7px;
+ color:#385D77;cursor:pointer;transition:background .12s ease,color .12s ease;
+}
+.zg-login-window-controls button svg{
+ width:14px;height:14px;display:block;fill:none;stroke:currentColor;
+ stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;
+}
+.zg-login-window-controls button:hover{
+ background:#DCEAF3;color:#123B53;
+}
+.zg-login-window-controls button.zg-win-close:hover,
+.zg-login-window-controls button.zg-win-close:active{
+ background:#E81123;color:#FFF;
+}
+:root[data-gw-theme="dark"] .zg-login-window-controls button{
+ color:#A9CBE0;
+}
+:root[data-gw-theme="dark"] .zg-login-window-controls button:hover{
+ background:#253C52;color:#FFF;
+}
+:root[data-gw-theme="dark"] .zg-login-window-controls button.zg-win-close:hover,
+:root[data-gw-theme="dark"] .zg-login-window-controls button.zg-win-close:active{
+ background:#E81123;color:#FFF;
 }
 .zg-status-badge{
  display:inline-flex;align-items:center;gap:7px;

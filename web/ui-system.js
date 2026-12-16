@@ -218,7 +218,7 @@ async function chooseLocal({create=false,callback=null,type="",allowedExtensions
   if(!ensure())return true;
   const owner=window.GWDocuments?.activeId;
   return chooseLocal({command:commandId||("imagery"===mode?"gis.ref-map.g3-a1.item1":"gis.ref-map.g3-a1.item2"),
-   allowedExtensions:["tif","tiff","vrt","img","jp2"],callback:async(path,layerName,wait)=>{
+   allowedExtensions:["tif","tiff","vrt","img","jp2","j2k","asc","dem","ecw","sid","nc","grd","ers","bil","bip","bsq","rst","png","jpg","jpeg","bmp"],callback:async(path,layerName,wait)=>{
     const loaded=await loadFile(path,layerName,{deferViewUpdate:true,rasterMode:mode,wait});
     assertDocumentStillActive(owner);
     loaded.layer.groupPath=["底图"];
@@ -301,7 +301,7 @@ async function chooseLocal({create=false,callback=null,type="",allowedExtensions
     const action=shell.querySelector("#gw-actions button:last-child");if(action)action.disabled=true;
     try{
      const result=await mapImport("正在转换 XY 点",owner,async w=>{
-      w.step("校验坐标并由 GDAL/OGR 转换至 EPSG:4326");
+      w.step("校验坐标并转换至 EPSG:4326");
       const converted=await api("/api/fs/xy-convert",{method:"POST",data:payload});
       w.step("核对有效点、跳过记录与输出几何");
       if(converted.featureCount!==converted.geojson?.features?.length)throw Error("XY 转换结果计数不一致");
@@ -349,7 +349,7 @@ async function loadNativeGIS(path,selectedLayer,{deferViewUpdate=false,wait:oute
  const owner=window.GWDocuments?.activeId,activeW=outerWait;
   activeW.step("正在读取 GIS 图层目录");
   const status=nativeBatch?.status||await api("/api/gis-v2/status");
-  if(!status.available)throw Error("C++ GIS Core 不可用，不能无提示回退旧渲染引擎");
+  if(!status.available)throw Error("原生空间内核不可用，请重启应用后重试");
   if(nativeBatch)nativeBatch.status=status;
   let catalogue=nativeBatch?.catalogues.get(path);
   if(!catalogue){
@@ -1685,7 +1685,7 @@ function symbolLibrary(){
   if(window.GWSymbology?.open)return window.GWSymbology.open();
  if(!s()?.layers.length)return g().toast("先加载图层",true);
  const entries=s().layers;
- const box=overlay("符号库管理",'<p class="gw-hint">对 Web 地图图层即时设置符号；复杂 QGIS QML 符号还未实现一比一转换。</p><label class="gw-field">目标图层 <select id="gw-symbol-layer">'+entries.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join("")+'</select></label><div class="gw-symbols" id="gw-symbols"></div>',[{text:"关闭",run:closeDialog}]);
+ const box=overlay("符号库管理",'<p class="gw-hint">对地图图层即时设置符号；复杂外部样式规则暂不支持完整转换。</p><label class="gw-field">目标图层 <select id="gw-symbol-layer">'+entries.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join("")+'</select></label><div class="gw-symbols" id="gw-symbols"></div>',[{text:"关闭",run:closeDialog}]);
  const palette=[["专业蓝","#4f9ed9"],["测绘青","#4ccdb9"],["边界金","#d8ac65"],["警示红","#f18882"],["生态绿","#75be96"],["高亮紫","#ae94e7"]];
  const host=$("gw-symbols");
  palette.forEach(([name,color])=>{const b=document.createElement("button");b.className="gw-symbol";b.innerHTML='<span style="background:'+color+'"></span><b>'+name+'</b><small>'+color+'</small>';b.onclick=()=>{
@@ -1874,7 +1874,7 @@ async function copyFeaturePath(){
  const layers=contentNode().kind==="layer"?selectedClipboardLayers():[],paths=[...new Set(layers.map(layer=>safePathText(layer.sourceUri||((layer.sourcePath||layer.source?.path||"")+(/\.(gdb|gpkg)$/i.test(layer.sourcePath||layer.source?.path||"")&&layer.sourceLayer?"|layername="+layer.sourceLayer:"")))).filter(Boolean))];
  if(!paths.length)return g().toast("所选图层没有可复制的本地来源路径",true);
  const ok=await copyText(paths.join("\r\n"));
- g().toast(ok?"已复制 "+paths.length+" 个来源路径":"系统剪贴板不可用，请检查 WebView2 剪贴板权限",!ok);
+ g().toast(ok?"已复制 "+paths.length+" 个来源路径":"系统剪贴板不可用，请检查剪贴板权限",!ok);
 }
 async function saveDiskGraphics(params,graphics,title){
  const owner=params.documentId;
@@ -2302,7 +2302,8 @@ function route(cmd){
   case"adddata":chooseLocal({command:"adddata"});return true;
   case"addgeojson":chooseLocal({command:"addgeojson",allowedExtensions:["geojson","json"]});return true;
   case"addshp":chooseLocal({command:"addshp",allowedExtensions:["shp"]});return true;
-  case"addtif":chooseLocal({command:"addtif",allowedExtensions:["tif","tiff"]});return true;
+  case"addtif":
+  case"addraster":chooseLocal({command:cmd,allowedExtensions:["tif","tiff","vrt","img","jp2","j2k","asc","dem","ecw","sid","nc","grd","ers","bil","bip","bsq","rst","png","jpg","jpeg","bmp"]});return true;
   case"createfile":chooseLocal({create:true});return true;
   case"export":chooseLocal({create:true,type:"save"});return true;
   case"navpan":setMode("pan");return true;

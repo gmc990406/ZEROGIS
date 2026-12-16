@@ -16,6 +16,16 @@ public partial class App : Application
                 (args.ExceptionObject as Exception)?.Message ?? "Unknown .NET exception");
         TaskScheduler.UnobservedTaskException += (_, args) =>
             DesktopDiagnostics.Report("ERROR", "DOTNET_TASK_EXCEPTION", args.Exception.Message);
+        SessionEnding += (_, _) =>
+        {
+            if (MainWindow is MainWindow main)
+                main.ShutdownFromSessionEnding();
+        };
+        Exit += (_, _) =>
+        {
+            if (MainWindow is MainWindow main)
+                main.ShutdownFromSessionEnding();
+        };
         base.OnStartup(e);
     }
 }

@@ -278,7 +278,7 @@ def _database_source(config):
             import pyodbc
             prefix+="Driver="+brace(next(name for name in DRIVERS if name in pyodbc.drivers()))+";Encrypt=yes;"
         return prefix+"server="+brace(host+","+port)+";database="+brace(database)+";UID="+brace(user)+";PWD="+brace(config.get("password",""))+";TrustServerCertificate=yes",{"MSSQLSPATIAL_LIST_ALL_TABLES":"YES"}
-    raise ValueError("独立 GDAL 当前未提供 Oracle OCI 驱动")
+    raise ValueError("当前空间引擎未提供 Oracle OCI 驱动")
 
 def _remote_gdal(config,fn):
     try:
@@ -456,7 +456,7 @@ def prepare(params,cancel=None,progress=None):
     output=root()/params["accountKey"]/"imports"/uuid.uuid4().hex;output.mkdir(parents=True,exist_ok=False)
     target=output/"data.gpkg"
     try:
-        tick(20,"正在只读转换远程源；取消将停止 GDAL 子进程")
+        tick(20,"正在只读转换远程源；取消将停止后台处理进程")
         def convert(source):
             args=["-f","GPKG",str(target),source,item["id"],"-nln","data","-preserve_fid",
                   "-lco","FID=_gw_source_fid"]

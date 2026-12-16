@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="/ui-governance-v13.css"/>
 <link rel="stylesheet" href="/theme-night.css?v=20261201-column-tools-v2"/>
 <link rel="stylesheet" href="/theme-day.css?v=20261201-column-tools-v2"/>
-<link rel="stylesheet" href="/ribbon-reference.css"/>
+<link rel="stylesheet" href="/ribbon-reference.css?v=20261216-m5"/>
 <link rel="stylesheet" href="/zerogis-icons.css"/>
 <link rel="stylesheet" href="/zerogis-login.css"/>
 <link rel="stylesheet" href="/zerogis-window.css"/>
@@ -41,6 +41,9 @@
 <link rel="stylesheet" href="/zerogis-pointers-v2.css"/>
 <link rel="stylesheet" href="/gw-backstage.css"/><link rel="stylesheet" href="/map-tools-v1.css"/>
 <link rel="stylesheet" href="/gw-layer-properties.css?v=20261202-lprop"/>
+<link rel="stylesheet" href="/gw-analysis-extract.css?v=20261214-fieldlist1"/>
+<link rel="stylesheet" href="/gw-color-picker.css?v=20261216-audit1"/>
+<link rel="stylesheet" href="/gw-layout-workspace.css?v=20261216-fix2"/>
 <script src="/diagnostics-v11.js?v=20261201-visibility" defer></script>
 <script src="/diagnostic-center-v12.js" defer></script>
 <script src="/vendor/maplibre-gl.js" defer></script>
@@ -61,14 +64,14 @@
 <script src="/zerogis-icons.js" defer></script>
 <script src="/zerogis-icons-v2.js" defer></script>
 <script src="/zerogis-entrance.js?v=20261120-startup-readiness" defer></script>
-<script src="/app.js?v=20261130-editor-attr" defer></script>
-<script src="/ribbon-reference.js" defer></script>
+<script src="/app.js?v=20261216-audit1" defer></script>
+<script src="/ribbon-reference.js?v=20261216-m5" defer></script>
 <script src="/extensions-loader.js" defer></script>
-<script src="/layer-tree-v10.js?v=20261119-editor-visibility" defer></script>
+<script src="/layer-tree-v10.js?v=20261215-table-lock" defer></script>
 <script src="/attribute-table-v10.js?v=20261201-column-tools-v2" defer></script>
 <script src="/workstation-bottom.js" defer></script>
 <script src="/gw-b3-attribute.js?v=20261201-column-tools-v2" defer></script>
-<script src="/workstation-v02.js?v=20261201-column-tools-v2" defer></script>
+<script src="/workstation-v02.js?v=20261215-table-lock" defer></script>
 <script src="/ui-system.js?v=20261201-column-tools-v2" defer></script>
 <script src="/interaction-v05.js?v=20261126-ui-readiness" defer></script>
 <script src="/gw-field-management.js?v=20261201-column-tools-v2" defer></script>
@@ -80,21 +83,33 @@
 <script src="/gw-table-relations.js?v=20261201-column-tools-v2" defer></script>
 <script src="/gw-table-tools.js?v=20261201-column-tools-v2" defer></script>
 <script src="/gw-table-column-tools.js?v=20261201-column-tools-v2" defer></script>
-<script src="/file-browser-v05.js?v=20261120-map-add-wait" defer></script>
-<script src="/gw-path-picker.js" defer></script>
+<script src="/file-browser-v05.js?v=20261215-filter1" defer></script>
+<script src="/gw-path-picker.js?v=20261215-filter1" defer></script>
 <script src="/gw-downloader.js?v=20261202-dl" defer></script>
 <script src="/gw-crs-picker.js?v=20261202-crs" defer></script>
 <script src="/gw-data-create-export.js?v=20261202-dce" defer></script>
 <script src="/toolbox-b08.js" defer></script>
-<script src="/map-documents-v07.js?v=20261130-doc-bind" defer></script>
+<script src="/map-documents-v07.js?v=20261215-table-lock" defer></script>
 <script src="/gw-map-annotations-v1.js" defer></script>
-<script src="/gw-map-v5-panels.js" defer></script><script src="/map-tools-v1.js" defer></script>
+<script src="/gw-map-v5-panels.js" defer></script><script src="/map-tools-v1.js?v=20261215-filter1" defer></script>
 <script src="/gw-project.js" defer></script>
+<script src="/gw-color-picker.js?v=20261216-gb2" defer></script>
+<script src="/gw-layout-workspace.js?v=20261216-logfix1" defer></script>
+<script src="/gw-layout-m3.js?v=20261216-logfix1" defer></script>
+<script src="/gw-layout-m4.js?v=20261216-gb2" defer></script>
+    <script src="/gw-layout-m5.js?v=20261216-logfix1" defer></script>
+    <script src="/gw-layout-pro.js?v=20261216-fix2" defer></script>
 <script src="/native-progressive-v1.js" defer></script>
 <script src="/gw-backstage.js?v=20261120-startup-prewarm" defer></script>
 <!-- GIS viewport is now served by C++ native MVT and MapLibre WebGL; no Leaflet Canvas transport. -->
 <script src="/gis-row-interactions-v06.js" defer></script>
 <script src="/gw-layer-properties.js?v=20261202-lprop" defer></script>
+<script src="/gw-analysis-extract.js?v=20261215-filter1" defer></script>
+<script src="/gw-analysis-overlay.js?v=20261215-filter1" defer></script>
+<script src="/gw-analysis-proximity.js?v=20261215-filter1" defer></script>
+<script src="/gw-analysis-statistics.js?v=20261215-filter1" defer></script>
+<script src="/gw-analysis-raster.js?v=20261215-filter1" defer></script>
+<script src="/gw-analysis-extra.js?v=20261215-filter1" defer></script>
 
 </head>
 <body>
@@ -163,8 +178,8 @@
     </svg>
     <div class="zg-telemetry-bar">
      <span><i class="zg-tel-dot"></i>EPSG:4549</span>
-     <span>WebGL 2.0</span>
-     <span>C++ Core</span>
+     <span>GPU 加速</span>
+     <span>原生内核</span>
     </div>
    </div>
 
@@ -180,6 +195,14 @@
     <div id="zg-login-theme-switch" class="gw-theme-picker gw-theme-segmented zg-login-theme-picker" role="group" aria-label="登录和主界面外观主题" title="登录及工作站统一外观">
      <button type="button" class="gw-theme-opt" data-gw-theme-option="light" title="切换为日间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>日间</span></button>
      <button type="button" class="gw-theme-opt" data-gw-theme-option="dark" title="切换为夜间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>夜间</span></button>
+    </div>
+    <div id="zg-login-window-controls" class="zg-login-window-controls" role="group" aria-label="登录窗口操作">
+     <button type="button" data-zg-window-action="minimize" title="最小化" aria-label="最小化窗口">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>
+     </button>
+     <button type="button" class="zg-win-close" data-zg-window-action="close" title="关闭 ZEROGIS" aria-label="关闭 ZEROGIS">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+     </button>
     </div>
    </div>
 
@@ -244,15 +267,13 @@
   <div class="zg-entrance-preparation">
    <div class="zg-entrance-preparation-head">
     <span>入场准备</span>
-    <strong id="zg-entrance-preparation-count" aria-live="polite">0 / 5 项已处理</strong>
+    <strong id="zg-entrance-preparation-count" aria-live="polite">0 / 3 项已处理</strong>
    </div>
    <div id="zg-entrance-progress" class="zg-entrance-progress" role="progressbar"
-        aria-label="入场准备进度" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span></span></div>
+        aria-label="入场准备进度" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span></span></div>
    <ul class="zg-entrance-phases">
     <li>工作站窗口 <strong id="zg-entrance-window">等待就绪</strong></li>
     <li>扩展组件 <strong id="zg-entrance-plugin-count">正在扫描</strong></li>
-    <li>原生 GIS 进程 <strong id="zg-entrance-native">正在准备</strong></li>
-    <li>QGIS C++ <strong id="zg-entrance-qgis">正在准备</strong></li>
     <li>地图首帧 <strong id="zg-entrance-map">等待渲染</strong></li>
    </ul>
    <div class="zg-entrance-plugin-detail" id="zg-entrance-plugin-detail" hidden></div>
@@ -301,7 +322,7 @@
  <div class="workbody">
   <aside id="left-dock" class="dock left-dock">
    <div class="dock-head"><span><i data-icon="panel-left"></i> 资源管理器</span><div class="dock-head-actions"><button id="left-collapse" title="折叠资源管理器"><i data-icon="panel-left-close"></i></button></div></div>
-   <div class="dock-tabs"><button class="dock-tab active" data-lefttab="layers">图层</button><button class="dock-tab" data-lefttab="markers">标记</button><button class="dock-tab" data-lefttab="catalog">目录</button><button class="dock-tab" data-lefttab="toolbox">工具</button></div>
+   <div class="dock-tabs"><button class="dock-tab active" data-lefttab="layers">图层</button><button class="dock-tab" data-lefttab="markers">标记</button><button class="dock-tab" data-lefttab="catalog">目录</button><button class="dock-tab" data-lefttab="toolbox" hidden aria-hidden="true">工具</button></div>
    <div class="dock-content" id="left-layers">
         <div class="tree-group-heading"><i data-icon="chevron-down"></i><span>图层列表</span><span id="layer-count">0</span></div>
     <div id="layer-list" class="layer-list"></div>
@@ -341,7 +362,8 @@
     
    </div>
    <div class="tabular-view" id="tabular-view" hidden><div class="standalone-table-head"><b>属性数据</b><small>表格数据与当前图层联动</small></div><div id="table-standalone"></div></div>
-   <div class="scene-placeholder" id="scene-placeholder" hidden><i data-icon="boxes"></i><b>三维场景工作区</b><p>此阶段保留多文档入口。Cesium 与 PyQGIS 三维数据服务将在后续正式接入。</p><button data-doc="map">返回二维地图</button></div>
+   <div class="scene-placeholder" id="scene-placeholder" hidden><i data-icon="boxes"></i><b>三维场景工作区</b><p>此阶段保留多文档入口。三维场景与三维空间数据服务将在后续正式接入。</p><button data-doc="map">返回二维地图</button></div>
+   <div class="layout-stage" id="layout-stage" hidden></div>
 
   </div>
   <div class="resize-handle" id="right-resize" title="拖动调整属性检查器宽度" hidden></div>
@@ -357,7 +379,7 @@
 <div class="toast-stack" id="toasts" aria-live="polite"></div>
 <div id="gis-context-menu" class="gis-context-menu" role="menu" hidden></div>
 <section id="task-center" class="task-center" role="dialog" aria-label="后台任务中心" hidden>
-  <header class="task-center-header"><div><strong>任务中心</strong><small>本地 Python GIS 任务</small></div><button id="task-center-close" title="关闭任务面板"><i data-icon="x"></i></button></header>
+  <header class="task-center-header"><div><strong>任务中心</strong><small>本地 GIS 计算任务</small></div><button id="task-center-close" title="关闭任务面板"><i data-icon="x"></i></button></header>
   <div class="task-center-toolbar"><span id="task-summary">暂无任务</span><button id="task-history" type="button">历史</button><button id="task-start-inventory">运行图层统计</button><button id="task-clear">清理已结束</button></div>
   <div id="task-history-pager" class="task-center-toolbar" hidden>
    <button type="button" id="task-history-prev">上一页</button>

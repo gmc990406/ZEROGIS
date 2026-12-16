@@ -303,19 +303,19 @@ def convert(params: object) -> dict:
             timeout=70, limit=MAX_RESULT_BYTES,
         )
     if raw.get("type") != "FeatureCollection" or not isinstance(raw.get("features"), list):
-        raise ValueError("GDAL/OGR 未生成有效点要素集合")
+        raise ValueError("空间引擎未生成有效点要素集合")
     features = []
     seen_rows: set[int] = set()
     for feature in raw["features"]:
         props = feature.get("properties") if isinstance(feature, dict) else None
         if not isinstance(props, dict):
-            raise ValueError("GDAL/OGR 返回的源表属性或行号缺失")
+            raise ValueError("空间引擎返回的源表属性或行号缺失")
         try:
             source_row = int(props.pop(aux_row))
         except (TypeError, ValueError, KeyError):
-            raise ValueError("GDAL/OGR 返回的源表行号缺失") from None
+            raise ValueError("空间引擎返回的源表行号缺失") from None
         if source_row in seen_rows or source_row not in written_rows:
-            raise ValueError("GDAL/OGR 返回的源表行号重复或超出原表范围")
+            raise ValueError("空间引擎返回的源表行号重复或超出原表范围")
         seen_rows.add(source_row)
         props.pop(aux_x, None)
         props.pop(aux_y, None)
@@ -336,11 +336,11 @@ def convert(params: object) -> dict:
                          "geometry": {"type": "Point", "coordinates": [lon, lat]}})
     skipped_rows.extend(sorted(written_rows - seen_rows))
     if len(seen_rows) + len(written_rows - seen_rows) != written:
-        raise ValueError("GDAL/OGR 转换结果行数异常；已拒绝静默丢失记录")
+        raise ValueError("坐标转换结果行数异常；已拒绝静默丢失记录")
     skipped_rows.sort()
     return {"name": path.stem + (" - " + worksheet if worksheet else ""),
             "geometryType": "Point", "crs": "EPSG:4326", "sourceCrs": crs,
             "scannedCount": scanned, "featureCount": len(features), "skippedCount": len(skipped_rows),
             "skippedRows": skipped_rows[:100], "skippedRowsTruncated": len(skipped_rows) > 100,
             "geojson": {"type": "FeatureCollection", "features": features},
-            "note": "源表只读；坐标经项目 GDAL/OGR 明确转换至 EPSG:4326。"}
+            "note": "源表只读；坐标已精准转换至 EPSG:4326。"}

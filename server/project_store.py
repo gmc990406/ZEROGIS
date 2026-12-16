@@ -19,8 +19,8 @@ from datetime import datetime
 from pathlib import Path
 
 SCHEMA = "zerogis.project"
-SCHEMA_VERSION = 6
-_SUPPORTED_SCHEMA_VERSIONS = {1, 2, 3, 4, 5, 6}
+SCHEMA_VERSION = 7
+_SUPPORTED_SCHEMA_VERSIONS = {1, 2, 3, 4, 5, 6, 7}
 PROJECT_SUFFIX = ".zgis"
 LEGACY_SUFFIX = ".zgproj.json"
 MAX_BYTES = 2 * 1024 * 1024
@@ -32,12 +32,20 @@ _RESERVED = {
     "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
     "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 }
-_FORMATS = {"geojson", "json", "shp", "gdb", "gpkg", "sqlite", "db", "tab", "csv", "tif", "tiff", "vrt", "img", "jp2"}
+_FORMATS = {"geojson", "json", "shp", "gdb", "gpkg", "sqlite", "db", "tab", "csv", "tif", "tiff", "vrt", "img", "jp2", "j2k", "asc", "dem", "ecw", "sid", "nc", "grd", "ers", "bil", "bip", "bsq", "rst", "png", "jpg", "jpeg", "bmp"}
 _KINDS = {"point", "line", "polygon", "raster", "table"}
 _TOP_KEYS = {
     "schema", "schema_version", "project_id", "name", "saved_at", "generation",
     "active_document_id", "path_policy", "crs", "documents",
 }
+_TOP_V7_OPTIONAL_KEYS = {"layouts", "active_layout_id"}
+_LAYOUT_KEYS = {"id", "name", "order", "unit", "pages", "elements"}
+_LAYOUT_OPTIONAL_KEYS = {"aids", "series"}
+_LAYOUT_PAGE_KEYS = {"id", "name", "paper", "orientation", "width_mm", "height_mm", "margin_mm", "background"}
+_LAYOUT_ORIENTATIONS = {"landscape", "portrait"}
+_LAYOUT_ELEMENT_KEYS = {"id", "type", "page_id", "name", "geometry", "state", "frame_style", "props"}
+_LAYOUT_ELEMENT_OPTIONAL_KEYS = {"anchor"}
+_LAYOUT_GEOM_KEYS = {"x_mm", "y_mm", "width_mm", "height_mm", "rotation_deg"}
 _DOC_KEYS = {"id", "name", "order", "view", "layers"}
 _DOC_V2_KEYS = _DOC_KEYS | {"bookmarks"}
 _DOC_V3_KEYS = _DOC_V2_KEYS | {"markers", "graphics"}
@@ -78,13 +86,18 @@ def validate_project(document, project_path=None, workspace_root=None):
     del workspace_root
     if not isinstance(document, dict):
         raise TypeError("PROJECT_SCHEMA_INVALID")
-    if set(document) != _TOP_KEYS:
+    if "schema" not in document or document["schema"] != SCHEMA:
         raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
-    if document["schema"] != SCHEMA:
-        raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
-    version = document["schema_version"]
+    version = document.get("schema_version")
     if type(version) is not int or version not in _SUPPORTED_SCHEMA_VERSIONS:
         raise ProjectStoreError("PROJECT_SCHEMA_UNSUPPORTED")
+    doc_keys = set(document)
+    if version < 7:
+        if doc_keys != _TOP_KEYS:
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    else:
+        if not _TOP_KEYS.issubset(doc_keys) or not doc_keys.issubset(_TOP_KEYS | _TOP_V7_OPTIONAL_KEYS):
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
     _require_uuid(document["project_id"])
     _require_text(document["name"], "PROJECT_SCHEMA_INVALID")
     _require_timestamp(document["saved_at"])
@@ -115,7 +128,97 @@ def validate_project(document, project_path=None, workspace_root=None):
     active = document["active_document_id"]
     if not isinstance(active, str) or active not in seen_ids:
         raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    if version >= 7 and "layouts" in document:
+        layouts = document["layouts"]
+        if not isinstance(layouts, list) or len(layouts) > 64:
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        seen_layout_ids = set()
+        for index, layout in enumerate(layouts):
+            lid = _validate_layout(layout, index)
+            if lid in seen_layout_ids:
+                raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+            seen_layout_ids.add(lid)
+        active_layout = document.get("active_layout_id")
+        if active_layout not in (None, ""):
+            if not isinstance(active_layout, str) or active_layout not in seen_layout_ids:
+                raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
     return document
+
+
+def _validate_layout(item, index):
+    if not isinstance(item, dict):
+        raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    keys = set(item)
+    if not _LAYOUT_KEYS.issubset(keys) or not keys.issubset(_LAYOUT_KEYS | _LAYOUT_OPTIONAL_KEYS):
+        raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    layout_id = _require_text(item["id"], "PROJECT_SCHEMA_INVALID")
+    _require_text(item["name"], "PROJECT_SCHEMA_INVALID")
+    if type(item["order"]) is not int or item["order"] != index:
+        raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    if item["unit"] != "mm":
+        raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    pages = item["pages"]
+    if not isinstance(pages, list) or not 1 <= len(pages) <= 64:
+        raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    seen_pages = set()
+    for page in pages:
+        pg = _require_object(page, _LAYOUT_PAGE_KEYS)
+        pid = _require_text(pg["id"], "PROJECT_SCHEMA_INVALID")
+        if pid in seen_pages:
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        seen_pages.add(pid)
+        _require_text(pg["name"], "PROJECT_SCHEMA_INVALID")
+        _require_text(pg["paper"], "PROJECT_SCHEMA_INVALID")
+        if pg["orientation"] not in _LAYOUT_ORIENTATIONS:
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        w = _require_finite(pg["width_mm"])
+        h = _require_finite(pg["height_mm"])
+        if w <= 0 or h <= 0 or w > 5000 or h > 5000:
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        margin = pg["margin_mm"]
+        if not isinstance(margin, list) or len(margin) != 4:
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        for mv_raw in margin:
+            mv = _require_finite(mv_raw)
+            if mv < 0 or mv > 1000:
+                raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        _require_text(pg["background"], "PROJECT_SCHEMA_INVALID")
+    elements = item["elements"]
+    if not isinstance(elements, list) or len(elements) > 500:
+        raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    seen_els = set()
+    for el in elements:
+        if not isinstance(el, dict):
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        ekeys = set(el)
+        if not _LAYOUT_ELEMENT_KEYS.issubset(ekeys) or not ekeys.issubset(_LAYOUT_ELEMENT_KEYS | _LAYOUT_ELEMENT_OPTIONAL_KEYS):
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        e = el
+        eid = _require_text(e["id"], "PROJECT_SCHEMA_INVALID")
+        if eid in seen_els:
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        seen_els.add(eid)
+        _require_text(e["type"], "PROJECT_SCHEMA_INVALID")
+        if not isinstance(e["page_id"], str) or e["page_id"] not in seen_pages:
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        _require_text(e["name"], "PROJECT_SCHEMA_INVALID")
+        geom = _require_object(e["geometry"], _LAYOUT_GEOM_KEYS)
+        _require_finite(geom["x_mm"])
+        _require_finite(geom["y_mm"])
+        gw = _require_finite(geom["width_mm"])
+        gh = _require_finite(geom["height_mm"])
+        _require_finite(geom["rotation_deg"])
+        if gw < 0 or gh < 0:
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        if not isinstance(e["state"], dict) or not isinstance(e["frame_style"], dict) or not isinstance(e["props"], dict):
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+        if "anchor" in e and e["anchor"] is not None and not isinstance(e["anchor"], dict):
+            raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    if "aids" in item and not isinstance(item["aids"], dict):
+        raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    if "series" in item and item["series"] is not None and not isinstance(item["series"], dict):
+        raise ProjectStoreError("PROJECT_SCHEMA_INVALID")
+    return layout_id
 
 
 def save_project(path, document, workspace_root=None, *, secret=None):

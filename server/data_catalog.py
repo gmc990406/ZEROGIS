@@ -103,8 +103,7 @@ def search_directory(path=None,keyword="",extensions=None):
     if not isinstance(extensions,list) or len(extensions)>20:
         raise ValueError("文件类型筛选无效")
     allowed={".geojson",".json",".shp",".gdb",".gpkg",".mdb",".sqlite",
-             ".db",".tab",".kml",".gml",".dxf",".csv",
-             ".tif",".tiff",".vrt",".img",".jp2"}
+             ".db",".tab",".kml",".gml",".dxf",".csv"} | set(gdal_bridge.RASTER_EXT)
     normal=set()
     for suffix in extensions:
         if not isinstance(suffix,str) or not re.fullmatch(r"\.[a-z0-9]{1,8}",suffix.lower()):

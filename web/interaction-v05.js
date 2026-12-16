@@ -11,7 +11,7 @@ const TOOL={
  zoomboxin:"boxin",zoomboxout:"boxout"
 };
 const toolHooks=new Map(),toolAliases=new Map();
-const DIALOG_COMMAND=new Set(["openfile","adddata","addgeojson","addshp","addtif","createfile","export","newmap","locate","setscale","bookmarkAdd","bookmarkManage","selectattr","selectloc","selectmode","symbolLibrary","pastespecial","query","engine","rules","help","planned"]);
+const DIALOG_COMMAND=new Set(["openfile","adddata","addgeojson","addshp","addtif","addraster","createfile","export","newmap","locate","setscale","bookmarkAdd","bookmarkManage","selectattr","selectloc","selectmode","symbolLibrary","pastespecial","query","engine","rules","help","planned"]);
 let activeTool="navpan", activeDialogCommand=null,activePanel=new Set(),lastIssued=null;
 const aliasMode={
  navpan:"pan",select:"select",selectpolygon:"selectpolygon",identify:"identify",marker:"marker",

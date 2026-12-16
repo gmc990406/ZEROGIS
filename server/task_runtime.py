@@ -64,7 +64,7 @@ class TaskError(ValueError):
         self.code = code
 
 class TaskManager:
-    ALLOWED = {"quality", "inventory", "gis_index", "source_inspect", "vector_export", "batch_inspect", "raster_export", "vector_buffer", "vector_intersection", "vector_clip", "vct_import", "layer_source", "select_attribute", "select_location", "table_export", "layer_menu_data"} | EDIT_TASK_KINDS | TABLE_SELECTION_TASKS
+    ALLOWED = {"quality", "inventory", "gis_index", "source_inspect", "vector_export", "batch_inspect", "raster_export", "vector_buffer", "vector_intersection", "vector_clip", "vector_extract", "vector_overlay", "vector_proximity", "vector_statistics", "raster_analysis", "spatial_analysis_extra", "vct_import", "layer_source", "select_attribute", "select_location", "table_export", "layer_menu_data"} | EDIT_TASK_KINDS | TABLE_SELECTION_TASKS
     NAMES = {
         "edit_open": "开启全图编辑",
         "edit_save": "保存编辑",
@@ -82,6 +82,11 @@ class TaskManager:
         "vector_buffer": "安全缓冲区",
         "vector_intersection": "叠加相交",
         "vector_clip": "空间裁剪",
+        "vector_extract": "提取分析",
+        "vector_overlay": "叠加分析",
+        "vector_proximity": "邻近分析",
+        "vector_statistics": "空间统计",
+        "raster_analysis": "栅格分析", "spatial_analysis_extra": "空间分析",
         "select_attribute": "按属性选择",
         "select_location": "按位置选择",
         "table_select_attribute": "属性表 · 按属性选择",
@@ -111,9 +116,9 @@ class TaskManager:
             QGIS_EDITOR.call("health")
             ready=True
         except Exception:
-            LOGGER.exception("QGIS 编辑运行时预热失败")
+            LOGGER.exception("原生编辑内核预热失败")
         install().event("python.tasks","INFO" if ready else "WARNING","EDIT_QGIS_PREWARM_TIMING",
-                        "QGIS 编辑运行时后台准备结束",{"ready":ready,"elapsedMs":round((time.perf_counter()-start)*1000,2)})
+                        "原生编辑内核后台准备结束",{"ready":ready,"elapsedMs":round((time.perf_counter()-start)*1000,2)})
         return ready
 
     def prewarm_startup(self):
@@ -265,7 +270,7 @@ class TaskManager:
             raise ValueError("不支持的 GIS 任务")
         edit_task=kind in EDIT_TASK_KINDS
         table_selection=kind in TABLE_SELECTION_TASKS
-        prepared_output=kind in {"table_export","layer_menu_data"}
+        prepared_output=kind in {"table_export","layer_menu_data","vector_extract","vector_overlay","vector_proximity","vector_statistics","raster_analysis","spatial_analysis_extra"}
         if edit_task and edit_job is None:
             raise ValueError("请从当前地图的编辑页提交编辑任务")
         if table_selection and selection_job is None:
@@ -417,8 +422,9 @@ class TaskManager:
         try:
             result=run(cancel,self._progress(jid,cancel))
             if cancel.is_set():raise TaskCancelled()
+            cnt = result.get('outputCount', result.get('matchedCount', result.get('exported', 0))) if isinstance(result, dict) else 0
             self._finish(jid,status="completed",progress=100,finished=now(),result=result,
-                         message=f"{title}完成，共 {result.get('exported',0):,} 条")
+                         message=f"{title}完成，共 {cnt:,} 条")
         except (TaskCancelled,GdalCancelled,source_inspect.SourceCancelled):
             self._finish(jid,status="cancelled",finished=now(),message=f"{title}已取消")
         except Exception as exc:
@@ -1171,6 +1177,30 @@ class TaskManager:
             except Exception:
                 LOGGER.exception("后台槽取消失败 task=%s", jid)
         return view
+    def shutdown(self, wait=False):
+        cancelled = 0
+        with self.lock:
+            for jid, job in list(self.jobs.items()):
+                if job.get("status") in ("queued", "running"):
+                    flag = self.flags.get(jid)
+                    if flag is not None:
+                        flag.set()
+                    if job.get("status") == "queued":
+                        self._finish(jid, status="cancelled", cancellable=False,
+                                     message="应用正在关闭，排队任务已取消", finished=now())
+                    else:
+                        job["message"] = "应用正在关闭，正在取消任务"
+                        job["cancelState"] = "requested"
+                        job["updated"] = now()
+                    cancelled += 1
+        try:
+            self.executor.shutdown(wait=wait, cancel_futures=True)
+        except TypeError:
+            self.executor.shutdown(wait=wait)
+        except Exception:
+            LOGGER.exception("任务中心线程池关闭异常")
+        return cancelled
+
     def clear(self,owner):
         with self.lock:
             keys=[k for k,j in self.jobs.items() if j["owner"]==owner

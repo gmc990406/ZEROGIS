@@ -1,6 +1,6 @@
 /* ZEROGIS spatial startup overlay.
- * Login -> immediately cover login -> native maximize -> real plugin
- * registrations and GIS readiness -> reveal. Not a skippable video.
+ * Login -> cover transition cleanly -> native maximize -> core UI & map frame
+ * readiness -> smooth fade reveal.
  */
 (()=>{
  "use strict";
@@ -14,14 +14,9 @@
  const rows={
   window:document.getElementById("zg-entrance-window"),
   plugins:document.getElementById("zg-entrance-plugin-count"),
-  native:document.getElementById("zg-entrance-native"),
-  qgis:document.getElementById("zg-entrance-qgis"),
   map:document.getElementById("zg-entrance-map")
  };
- // Eight visible horizontal blinds in ONE lightweight 2D surface.
- // Narrow logical backing buffer (width=10, height<=720) stretched via CSS
- // keeps GPU texture uploads under ~28 KB/frame (vs 33 MB at 4K DPR=2),
- // eliminating WebView2/DComp freezes and ghost 1px scanlines.
+ // Theme Blinds remain available for Day/Night theme transitions.
  const BAND_COUNT=8,STAGGER_MS=38,STRIP_DURATION_MS=320;
  const TOTAL_BLINDS_MS=STRIP_DURATION_MS+(BAND_COUNT-1)*STAGGER_MS;
  const BLIND_W=10;
@@ -84,11 +79,6 @@
   backup=setTimeout(finish,TOTAL_BLINDS_MS+220);
   return ()=>{stopped=true;cancelAnimationFrame(raf);clearTimeout(backup);};
  }
- let startupBlinds=null,startupStop=null;
- const removeStartupBlinds=()=>{
-  startupStop?.();startupStop=null;
-  startupBlinds?.remove();startupBlinds=null;
- };
  let themeBlinds=null,themeStop=null,themeSequence=0,themeCommitRaf=0;
  const removeThemeBlinds=()=>{
   if(themeCommitRaf){cancelAnimationFrame(themeCommitRaf);themeCommitRaf=0;}
@@ -121,7 +111,7 @@
   get active(){return Boolean(themeBlinds?.isConnected);},
   get count(){return themeBlinds?.isConnected?BAND_COUNT:0;}
  });
- let playing=false,readyForWorkspace=false,introFinished=false;
+ let playing=false,readyForWorkspace=false;
  let phases={};
  let generation=0,timers=[],resolveDone=null,currentPromise=null;
  const clear=()=>{for(const id of timers)clearTimeout(id);timers=[];};
@@ -157,11 +147,10 @@
   renderProgress();
  }
  function finish(){
-  if(!playing||!readyForWorkspace||!introFinished)return;
+  if(!playing||!readyForWorkspace)return;
   playing=false;clear();
-  removeStartupBlinds();
   const issues=phaseKeys.some(key=>phases[key]!=="ready");
-  setText(stage,issues?"工作站可进入，部分组件未就绪":"工作站准备完成");
+  setText(stage,issues?"工作站已就绪，部分组件未完成":"工作站准备完成");
   root.classList.remove("is-playing");
   root.classList.add("is-exiting");
   timers.push(setTimeout(()=>{
@@ -172,17 +161,15 @@
    currentPromise=null;
    clear();
    next?.();
-  },reduced()?0:210));
+  },reduced()?0:180));
  }
  function play(){
   if(!root)return Promise.resolve();
   if(currentPromise)return currentPromise;
   clear();
-  removeStartupBlinds();
   generation++;
   playing=true;
   readyForWorkspace=false;
-  introFinished=reduced();
   phases={};
   for(const key of phaseKeys)setPhase(key,"pending");
   renderProgress();
@@ -194,22 +181,6 @@
   void root.offsetWidth;
   root.classList.add("is-playing");
   currentPromise=new Promise(resolve=>{resolveDone=resolve});
-  const token=generation;
-  const releaseStartup=()=>{
-   if(token!==generation||!playing)return;
-   removeStartupBlinds();
-   root.classList.add("zg-blinds-done");
-   root.classList.remove("zg-blinds-opening");
-   introFinished=true;
-   finish();
-  };
-  if(!introFinished){
-   startupBlinds=createBlinds("zg-entrance-blinds");
-   root.append(startupBlinds);
-   root.classList.add("zg-blinds-opening");
-   startupStop=runBlinds(startupBlinds,
-    palette("login",document.documentElement.dataset.gwTheme||"light"),releaseStartup);
-  }
   return currentPromise;
  }
  function nativeReady(){
@@ -218,10 +189,8 @@
  function pluginsComplete(error){
   if(!settled(phases.plugins))syncPlugins({status:error?"error":"ready",lastError:error,total:null});
  }
- function runtimeStatus(status){
-  if(!playing)return;
-  for(const key of ["qgis","native"])setPhase(key,status[key]||"pending");
-  renderProgress();
+ function runtimeStatus(){
+  /* Native & QGIS runtimes warm up asynchronously in background after entry. */
  }
  function mapReady(){
   if(playing){setPhase("map","ready");renderProgress();}
@@ -235,9 +204,8 @@
  function cancel(){
   if(!root)return;
   generation++;
-  playing=false;readyForWorkspace=false;introFinished=false;
+  playing=false;readyForWorkspace=false;
   clear();
-  removeStartupBlinds();
   root.hidden=true;
   root.classList.remove("is-playing","is-exiting","zg-blinds-opening","zg-blinds-done");
   const next=resolveDone;

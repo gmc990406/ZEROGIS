@@ -80,19 +80,19 @@ async function session(){
 async function coreStatus(){
  try{
   const result=await api("/api/gis-v2/status");
-  $("core-version").textContent=result.available?("GDAL "+result.gdal):"不可用";
-  if(!result.available)throw Error(result.reason||"C++ GIS Core 尚未就绪");
-  plainMessage("C++ GIS Core 已就绪 · 等待选择本地数据");
+  $("core-version").textContent=result.available?"原生内核已就绪":"不可用";
+  if(!result.available)throw Error(result.reason||"原生空间内核尚未就绪");
+  plainMessage("原生空间内核已就绪 · 等待选择本地数据");
   return result;
  }catch(ex){message("GIS Core 不可用："+ex.message,true);throw ex;}
 }
 function geoMap(){
- if(!window.maplibregl){message("MapLibre 资源未加载",true);return;}
+ if(!window.maplibregl){message("地图渲染资源未加载",true);return;}
  installTileProtocol();
  const c=document.createElement("canvas");
  const supported=!!(c.getContext("webgl2")||c.getContext("webgl"));
  $("render-engine").textContent=supported?"WebGL":"不可用";
- $("engine-pill").textContent=supported?"MapLibre GL JS 5 · GPU":"WebGL 不可用";
+ $("engine-pill").textContent=supported?"原生渲染引擎 · GPU":"WebGL 不可用";
  if(!supported){message("此浏览器或图形驱动不支持当前 WebGL 地图",true);return;}
  try{
   map=new maplibregl.Map({
@@ -146,7 +146,7 @@ function geoMap(){
   window.__GeoWorkspaceMapLibreLab={get map(){return map;},get source(){return source;},
    get draw(){return draw;},get diagnostics(){return{tiles,errors,selected,drawing}},
    setMode:mode=>setDrawMode(mode)};
- }catch(ex){message("MapLibre 初始化失败："+ex.message,true);}
+ }catch(ex){message("地图渲染初始化失败："+ex.message,true);}
 }
 function addMapSource(item){
  if(!map||!map.loaded())throw Error("WebGL 地图尚未完成初始化");
@@ -198,7 +198,7 @@ function addMapSource(item){
 async function loadLayers(){
  const path=$("path").value.trim();
  if(!path)throw Error("请输入本地 GDB/GPKG/SHP 完整路径");
- plainMessage("C++ 正在枚举图层…");
+ plainMessage("正在枚举图层…");
  const result=await api("/api/gis-v2/layers?path="+encodeURIComponent(path));
  const select=$("layer");select.replaceChildren();
  for(const item of result.layers||[]){
@@ -309,13 +309,13 @@ $("index-cancel").onclick=async()=>{
  try{
   await api("/api/tasks/"+encodeURIComponent(indexTask)+"/cancel",
     {method:"POST",body:"{}"});
-  updateIndexProgress(0,"已发送取消请求，正在释放 C++ GIS 工作进程…");
+  updateIndexProgress(0,"已发送取消请求，正在释放计算进程…");
  }catch(ex){message("取消索引失败："+ex.message,true);}
 };
 $("add-source").onclick=async()=>{
  try{
   const layer=$("layer").value;if(!layer)throw Error("请选择空间图层");
-  plainMessage("C++ 正在注册空间数据源…");
+  plainMessage("正在注册空间数据源…");
   const item=await api("/api/gis-v2/register",{method:"POST",body:JSON.stringify({
    path:$("path").value.trim(),layer})});
   addMapSource(item);

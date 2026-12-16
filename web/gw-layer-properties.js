@@ -108,13 +108,13 @@
     if (layer.kind === "table") return "纯属性表模型（不参与地图绘制）";
     if (layer.kind === "raster") {
       return layer.sourceDescriptor || meta?.service
-        ? "MapLibre WebGL 在线瓦片渲染器 (ServiceTiles)"
-        : "MapLibre WebGL 本地影像叠加层 (ImageLayer)";
+        ? "原生在线瓦片渲染器"
+        : "原生本地影像叠加层";
     }
-    if (layer.nativeMvt) return "C++ GDAL / MapLibre 原生 MVT 矢量瓦片通道";
-    if (layer.graphicsStorage) return "MapLibre WebGL 持久化图形图层";
-    if (layer.localGraphic) return "MapLibre WebGL 内存图形草稿层 (GeoJSON)";
-    return "MapLibre WebGL GeoJSON 矢量图层";
+    if (layer.nativeMvt) return "原生高性能矢量瓦片通道";
+    if (layer.graphicsStorage) return "持久化图形图层";
+    if (layer.localGraphic) return "内存图形草稿层";
+    return "内存矢量图层";
   }
 
   function sourceModeLabel(layer, meta) {
@@ -123,7 +123,7 @@
     if (layer.localGraphic) return "本地图形 / 临时要素图层（未绑定外部文件）";
     if (layer.sourceDescriptor && layer.kind === "raster") return "在线地图 / 瓦片服务描述符 (.gwsource.json)";
     if (layer.sourceDescriptor && layer.sourcePath) return "远程数据库 / WFS 转本地 GeoPackage 缓存";
-    if (layer.nativeMvt) return `原生大数据矢量源 (${meta?.driver || layer.nativeRegistration?.driver || "GDAL/OGR"})`;
+    if (layer.nativeMvt) return `原生大数据矢量源 (${meta?.driver || layer.nativeRegistration?.driver || "原生驱动"})`;
     if (layer.sourcePath) return `本地 GIS 数据源 (${(meta?.driver || pathExt(layer.sourcePath) || "File").toUpperCase()})`;
     return "内存演示示例图层";
   }
@@ -208,7 +208,7 @@
     }
     const wb = meta?.raster?.wgs84Bounds || meta?.service?.bounds;
     if (Array.isArray(wb) && wb.length === 4 && wb.every((n) => Number.isFinite(Number(n)))) {
-      return { bounds: wb.map(Number), crs: "EPSG:4326", exact: true, source: meta?.raster ? "GDAL WGS84 范围" : "服务声明范围" };
+      return { bounds: wb.map(Number), crs: "EPSG:4326", exact: true, source: meta?.raster ? "原生 WGS84 范围" : "服务声明范围" };
     }
     const gpkgB = meta?.vector?.gpkg?.contents?.bounds;
     if (
@@ -458,7 +458,7 @@
       footStatusEl.textContent = dirty
         ? "有未应用的显示或标注更改"
         : metaState.loading
-        ? "正在通过 GDAL/OGR 只读读取详细源元数据…"
+        ? "正在只读读取详细源元数据…"
         : "源数据严格只读 · 更改仅影响当前地图视图";
     }
 
@@ -716,7 +716,7 @@
         }),
       ];
       if (meta?.driver || meta?.format) {
-        sourceCardRows.push(kvRow("GDAL/OGR 驱动", `${meta.driver || "—"} (${meta.driverLongName || meta.format || ""})`));
+        sourceCardRows.push(kvRow("数据驱动", `${meta.driver || "—"} (${meta.driverLongName || meta.format || ""})`));
       }
       if (storage) {
         const sizeLabel = storage.scanIncomplete ? `${fmtBytes(storage.bytes)}+ (已达扫描上限)` : fmtBytes(storage.bytes);
@@ -728,7 +728,7 @@
       if (vec) {
         sourceCardRows.push(kvRow("内部图层 / 表名", vec.layerName || currentLayer.sourceLayer || "—", { copyable: true }));
         sourceCardRows.push(kvRow("几何字段与类型", `${vec.geometryColumn || "(默认/隐式)"} · ${vec.geometryType || "—"}`));
-        sourceCardRows.push(kvRow("FID 主键列名", vec.fidColumn || (currentLayer.nativeMvt ? "OGR FID" : "要素 id / FID")));
+        sourceCardRows.push(kvRow("FID 主键列名", vec.fidColumn || (currentLayer.nativeMvt ? "原生 FID" : "要素 id / FID")));
         if (vec.gpkg?.contents) {
           sourceCardRows.push(kvRow("GeoPackage R-Tree 空间索引", vec.gpkg.spatialIndex ? "已建立 RTree 空间索引" : "未检测到独立 RTree 索引"));
           if (vec.gpkg.contents.lastChange) sourceCardRows.push(kvRow("GPKG 元表更新时间", vec.gpkg.contents.lastChange));
@@ -743,7 +743,7 @@
           : Number.isFinite(reg.indexedFeatures)
           ? reg.indexedFeatures
           : null;
-        sourceCardRows.push(kvRow("C++ MVT 通道令牌", reg.id || "—", { copyable: true, code: true }));
+        sourceCardRows.push(kvRow("矢量瓦片通道标识", reg.id || "—", { copyable: true, code: true }));
         sourceCardRows.push(kvRow("边车包络空间索引", idxCount !== null ? `已索引 ${idxCount.toLocaleString()} 个要素（存储于 ZERO-Data）` : "使用原生空间索引 / 流式读取"));
       }
       if (svc) {

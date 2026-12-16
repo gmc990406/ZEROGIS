@@ -66,7 +66,7 @@
     },
     {
       "id": "gis.ref-view.g1-a6",
-      "title": "Python 终端",
+      "title": "脚本终端",
       "category": "面板",
       "icon": "terminal",
       "status": "placeholder",

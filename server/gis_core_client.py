@@ -239,7 +239,7 @@ class Worker:
     def _start(self):
         binary=EDIT_CORE_EXE if self.stateful else EXE
         if not binary.is_file():
-            raise CoreUnavailable("C++ GIS Core 未编译；请先执行 native 构建")
+            raise CoreUnavailable("原生空间内核未就绪，请检查软件安装")
         self.proc=subprocess.Popen([str(binary)],cwd=str(ROOT),
             env=env(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,text=True,encoding="utf-8",errors="replace",bufsize=1,
@@ -258,17 +258,22 @@ class Worker:
                     if stream:
                         try:stream.close()
                         except OSError:pass
+    def _has_open_path(self,canonical):
+        if canonical in self.open_paths:
+            return True
+        prefix=canonical.rstrip("\\/")+os.sep
+        return any(p.startswith(prefix) for p in self.open_paths)
     def release_path(self,path):
         # The editor opens short owned source handles. Closing a read source must
         # never destroy its authoritative workspace/journal process.
         if self.stateful:return False
-        canonical=os.path.normcase(str(path))
-        if canonical not in self.open_paths:
+        canonical=_source_key(path)
+        if not self._has_open_path(canonical):
             return False
         if not self.lock.acquire(timeout=10):
             raise CoreBusy("待清理数据源仍被原生查询使用，请稍后重试")
         try:
-            if canonical not in self.open_paths:
+            if not self._has_open_path(canonical):
                 return False
             # No native operation is active while this lock is held. All data
             # handles are read-only; the normal worker lifecycle reopens any
@@ -293,7 +298,7 @@ class Worker:
                     self.proc.stdin.flush()
                     while True:
                         line=self.proc.stdout.readline()
-                        if not line:raise CoreUnavailable("C++ GIS Core 异常退出")
+                        if not line:raise CoreUnavailable("原生空间内核异常退出")
                         result=json.loads(line)
                         if result.get("event")=="index_progress":
                             if on_progress:
@@ -314,7 +319,7 @@ class Worker:
                 if remaining<=0:
                     self.kill()
                     job.join(1)
-                    raise CoreUnavailable("C++ GIS Core 请求超时，已终止工作进程")
+                    raise CoreUnavailable("原生空间内核请求超时，已终止工作进程")
                 job.join(min(.2,remaining))
                 if cancel is not None and cancel.is_set():
                     self.kill()
@@ -325,9 +330,9 @@ class Worker:
                 raise value["error"]
             if "result" not in value:
                 self.kill()
-                raise CoreUnavailable("C++ GIS Core 未响应")
+                raise CoreUnavailable("原生空间内核未响应")
             if payload.get("path"):
-                self.open_paths.add(os.path.normcase(str(payload["path"])))
+                self.open_paths.add(_source_key(payload["path"]))
             return value["result"]
         finally:
             self.lock.release()
@@ -355,7 +360,7 @@ class Worker:
                     proc.stdin.write(json.dumps(wire,ensure_ascii=False,separators=(",",":"))+"\n");proc.stdin.flush()
                     while True:
                         line=proc.stdout.readline()
-                        if not line:raise CoreUnavailable("C++编辑核心异常退出；工作区保留，保存结果须核查","EDIT_CORE_EXITED")
+                        if not line:raise CoreUnavailable("原生编辑内核异常退出；工作区已保留，请核查保存结果","EDIT_CORE_EXITED")
                         response=json.loads(line)
                         if response.get("event")=="edit_open_progress":
                             if wire["cmd"]!="editcore_open_gdb" or response.get("requestId")!=wire["requestId"]:
@@ -378,7 +383,7 @@ class Worker:
                                 operation = response["operation"]
                                 if operation not in {"file_probe","file_begin","file_rows","file_schema","file_commit","file_abort",
                                                      "file_gpkg_begin","file_gpkg_commit"}:
-                                    raise CoreUnavailable("QGIS 文件编辑请求无效","EDIT_PROTOCOL")
+                                    raise CoreUnavailable("文件编辑请求无效","EDIT_PROTOCOL")
                                 result_ = QGIS_EDITOR.call(operation,
                                     cancel=None if operation=="file_abort" else cancel, **response["data"])
                             elif provider is not None:
@@ -391,7 +396,7 @@ class Worker:
                             reply.update(ok=False,code=exc.code if isinstance(exc,SourceError) else "SOURCE_IO",error=str(exc) if isinstance(exc,SourceError) else "原来源操作失败，事务未确认")
                         proc.stdin.write(json.dumps(reply,ensure_ascii=False,separators=(",",":"))+"\n");proc.stdin.flush()
                     if response.get("requestId")!=wire.get("requestId") or response.get("schemaVersion")!=3:
-                        raise CoreUnavailable("C++编辑响应版本或请求标识不匹配","EDIT_PROTOCOL")
+                        raise CoreUnavailable("编辑响应版本或请求标识不匹配","EDIT_PROTOCOL")
                     if response.get("ok") and qgis_rows:
                         response.update(editEngine="QGIS C++", qgisRows=qgis_rows)
                     result["value"]=response
@@ -423,7 +428,7 @@ def edit_owner():
 def edit_call(command,*,cancel=None,provider=None,on_progress=None,**args):
     if not command.startswith("editcore_") or args.get("schemaVersion")!=3:
         raise CoreError("编辑协议无效","EDIT_PROTOCOL")
-    if not EDIT_CORE_EXE.is_file():raise CoreUnavailable("C++编辑核心未安装，请使用完整release","EDIT_CORE_UNAVAILABLE")
+    if not EDIT_CORE_EXE.is_file():raise CoreUnavailable("原生编辑内核未安装，请使用完整安装包","EDIT_CORE_UNAVAILABLE")
     return CONTROL_WORKERS[0].call({"cmd":command,**args},cancel=cancel,provider=provider,on_progress=on_progress)
 
 # Native worker queues isolate interactive calls and one-time indexing from
@@ -885,17 +890,26 @@ def _tile_in_display_change(key, change):
                for a, b, c, d in change["bounds3857"])
 
 
+def _matches_source_key(candidate,target_key):
+    cand=_source_key(candidate)
+    if cand==target_key:
+        return True
+    prefix=target_key.rstrip("\\/")+os.sep
+    return cand.startswith(prefix)
+
+
 def release_dataset(path,*,keep_registrations=False,render_change=None):
     """Close only this dataset in existing workers before deleting an owned unpublished import."""
     text=str(path)
+    target_key=_source_key(text)
     for worker in (*WORKERS,*CONTROL_WORKERS,*INDEX_WORKERS):
         worker.release_path(text)
     with REGISTRY_LOCK:
-        for key in ([] if keep_registrations else [key for key,value in SOURCES.items() if os.path.normcase(value[0])==os.path.normcase(text)]):
+        for key in ([] if keep_registrations else [key for key,value in SOURCES.items() if _matches_source_key(value[0],target_key)]):
             SOURCES.pop(key,None);STYLE_TOKENS.pop(key,None)
     with CACHE_LOCK:
         def invalidated(key):
-            return (_source_key(key[0]) == _source_key(text) and
+            return (_matches_source_key(key[0],target_key) and
                     (render_change is None or _tile_in_display_change(key, render_change)))
         for key in [key for key in TILE_INFLIGHT if invalidated(key)]:
             TILE_INFLIGHT.pop(key)
@@ -904,7 +918,128 @@ def release_dataset(path,*,keep_registrations=False,render_change=None):
             global CACHE_BYTES
             CACHE_BYTES-=len(blob)
 
+
+def _active_edit_layers(target_key,layer_cf=""):
+    matched=[]
+    try:
+        import edit_sessions
+        editor=getattr(edit_sessions,"EDITOR",None)
+        if editor is None:
+            return matched
+        with editor.lock:
+            sessions=list(editor.sessions.values())
+        for s in sessions:
+            sp=s.get("path")
+            if not sp:continue
+            sl=str(s.get("layer") or "")
+            if layer_cf:
+                if _source_key(sp)==target_key and sl.casefold()==layer_cf:
+                    matched.append(sl)
+            elif _matches_source_key(sp,target_key):
+                matched.append(sl or Path(sp).name)
+    except Exception:
+        pass
+    return matched
+
+
+def is_in_use(path,layer=""):
+    """Check whether a dataset (or specific table/layer within it) is currently loaded or being edited."""
+    target_key=_source_key(path)
+    layer_cf=str(layer or "").strip().casefold()
+    layers=[]
+    writing=False
+    with REGISTRY_LOCK:
+        for _,val in SOURCES.items():
+            sp,sl=val[0],str(val[1] or "")
+            if layer_cf:
+                if _source_key(sp)==target_key and sl.casefold()==layer_cf:
+                    layers.append(sl)
+            elif _matches_source_key(sp,target_key):
+                layers.append(sl or Path(sp).name)
+        for wk in SOURCE_WRITES:
+            if layer_cf:
+                if wk==target_key:
+                    writing=True;break
+            elif _matches_source_key(wk,target_key):
+                writing=True;break
+    edit_layers=_active_edit_layers(target_key,layer_cf)
+    all_layers=sorted({x for x in (*layers,*edit_layers) if x})
+    return {"inUse":bool(all_layers or writing),"layers":all_layers,"editing":bool(edit_layers or writing)}
+
+
+def release_owner_datasets(owner,paths=None,items=None):
+    """Unregister owner's specific (path, layer) entries and close worker handles only when the whole DB is unused."""
+    entries=[]
+    seen=set()
+    for item in (items or ()):
+        if not isinstance(item,dict):continue
+        text=str(item.get("path") or "").strip()
+        if not text:continue
+        layer=str(item.get("layer") or "").strip()
+        key=_source_key(text)
+        sig=(key,layer.casefold())
+        if sig not in seen:
+            seen.add(sig)
+            entries.append((key,text,layer))
+    for raw in (paths or ()):
+        text=str(raw or "").strip()
+        if not text:continue
+        key=_source_key(text)
+        sig=(key,"")
+        if sig not in seen:
+            seen.add(sig)
+            entries.append((key,text,""))
+
+    released_tables=[]
+    touched_dbs={}
+    for key,text,layer in entries:
+        layer_cf=layer.casefold()
+        touched_dbs.setdefault(key,text)
+        with REGISTRY_LOCK:
+            for reg_key in [
+                k for k,v in SOURCES.items()
+                if k[0]==owner and _source_key(v[0])==key and (not layer_cf or str(v[1] or "").casefold()==layer_cf)
+            ]:
+                SOURCES.pop(reg_key,None)
+                STYLE_TOKENS.pop(reg_key,None)
+        with CACHE_LOCK:
+            def _tile_matches(tile_key):
+                if _source_key(tile_key[0])!=key:
+                    return False
+                if layer_cf and str(tile_key[1] or "").casefold()!=layer_cf:
+                    return False
+                return True
+            for tk in [tk for tk in TILE_INFLIGHT if _tile_matches(tk)]:
+                TILE_INFLIGHT.pop(tk,None)
+            for tk in [tk for tk in TILE_CACHE if _tile_matches(tk)]:
+                blob,_=TILE_CACHE.pop(tk)
+                global CACHE_BYTES
+                CACHE_BYTES-=len(blob)
+        released_tables.append({"path":text,"layer":layer})
+
+    released=[]
+    skipped=[]
+    for key,text in touched_dbs.items():
+        still_used=is_in_use(text,layer="")["inUse"]
+        if not still_used:
+            for worker in (*WORKERS,*CONTROL_WORKERS,*INDEX_WORKERS):
+                worker.release_path(text)
+            released.append(text)
+        else:
+            skipped.append(text)
+    return {"ok":True,"released":released,"releasedTables":released_tables,"skipped":skipped}
+
 @atexit.register
 def shutdown():
-    for worker in (*WORKERS,*CONTROL_WORKERS,*INDEX_WORKERS):worker.kill()
+    global CACHE_BYTES
+    with REGISTRY_LOCK:
+        SOURCES.clear()
+        STYLE_TOKENS.clear()
+    with CACHE_LOCK:
+        TILE_INFLIGHT.clear()
+        TILE_CACHE.clear()
+        CACHE_BYTES=0
+    for worker in (*WORKERS,*CONTROL_WORKERS,*INDEX_WORKERS):
+        try:worker.kill()
+        except Exception:pass
 

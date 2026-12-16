@@ -35,20 +35,26 @@ function shift(id,direction){
 }
 function render(){
  const st=S(),container=document.getElementById("layer-list");if(!st||!container||moving)return;
- document.getElementById("layer-count").textContent=st.layers.length;
- container.innerHTML=types.map(type=>{
-  const items=st.layers.filter(l=>category(l)===type);
+ const mf=window.GWLayouts?.isActive?.()?window.GWLayouts.getSelectedMapFrame?.():null;
+ const mfDoc=mf&&mf.props?.map_id?window.GWDocuments?.getDocument?.(mf.props.map_id):null;
+ const targetLayers=mf?(mfDoc?.layers||[]):st.layers;
+ const overrides=mf?(mf.props?.layer_overrides||{}):null;
+ const isLayerVisible=l=>overrides&&Object.hasOwn(overrides[l.id]||{}, "visible")?Boolean(overrides[l.id].visible):Boolean(l.visible);
+ document.getElementById("layer-count").textContent=targetLayers.length;
+ const mfBanner=mf?('<div class="gw-mf-layer-banner" data-mf-id="'+esc(mf.id)+'"><div><b>覆写：'+esc(mf.name)+'</b><small>源地图：'+esc(mfDoc?.name||"未绑定")+' · 仅改本图框显隐</small></div><button type="button" data-mf-reset-ov="1">重置覆写</button></div>'):"";
+ container.innerHTML=mfBanner+types.map(type=>{
+  const items=targetLayers.filter(l=>category(l)===type);
   if(type==="graphics"&&!items.length)return "";
   const closed=folded.has(type);
   const header='<button type="button" class="gw-layer-category" data-layer-category="'+type+'" aria-expanded="'+(!closed)+'"><span class="gw-chevron">'+(closed?"▸":"▾")+'</span><b>'+titles[type]+'</b><small>'+items.length+'</small></button>';
-   const allGroups=window.GWDocuments?.groups||[],groups=allGroups.filter(path=>{
-    const key=path.join("/"),has=st.layers.some(l=>groupPath(l)===key||groupPath(l).startsWith(key+"/"));
+   const allGroups=mf?[]:(window.GWDocuments?.groups||[]),groups=allGroups.filter(path=>{
+    const key=path.join("/"),has=targetLayers.some(l=>groupPath(l)===key||groupPath(l).startsWith(key+"/"));
     return items.some(l=>groupPath(l)===key||groupPath(l).startsWith(key+"/"))||(!has&&type==="vector");
    });
    const emitted=new Set();
    function heading(path){
     const key=path.join("/");if(emitted.has(key))return "";emitted.add(key);
-    const count=st.layers.filter(l=>groupPath(l)===key||groupPath(l).startsWith(key+"/")).length;
+    const count=targetLayers.filter(l=>groupPath(l)===key||groupPath(l).startsWith(key+"/")).length;
     return '<button type="button" class="gw-layer-group" data-layer-group="'+esc(key)+'" data-layer-class="'+type+'" aria-label="选择分组 '+esc(key)+'" title="单击选择完整分组；双击展开或折叠"><span aria-hidden="true">▦</span><b>'+esc(path.join(" / "))+'</b><small>'+count+'</small></button>';
    }
    function card(layer){
@@ -56,9 +62,9 @@ function render(){
     const detail=type==="graphics"?"磁盘 · "+(Number.isFinite(layer.sourceCount)?layer.sourceCount.toLocaleString():"未知")+" 个图形":
      layer.nativeMvt?("WebGL 瓦片 · 源记录 "+(Number.isFinite(layer.sourceCount)?layer.sourceCount.toLocaleString():"未知")):
      layer.stream?("已显示 "+count.toLocaleString()+" / "+(Number.isFinite(layer.sourceCount)?layer.sourceCount.toLocaleString():"未知")):count.toLocaleString()+" 条";
-    const more=type==="table"?"table-2":"maximize",path=groupPath(layer);
+    const more=type==="table"?"table-2":"maximize",path=groupPath(layer),checked=isLayerVisible(layer);
 return '<div class="layer-row'+(st.layer?.id===layer.id?' active':'')+'" data-layer="'+esc(layer.id)+'" data-kind="'+esc(layer.kind)+'" data-layer-class="'+type+'" data-group-path="'+esc(path)+'" style="--layer-color:'+esc(layer.color||"#88a4ba")+'">'+
-    '<input type="checkbox" class="layer-check" aria-label="图层显隐" '+(layer.visible?'checked':'')+'>'+
+    '<input type="checkbox" class="layer-check" aria-label="图层显隐" '+(checked?'checked':'')+'>'+
     '<button type="button" class="gw-layer-grip" aria-label="拖动排序 '+esc(layer.name)+'" title="拖动改变显示优先级，或用上下方向键">⠿</button>'+
     (vector?'<span class="layer-symbol" title="矢量符号"></span>':'')+
     '<span class="layer-info"><b title="'+esc(layer.name)+'">'+esc(layer.name)+'</b><small>'+detail+(type==="graphics"?"":" · "+(type==="raster"?"栅格":type==="table"?"属性表":layer.kind==="line"?"线":layer.kind==="point"?"点":"面"))+'</small></span>'+
@@ -73,6 +79,8 @@ return '<div class="layer-row'+(st.layer?.id===layer.id?' active':'')+'" data-la
    const cards=closed?"":children([]);
   return '<section class="gw-layer-section" data-group="'+type+'">'+header+cards+'</section>';
  }).join("");
+ const resetBtn=container.querySelector("[data-mf-reset-ov]");
+ if(resetBtn&&mf)resetBtn.addEventListener("click",e=>{e.stopPropagation();window.GWLayouts?.resetMapFrameLayerOverrides?.(mf.id);});
  const ico=window.GeoWorkspace?.iconify;
  if(ico)ico(container);
  else container.querySelectorAll('i[data-icon]').forEach(i=>{i.textContent=i.dataset.icon==="maximize"?"⤢":"▦";});
@@ -484,6 +492,12 @@ function buildMenuItems(node){
   renderTree();
  };
  const confirmDelete=(label,payload,parentRefreshPath)=>{
+  if(window.GWDocuments?.isSourceInUse?.(payload?.path,payload?.layer||"")){
+   toast(payload?.layer
+    ?`表/图层「${payload.layer}」正在地图中使用，请先从图层树移除后再删除`
+    :`「${label}」中仍有图层正在地图中使用，请先从图层树移除后再删除`,true);
+   return;
+  }
   G().showConfirm("确认删除",`确定永久删除「${label}」吗？此操作不可撤销。`,async()=>{
    try{
     await api("/api/fs/delete",{method:"POST",data:payload});

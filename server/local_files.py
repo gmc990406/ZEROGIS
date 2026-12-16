@@ -6,19 +6,41 @@ import gdal_stream
 PROJECT=Path(__file__).resolve().parents[1]
 WORKSPACE=PROJECT/"workspace"
 READABLE={".geojson",".json",".vct",".xml",".zglayer",".qlr",".lyrx"} | gdal_bridge.VECTOR_EXT | gdal_bridge.RASTER_EXT
-BROWSABLE=READABLE | {".xlsx",".txt",".tsv",".sde"}
+BROWSABLE=READABLE | {".xlsx",".txt",".tsv",".sde",".dbf"}
+VECTOR_BROWSE_EXT=gdal_bridge.VECTOR_EXT | {".geojson",".json",".vct"}
+TABLE_BROWSE_EXT={".csv",".tsv",".txt",".xlsx",".dbf",".gpkg",".sqlite",".db",".mdb"}
 PROJECT_FILES=(".zgis", ".zgproj.json")
-BROWSE_MODES=frozenset(("data","project","folder","all"))
+BROWSE_MODES=frozenset(("data","raster","vector","table","project","folder","all"))
 def _project_file(name):
  return str(name).casefold().endswith(PROJECT_FILES)
-def _browse_visible(item,mode):
+def _normalize_exts(exts):
+ if not exts:
+  return None
+ if isinstance(exts,str):
+  raw=[part.strip() for part in exts.split(",")]
+ else:
+  raw=[str(part).strip() for part in exts]
+ out=frozenset(("."+s.lstrip(".")).casefold() for s in raw if s and s.lstrip("."))
+ return out or None
+def _browse_visible(item,mode,allowed_exts=None):
  try:
   suffix=item.suffix.casefold()
   dataset=item.is_dir() and suffix==".gdb"
   if item.is_dir():
-   return mode in ("data","all") or not dataset
+   if dataset:
+    if allowed_exts is not None:
+     return ".gdb" in allowed_exts
+    return mode in ("data","vector","all")
+   return True
   if mode=="folder":return False
   if mode=="project":return item.is_file() and _project_file(item.name)
+  if allowed_exts is not None:
+   if _project_file(item.name) and suffix not in allowed_exts:
+    return False
+   return item.is_file() and suffix in allowed_exts
+  if mode=="raster":return item.is_file() and suffix in gdal_bridge.RASTER_EXT
+  if mode=="vector":return item.is_file() and suffix in VECTOR_BROWSE_EXT and not _project_file(item.name)
+  if mode=="table":return item.is_file() and suffix in TABLE_BROWSE_EXT and not _project_file(item.name)
   if mode=="data":return item.is_file() and suffix in BROWSABLE and not _project_file(item.name)
   return item.is_file() and (suffix in BROWSABLE or _project_file(item.name))
  except OSError:
@@ -36,7 +58,7 @@ def resolve(v):
  p=Path(s).expanduser()
  if not p.is_absolute():raise ValueError("仅接受本机绝对路径")
  return p.resolve()
-def browse(path=None,mode="data"):
+def browse(path=None,mode="data",exts=None):
  """Authenticated directory view. GIS import and project opening use separate filters.
 
  Filter *before* the 350-entry display limit so unrelated files cannot hide a
@@ -44,12 +66,15 @@ def browse(path=None,mode="data"):
  """
  if mode not in BROWSE_MODES:
   raise ValueError("不支持的文件浏览模式")
+ allowed_exts=_normalize_exts(exts)
  p=resolve(path)
+ if p.is_file():
+  p=p.parent
  if not p.is_dir():raise ValueError("目录不存在")
  try:
   contents=sorted(p.iterdir(),key=lambda x:(not x.is_dir(),x.name.casefold()))
  except OSError as ex:raise ValueError(f"无权访问：{ex}") from ex
- filtered=[x for x in contents if _browse_visible(x,mode)]
+ filtered=[x for x in contents if _browse_visible(x,mode,allowed_exts)]
  items=[]
  for x in filtered[:350]:
   try:
@@ -92,7 +117,7 @@ def valid_features(obj):
  if not isinstance(obj,dict):raise ValueError("GeoJSON 文件无效")
  crs=obj.get("crs")
  if crs and not any(z in str(crs).upper() for z in ("4326","CRS84","WGS84")):
-  raise ValueError("目前仅支持 WGS84，经纬度转换需 PyQGIS")
+  raise ValueError("当前坐标系暂不支持直接转换，请先投影为 WGS84 经纬度")
  kind=obj.get("type")
  if kind=="FeatureCollection": feats=obj.get("features")
  elif kind=="Feature":feats=[obj]
@@ -125,7 +150,7 @@ def read_gis(path,layer=None,raster_mode="imagery"):
   result=gdal_bridge.vector(p,layer)
   valid_features(result["geojson"])
   return result
- if not p.is_file() or p.suffix.lower() not in (".geojson",".json",".shp"):raise ValueError("当前环境未安装 GDAL，仅支持 GeoJSON/SHP")
+ if not p.is_file() or p.suffix.lower() not in (".geojson",".json",".shp"):raise ValueError("当前环境空间引擎未就绪，仅支持 GeoJSON/SHP")
  if p.stat().st_size>MAX_BYTES:raise ValueError("演示版单文件上限 15 MB")
  if p.suffix.lower() in (".json",".geojson"):
   try:data=json.loads(p.read_text(encoding="utf-8-sig"))
@@ -138,7 +163,7 @@ def read_gis(path,layer=None,raster_mode="imagery"):
   if not prj.is_file():raise ValueError("SHP 缺少 PRJ 坐标系说明，拒绝猜测")
   wkt=prj.read_text(encoding="utf-8-sig",errors="ignore").upper()
   if not ("GEOGCS" in wkt or "GEOGCRS" in wkt) or not any(n in wkt for n in ("WGS_1984","WGS 84","WGS_84")):
-   raise ValueError("SHP 当前坐标系未支持，请先用 QGIS 转换为 WGS84 经纬度")
+   raise ValueError("SHP 当前坐标系暂不支持，请先转换为 WGS84 经纬度")
   with shapefile.Reader(str(p),encoding="utf-8",encodingErrors="replace") as r:
    if len(r)>30000:raise ValueError("SHP 要素超限")
    feats=[{"type":"Feature","id":str(i+1),"geometry":row.shape.__geo_interface__,"properties":row.record.as_dict()} for i,row in enumerate(r.iterShapeRecords())]

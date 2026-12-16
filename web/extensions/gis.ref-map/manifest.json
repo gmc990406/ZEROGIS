@@ -102,7 +102,7 @@
       "title": "添加影像",
       "category": "图层",
       "icon": "layers",
-      "status": "limited",
+      "status": "ready",
       "target": null,
       "source": "src/zeros/gis/map/gis_view_group_builders.py",
       "referenceKey": "imagery",
@@ -113,7 +113,7 @@
       "title": "添加 DEM",
       "category": "图层",
       "icon": "layers",
-      "status": "limited",
+      "status": "ready",
       "target": null,
       "source": "src/zeros/gis/map/gis_view_group_builders.py",
       "referenceKey": "dem",
@@ -143,11 +143,11 @@
     },
     {
       "id": "gis.ref-map.g3-a2.item2",
-      "title": "添加 TIF",
+      "title": "添加栅格数据",
       "category": "图层",
       "icon": "layers",
-      "status": "limited",
-      "target": "addtif",
+      "status": "ready",
+      "target": "addraster",
       "source": "src/zeros/gis/map/gis_view_group_builders.py",
       "referenceKey": "local-tif",
       "page": "地图"
@@ -293,6 +293,17 @@
       "target": "vctimport",
       "source": "src/zeros/gis/map/gis_view_group_builders.py",
       "referenceKey": "vct",
+      "page": "地图"
+    },
+    {
+      "id": "gis.ref-map.g3-a10",
+      "title": "栅格数据",
+      "category": "图层",
+      "icon": "layers",
+      "status": "ready",
+      "target": "addraster",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "raster",
       "page": "地图"
     },
     {
@@ -700,14 +711,14 @@
           "label": "添加影像",
           "icon": "layers",
           "command": "gis.ref-map.g3-a1.item1",
-          "status": "limited",
+          "status": "ready",
           "target": null
         },
         {
           "label": "添加 DEM",
           "icon": "layers",
           "command": "gis.ref-map.g3-a1.item2",
-          "status": "limited",
+          "status": "ready",
           "target": null
         }
       ]
@@ -730,11 +741,11 @@
           "target": "openfile"
         },
         {
-          "label": "添加 TIF",
+          "label": "添加栅格数据",
           "icon": "layers",
           "command": "gis.ref-map.g3-a2.item2",
-          "status": "limited",
-          "target": "addtif"
+          "status": "ready",
+          "target": "addraster"
         },
         {
           "label": "数据库连接选择",
@@ -856,6 +867,17 @@
       "target": "vctimport",
       "source": "src/zeros/gis/map/gis_view_group_builders.py",
       "referenceKey": "vct",
+      "children": []
+    },
+    {
+      "tab": "地图",
+      "group": "图层",
+      "command": "gis.ref-map.g3-a10",
+      "icon": "layers",
+      "status": "ready",
+      "target": "addraster",
+      "source": "src/zeros/gis/map/gis_view_group_builders.py",
+      "referenceKey": "raster",
       "children": []
     },
     {

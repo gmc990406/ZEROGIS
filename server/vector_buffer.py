@@ -71,9 +71,9 @@ def authorize_output(params):
 
 def _require_engine():
     if not gdal_bridge.available():
-        raise ValueError("本机 GDAL 引擎不可用，不能计算缓冲区")
+        raise ValueError("本机空间引擎不可用，不能计算缓冲区")
     if not (gdal_bridge.GDAL_BIN / "gdal.exe").is_file():
-        raise ValueError("本机 GDAL 没有结构化缓冲区命令")
+        raise ValueError("本机空间引擎缺少缓冲区处理组件")
 
 
 def _layer_token(layer):
@@ -323,7 +323,7 @@ def _invalid_count(path):
 
 def _guard_size(path):
     if not path.is_file() or path.is_symlink():
-        raise ValueError("GDAL 未生成缓冲区成果")
+        raise ValueError("空间引擎未生成缓冲区成果")
     size = path.stat().st_size
     if size < 32 or size > MAX_BUFFER_BYTES:
         raise ValueError("缓冲区成果为空或超过 64 MiB 安全上限")
@@ -360,7 +360,7 @@ def buffer(params, cancel=None, progress=None):
             with gdal_bridge.cancel_scope(cancel):
                 if cancel is not None and cancel.is_set():
                     raise source_inspect.SourceCancelled()
-                pulse(46, "正在调用 GDAL 缓冲区")
+                pulse(46, "正在计算缓冲区")
                 _run([
                     "vector", "buffer",
                     "--input", str(source),

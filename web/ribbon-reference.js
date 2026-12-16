@@ -60,11 +60,34 @@ function createMenu(trigger,title){
 function statusLabel(status){
  return status==="ready"?"可用":status==="limited"?"预研":status==="menu"?"下拉":"待移植";
 }
+function applyToggleVisual(button){
+ const cmd=button.dataset.command||"";
+ const src=button.dataset.gwSourceCommand||cmd;
+ const val=window.GWCommandStates?.get?.(cmd,src);
+ if(typeof val!=="boolean")return false;
+ button.dataset.gwToggle="1";
+ button.classList.toggle("is-toggle-on",val);
+ button.classList.toggle("is-toggle-off",!val);
+ button.setAttribute("aria-checked",String(val));
+ const hint=button.querySelector("small");
+ if(hint){
+  hint.className="gw-menu-toggle-wrap";
+  hint.innerHTML=`<span class="gw-menu-toggle-label">${val?"已开启":"已关闭"}</span><span class="gw-menu-switch${val?" is-on":""}" aria-hidden="true"></span>`;
+ }
+ const label=button.querySelector("span")?.textContent||"";
+ button.title=label+" · "+(val?"已开启（点击关闭）":"已关闭（点击开启）");
+ return true;
+}
+function refreshPopupToggles(){
+ if(!popup)return;
+ popup.querySelectorAll('button[data-gw-toggle="1"]').forEach(applyToggleVisual);
+}
 function menuButton(label,cmd,status="placeholder",sourceCommand=cmd){
  const button=document.createElement("button");
  button.type="button";
  button.setAttribute("role","menuitem");
  button.dataset.command=cmd;
+ button.dataset.gwSourceCommand=sourceCommand;
  button.dataset.gwRefStatus=status;
  button.title=label+" · "+statusLabel(status);
  const text=document.createElement("span");
@@ -82,6 +105,7 @@ function menuButton(label,cmd,status="placeholder",sourceCommand=cmd){
   button.append(pictogram);
  }
  button.append(text,hint);
+ applyToggleVisual(button);
  return button;
 }
 function placeMenu(trigger){
@@ -169,11 +193,16 @@ document.addEventListener("click",e=>{
  }
  if(target.closest?.("#gw-ref-menu")){
   if(target.closest("summary"))return;
-  if(target.closest("button[data-command]")){
+  const clickedBtn=target.closest("button[data-command]");
+  if(clickedBtn){
    const owner=popup?.dataset.gwMenuOwner;
    if(owner==="gis.ref-editor.g2-a1")window.GWSystem?.setSelectionOrigin?.("editor");
    else if(owner==="gis.ref-map.g5-a1")window.GWSystem?.setSelectionOrigin?.("map");
-   queueMicrotask(close);
+   if(clickedBtn.dataset.gwToggle==="1"){
+    setTimeout(refreshPopupToggles, 25);
+   }else{
+    queueMicrotask(close);
+   }
   }
   return;
  }

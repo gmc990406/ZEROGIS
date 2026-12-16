@@ -92,7 +92,7 @@ async function previewSourceDetails(){
  if(!kind)return;
  if(/\.(zglayer|qlr|lyrx)$/i.test(path)){
   const lower=path.toLowerCase();
-  kind.textContent=lower.endsWith(".qlr")?"QGIS 图层定义 (.qlr)":lower.endsWith(".lyrx")?"ArcGIS Pro 图层文件 (.lyrx)":"ZEROGIS 图层文件 (.zglayer)";
+  kind.textContent=lower.endsWith(".qlr")?"外部图层定义 (.qlr)":lower.endsWith(".lyrx")?"外部图层文件 (.lyrx)":"ZEROGIS 图层文件 (.zglayer)";
   kind.title="使用保存的数据源引用、图层样式和可见比例设置添加图层";
   return;
  }
@@ -150,11 +150,11 @@ function render(list,updateHistory=true){
  for(const x of list.items.filter(x=>x.folder).slice(0,35))nav.append(node(x.name,x.path,Math.min(4,fragments.length),false));
  const body=$("gw-entries");body.replaceChildren();
  const files=list.items;
- if(!files.length)body.innerHTML='<div class="gw-empty-state">这个目录没有匹配的空间数据文件</div>';
+ if(!files.length)body.innerHTML='<div class="gw-empty-state">'+(allowedExtensions?'这个目录没有匹配格式（'+esc(allowedLabel())+'）的文件':'这个目录没有匹配的空间数据文件')+'</div>';
  files.forEach(it=>body.append(row(it)));
  $("gw-count").textContent=files.length+" 项"+(list.truncated?"（仅显示前 350 项）":"");
  $("gw-up").disabled=!list.parent||list.parent===list.path;
- $("gw-new-parent").textContent=create?(list.createAllowed?"当前目录允许创建":"仅项目 workspace 及子目录允许创建"):(allowedExtensions?"仅允许选择 "+allowedLabel()+"；其他文件仅供查看。":"Ctrl / Shift 多选，Ctrl+A 全选；双击文件打开；GDB/MDB/GPKG 可选择内部图层");
+ $("gw-new-parent").textContent=create?(list.createAllowed?"当前目录允许创建":"仅项目 workspace 及子目录允许创建"):(allowedExtensions?"已按格式筛选，仅显示并允许选择："+allowedLabel():"Ctrl / Shift 多选，Ctrl+A 全选；双击文件打开；GDB/MDB/GPKG 可选择内部图层");
  $("gw-new-parent").classList.toggle("gw-error",create&&!list.createAllowed);
  $("gw-kind").disabled=!create||!list.createAllowed;
  $("gw-filename").disabled=!create||!list.createAllowed;
@@ -176,7 +176,8 @@ async function navigate(path,update=true){
   const selectButton=dialog.querySelector("#gw-select");
   if(selectButton)selectButton.disabled=true;
  try{
-  const result=await api("/api/fs/list?path="+encodeURIComponent(path||""));
+  const extParam=allowedExtensions&&!create?"&exts="+encodeURIComponent([...allowedExtensions].map(e=>"."+e).join(",")):"";
+  const result=await api("/api/fs/list?path="+encodeURIComponent(path||"")+extParam);
   if(request!==requestSequence||!dialog)return;
   render(result,update);
  }catch(ex){g()?.toast?.("目录浏览失败："+ex.message,true);}

@@ -56,15 +56,15 @@ class GdalCoordinator:
     def __init__(self, total=4, viewport_limit=2, max_waiting_viewports=5,
                  background_limit=None, max_waiting_background=8):
         if not 0 < viewport_limit < total:
-            raise ValueError("必须为交互式数据查询保留 GDAL 执行名额")
+            raise ValueError("必须为交互式数据查询保留计算执行名额")
         if background_limit is None:
             background_limit = total - viewport_limit
         if isinstance(background_limit, bool) or not isinstance(background_limit, int):
-            raise ValueError("后台 GDAL 槽数量无效")
+            raise ValueError("后台计算槽数量无效")
         if background_limit < 1 or background_limit > total - viewport_limit:
-            raise ValueError("后台 GDAL 槽不能占用交互视口保留名额")
+            raise ValueError("后台计算槽不能占用交互视口保留名额")
         if isinstance(max_waiting_background, bool) or not isinstance(max_waiting_background, int) or max_waiting_background < 1:
-            raise ValueError("后台 GDAL 排队上限无效")
+            raise ValueError("后台计算排队上限无效")
         self.total = total
         self.viewport_limit = viewport_limit
         self.background_limit = background_limit
@@ -116,6 +116,15 @@ class GdalCoordinator:
             self._cond.notify_all()
             return count
 
+    def cancel_all(self):
+        with self._cond:
+            count = 0
+            for lease in self._leases:
+                lease.canceled.set()
+                count += 1
+            self._cond.notify_all()
+            return count
+
     def _cancel_message(self, kind):
         if kind == "background":
             return "后台 GIS 任务已取消"
@@ -124,11 +133,11 @@ class GdalCoordinator:
     @contextmanager
     def job(self, kind, owner, *, epoch=None, wait=3, cancel=None, yield_to_interactive=False):
         if kind not in ("viewport", "interactive", "background"):
-            raise ValueError("未知 GDAL 调度类型")
+            raise ValueError("未知空间调度类型")
         if yield_to_interactive and kind != "background":
-            raise ValueError("仅后台 GDAL 任务可让出名额")
+            raise ValueError("仅后台空间任务可让出名额")
         if not owner:
-            raise ValueError("GDAL任务必须绑定登录会话")
+            raise ValueError("空间任务必须绑定登录会话")
         if kind == "viewport":
             self.validate_epoch(epoch)
         elif epoch is not None:

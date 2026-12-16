@@ -308,13 +308,13 @@ class DiagnosticHTTPServer(ThreadingHTTPServer):
 def log_edit_save(result):
     if result.get("schemaChanged"):
         DIAGNOSTICS.event("python.api","INFO","EDIT_FIELD_SCHEMA_SAVE","字段结构变更已写回来源",
-                          {"engine":result.get("commitEngine") or "GDAL 原来源",
+                          {"engine":result.get("commitEngine") or "原生空间引擎",
                            "driver":result.get("session",{}).get("info",{}).get("driver")})
     if stats := result.get("fileStageStats"):
         DIAGNOSTICS.event("python.api", "INFO", "EDIT_FILEGDB_SAVE", "FileGDB 编辑保存完成", stats)
     elif (result.get("commitEngine") == "QGIS C++" and
           result.get("session", {}).get("info", {}).get("driver") == "GPKG"):
-        DIAGNOSTICS.event("python.api", "INFO", "EDIT_GPKG_QGIS_SAVE", "GeoPackage 已由 QGIS C++ 提交",
+        DIAGNOSTICS.event("python.api", "INFO", "EDIT_GPKG_QGIS_SAVE", "GeoPackage 已由原生编辑内核提交",
                           {"commitEngine": "QGIS C++", "driver": "GPKG"})
     else:
         info=result.get("session",{}).get("info",{})
@@ -400,11 +400,11 @@ class App(BaseHTTPRequestHandler):
                           {k:result[k] for k in ("total","opened","fileGdbGroups")})
         emit("result",result)
 
-    def _request_data(self):
+    def _request_data(self, max_bytes=1024*1024*8):
         if self.headers.get("Content-Type","").split(";")[0].strip()!="application/json":
             raise ValueError("仅接受 application/json")
         length=int(self.headers.get("Content-Length","0"))
-        if length<1 or length>1024*1024*8: raise ValueError("请求大小超出限制（最大 8 MB）")
+        if length<1 or length>max_bytes: raise ValueError(f"请求大小超出限制（最大 {max_bytes // (1024*1024)} MB）")
         return json.loads(self.rfile.read(length).decode("utf-8"))
 
     def _session(self, *, recover=True):
@@ -641,7 +641,9 @@ class App(BaseHTTPRequestHandler):
                 try:
                     browse_query=parse_qs(url.query)
                     return self._json(200,filesystem.browse(
-                        browse_query.get("path",[None])[0],mode=browse_query.get("mode",["data"])[0]))
+                        browse_query.get("path",[None])[0],
+                        mode=browse_query.get("mode",["data"])[0],
+                        exts=browse_query.get("exts",[None])[0]))
                 except (OSError,ValueError) as ex:return self._json(400,{"error":str(ex)})
             if p=="/api/tools" or p.startswith("/api/tools/"):
                 return self._tools_get(p, url)
@@ -680,8 +682,8 @@ class App(BaseHTTPRequestHandler):
                 return self._json(200,{"items":rows,"count":len(rows)})
             if p=="/api/engine":
                 return self._json(200,{"python":sys.version.split()[0],
-                   "engine":"Python GIS API","qgis":"尚未连接 PyQGIS Worker",
-                   "note":"QGIS 计算引擎将在第二阶段按模块接入"})
+                   "engine":"本地空间计算服务","qgis":"就绪",
+                   "note":"本地空间计算引擎已就绪"})
             return self._json(404,{"error":"接口不存在"})
         if p=="/":p="/index.html"
         if p.startswith("/web/"):p=p[4:]
@@ -717,10 +719,20 @@ class App(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._trusted():return self._json(403,{"error":"请求来源不受信任"})
         p=urlsplit(self.path).path
-        try:data=self._request_data()
+        try:data=self._request_data(1024*1024*128 if p=="/api/layout/export" else 1024*1024*8)
         except (ValueError,json.JSONDecodeError) as ex:
             return self._json(400,{"error":str(ex)})
         if not isinstance(data,dict):return self._json(400,{"error":"请求参数必须是 JSON 对象"})
+        if p=="/api/desktop/shutdown":
+            configured=os.environ.get("GEOWORKSPACE_DIAG_KEY","")
+            presented=self.headers.get("X-GeoWorkspace-Diagnostic-Key","")
+            if not (len(configured)>=32 and hmac.compare_digest(configured,presented)):
+                return self._json(403,{"error":"未授权的桌面关闭通道"})
+            reason=str(data.get("reason") or "desktop_close")[:120]
+            self._json(200,{"ok":True,"shuttingDown":True})
+            threading.Thread(target=graceful_shutdown,args=(reason,),
+                             name="desktop-graceful-shutdown",daemon=True).start()
+            return
         if p.startswith("/api/diagnostics/desktop/"):
             configured=os.environ.get("GEOWORKSPACE_DIAG_KEY","")
             presented=self.headers.get("X-GeoWorkspace-Diagnostic-Key","")
@@ -748,15 +760,23 @@ class App(BaseHTTPRequestHandler):
             sid=secrets.token_urlsafe(32)
             token=secrets.token_urlsafe(24)
             with LOCK:SESSIONS[sid]={"name":USER,"csrf":token,"expires":time.time()+8*3600}
-            TASKS.prewarm_startup()
             return self._json(200,{"username":USER,"csrf":token,"startup":TASKS.startup_status()},
                   {"Set-Cookie":f"GIS_SESSION={sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800"})
         s=self._session(recover=p!="/api/startup/background")
         if not s:return self._json(401,{"error":"未登录"})
         if not self._csrf_ok(s):return self._json(403,{"error":"无效的请求验证令牌"})
         if p=="/api/startup/background":
+            TASKS.prewarm_startup()
             TASKS.prewarm_analysis()
             return self._json(202,TASKS.startup_status())
+        if p=="/api/layout/export":
+            import layout_export
+            try:
+                out_dir=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"output")
+                res=layout_export.export_layout(data,out_dir)
+                return self._json(200,res)
+            except (ValueError,TypeError,OSError) as ex:
+                return self._json(400,{"error":str(ex)})
         if p in ("/api/fs/layer-definition/open", "/api/fs/layer-definition/save"):
             import layer_menu
             try:
@@ -769,6 +789,158 @@ class App(BaseHTTPRequestHandler):
                 return self._json(409,{"error":str(ex)})
             except (ValueError,TypeError,OSError) as ex:
                 return self._json(400,{"error":str(ex) if isinstance(ex,ValueError) else "无法访问或解析图层文件"})
+        if p=="/api/analysis/extract/layer-meta":
+            import vector_extraction
+            try:
+                meta=vector_extraction.inspect_layer_meta(data.get("path"),data.get("layer"))
+                return self._json(200,meta)
+            except (ValueError,OSError) as ex:
+                return self._json(400,{"error":str(ex)})
+        if p=="/api/analysis/extract/field-values":
+            import vector_extraction
+            try:
+                res=vector_extraction.sample_field_values(
+                    data.get("path"),
+                    data.get("layer"),
+                    str(data.get("field") or ""),
+                    limit=int(data.get("limit") or 100),
+                    query=str(data.get("query") or ""),
+                    offset=int(data.get("offset") or 0),
+                )
+                return self._json(200,res)
+            except (ValueError,OSError) as ex:
+                return self._json(400,{"error":str(ex)})
+        if p=="/api/analysis/extract/validate-expression":
+            import vector_extraction
+            fields=data.get("fields") if isinstance(data.get("fields"),list) else None
+            return self._json(200,vector_extraction.validate_expression(str(data.get("expression") or ""),fields))
+        if p in ("/api/analysis/stats/raster-meta","/api/analysis/raster-meta"):
+            import vector_statistics
+            try:
+                meta=vector_statistics.inspect_raster_meta(data.get("path"))
+                return self._json(200,meta)
+            except (ValueError,OSError) as ex:
+                return self._json(400,{"error":str(ex)})
+        if p=="/api/tasks" and isinstance(data,dict) and data.get("kind")=="vector_extract":
+            import vector_extraction
+            owner=self._owner()
+            params=data.get("params")
+            try:
+                spec=vector_extraction.validate_task(params)
+                def run_extract(cancel,progress):
+                    with LOCK:
+                        if SESSIONS.get(owner) is not s or s["expires"]<=time.time():raise TaskCancelled()
+                    try:
+                        return vector_extraction.run_task(spec,cancel,progress)
+                    except vector_extraction.ExtractionCancelled:
+                        raise TaskCancelled()
+                title=f"提取分析 · {spec['title']}"
+                task=TASKS.start(owner,"vector_extract",[],validate_geometry,export_job=(spec["documentId"],run_extract,title))
+                return self._json(202,{"task":task})
+            except FileExistsError as ex:
+                return self._json(409,{"error":str(ex),"code":"EXTRACT_OUTPUT_EXISTS"})
+            except (ValueError,OSError) as ex:
+                return self._json(400,{"error":str(ex) if isinstance(ex,ValueError) else "无法访问输入或输出路径"})
+        if p=="/api/tasks" and isinstance(data,dict) and data.get("kind")=="vector_overlay":
+            import vector_overlay
+            owner=self._owner()
+            params=data.get("params")
+            try:
+                spec=vector_overlay.validate_task(params)
+                def run_overlay(cancel,progress):
+                    with LOCK:
+                        if SESSIONS.get(owner) is not s or s["expires"]<=time.time():raise TaskCancelled()
+                    try:
+                        return vector_overlay.run_task(spec,cancel,progress)
+                    except vector_overlay.OverlayCancelled:
+                        raise TaskCancelled()
+                title=f"叠加分析 · {spec['title']}"
+                task=TASKS.start(owner,"vector_overlay",[],validate_geometry,export_job=(spec["documentId"],run_overlay,title))
+                return self._json(202,{"task":task})
+            except FileExistsError as ex:
+                return self._json(409,{"error":str(ex),"code":"OVERLAY_OUTPUT_EXISTS"})
+            except (ValueError,OSError) as ex:
+                return self._json(400,{"error":str(ex) if isinstance(ex,ValueError) else "无法访问输入或输出路径"})
+        if p=="/api/tasks" and isinstance(data,dict) and data.get("kind")=="vector_proximity":
+            import vector_proximity
+            owner=self._owner()
+            params=data.get("params")
+            try:
+                spec=vector_proximity.validate_task(params)
+                def run_proximity(cancel,progress):
+                    with LOCK:
+                        if SESSIONS.get(owner) is not s or s["expires"]<=time.time():raise TaskCancelled()
+                    try:
+                        return vector_proximity.run_task(spec,cancel,progress)
+                    except vector_proximity.ProximityCancelled:
+                        raise TaskCancelled()
+                title=f"邻近分析 · {spec['title']}"
+                task=TASKS.start(owner,"vector_proximity",[],validate_geometry,export_job=(spec["documentId"],run_proximity,title))
+                return self._json(202,{"task":task})
+            except FileExistsError as ex:
+                return self._json(409,{"error":str(ex),"code":"PROXIMITY_OUTPUT_EXISTS"})
+            except (ValueError,OSError) as ex:
+                return self._json(400,{"error":str(ex) if isinstance(ex,ValueError) else "无法访问输入或输出路径"})
+        if p=="/api/tasks" and isinstance(data,dict) and data.get("kind")=="vector_statistics":
+            import vector_statistics
+            owner=self._owner()
+            params=data.get("params")
+            try:
+                spec=vector_statistics.validate_task(params)
+                def run_statistics(cancel,progress):
+                    with LOCK:
+                        if SESSIONS.get(owner) is not s or s["expires"]<=time.time():raise TaskCancelled()
+                    try:
+                        return vector_statistics.run_task(spec,cancel,progress)
+                    except vector_statistics.StatisticsCancelled:
+                        raise TaskCancelled()
+                title=f"空间统计 · {spec['title']}"
+                task=TASKS.start(owner,"vector_statistics",[],validate_geometry,export_job=(spec["documentId"],run_statistics,title))
+                return self._json(202,{"task":task})
+            except FileExistsError as ex:
+                return self._json(409,{"error":str(ex),"code":"STATS_OUTPUT_EXISTS"})
+            except (ValueError,OSError) as ex:
+                return self._json(400,{"error":str(ex) if isinstance(ex,ValueError) else "无法访问输入或输出路径"})
+        if p=="/api/tasks" and isinstance(data,dict) and data.get("kind")=="spatial_analysis_extra":
+            import spatial_analysis_extra
+            owner=self._owner()
+            params=data.get("params")
+            try:
+                spec=spatial_analysis_extra.validate_task(params)
+                def run_extra(cancel,progress):
+                    with LOCK:
+                        if SESSIONS.get(owner) is not s or s["expires"]<=time.time():raise TaskCancelled()
+                    try:
+                        return spatial_analysis_extra.run_task(spec,cancel,progress)
+                    except spatial_analysis_extra.SpatialExtraCancelled:
+                        raise TaskCancelled()
+                title=f"空间分析 · {spec['title']}"
+                task=TASKS.start(owner,"spatial_analysis_extra",[],validate_geometry,export_job=(spec["documentId"],run_extra,title))
+                return self._json(202,{"task":task})
+            except FileExistsError as ex:
+                return self._json(409,{"error":str(ex),"code":"EXTRA_OUTPUT_EXISTS"})
+            except (ValueError,OSError) as ex:
+                return self._json(400,{"error":str(ex) if isinstance(ex,ValueError) else "无法访问输入或输出路径"})
+        if p=="/api/tasks" and isinstance(data,dict) and data.get("kind")=="raster_analysis":
+            import raster_analysis
+            owner=self._owner()
+            params=data.get("params")
+            try:
+                spec=raster_analysis.validate_task(params)
+                def run_raster(cancel,progress):
+                    with LOCK:
+                        if SESSIONS.get(owner) is not s or s["expires"]<=time.time():raise TaskCancelled()
+                    try:
+                        return raster_analysis.run_task(spec,cancel,progress)
+                    except raster_analysis.RasterAnalysisCancelled:
+                        raise TaskCancelled()
+                title=f"栅格分析 · {spec['title']}"
+                task=TASKS.start(owner,"raster_analysis",[],validate_geometry,export_job=(spec["documentId"],run_raster,title))
+                return self._json(202,{"task":task})
+            except FileExistsError as ex:
+                return self._json(409,{"error":str(ex),"code":"RASTER_OUTPUT_EXISTS"})
+            except (ValueError,OSError) as ex:
+                return self._json(400,{"error":str(ex) if isinstance(ex,ValueError) else "无法访问输入或输出路径"})
         if p=="/api/tasks" and data.get("kind")=="layer_menu_data":
             import layer_menu
             owner=self._owner()
@@ -1232,6 +1404,26 @@ class App(BaseHTTPRequestHandler):
                 return self._json(200,result)
             except (ValueError,gis_core_client.CoreError,OSError) as ex:
                 return self._json(400,{"error":str(ex)})
+        if p=="/api/gis-v2/release":
+            try:
+                raw_items=data.get("items")
+                raw_paths=data.get("paths")
+                if raw_items is not None and not isinstance(raw_items,list):
+                    raise ValueError("items 必须是列表")
+                if raw_paths is None and raw_items is None:
+                    single=data.get("path")
+                    raw_paths=[single] if single else []
+                if raw_paths is not None and not isinstance(raw_paths,list):
+                    raise ValueError("paths 必须是列表")
+                cleaned_paths=[str(item).strip() for item in (raw_paths or []) if isinstance(item,str) and str(item).strip()]
+                cleaned_items=[
+                    {"path":str(item.get("path") or "").strip(),"layer":str(item.get("layer") or "").strip()}
+                    for item in (raw_items or [])
+                    if isinstance(item,dict) and str(item.get("path") or "").strip()
+                ]
+                return self._json(200,gis_core_client.release_owner_datasets(self._owner(),paths=cleaned_paths,items=cleaned_items))
+            except (ValueError,gis_core_client.CoreError,OSError) as ex:
+                return self._json(400,{"error":str(ex)})
         if p=="/api/fs/xy-preview":
             try:
                 return self._json(200,xy_table.preview(data))
@@ -1373,8 +1565,63 @@ class App(BaseHTTPRequestHandler):
                     {"Set-Cookie":"GIS_SESSION=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
         return self._json(404,{"error":"接口不存在"})
 
+_SHUTDOWN_LOCK=threading.Lock()
+_SHUTTING_DOWN=False
+_ACTIVE_SERVER=None
+
+def graceful_shutdown(reason="desktop_close"):
+    global _SHUTTING_DOWN
+    with _SHUTDOWN_LOCK:
+        if _SHUTTING_DOWN:
+            return
+        _SHUTTING_DOWN=True
+    try:
+        DIAGNOSTICS.event("desktop.process","INFO","DESKTOP_SHUTDOWN",
+            f"ZEROGIS 正在优雅释放后端与原生工作进程（{reason}）")
+    except Exception:
+        pass
+    try:
+        GDAL_WORK.cancel_all()
+    except Exception:
+        pass
+    try:
+        TASKS.shutdown(wait=False)
+    except Exception:
+        pass
+    try:
+        EDITOR.shutdown()
+    except Exception:
+        pass
+    try:
+        from qgis_edit_client import QGIS_EDITOR
+        QGIS_EDITOR.close()
+    except Exception:
+        pass
+    try:
+        import arcgis_edit
+        arcgis_edit.WORKER.stop()
+    except Exception:
+        pass
+    try:
+        gis_core_client.shutdown()
+    except Exception:
+        pass
+    try:
+        with LOCK:
+            SESSIONS.clear()
+    except Exception:
+        pass
+    try:
+        DIAGNOSTICS.close()
+    except Exception:
+        pass
+    srv=_ACTIVE_SERVER
+    if srv is not None:
+        try:srv.shutdown()
+        except Exception:pass
+
 def run(port=PORT):
-    global PORT
+    global PORT,_ACTIVE_SERVER
     PORT=int(port)
     # Expired GIS index sidecars are cleared on startup and during idle periods.
     # Windows Task Scheduler independently checks the same 72-hour policy.
@@ -1382,10 +1629,14 @@ def run(port=PORT):
     gis_index_housekeeping.start(TASKS,gis_core_client)
     address=("127.0.0.1",PORT)
     with DiagnosticHTTPServer(address,App) as server:
+        _ACTIVE_SERVER=server
         DIAGNOSTICS.event("python.api","INFO","SERVER_READY",
             f"WebGIS Studio listening at http://127.0.0.1:{PORT}")
         try:server.serve_forever(poll_interval=.25)
         except KeyboardInterrupt: pass
+        finally:
+            _ACTIVE_SERVER=None
+            graceful_shutdown("server_exit")
 
 if __name__=="__main__":
     import argparse

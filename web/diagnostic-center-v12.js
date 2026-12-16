@@ -17,14 +17,14 @@ modal.innerHTML=[
 "</div><div class='gw-diag-body'><aside class='gw-diag-side'>",
 "<div class='gw-diag-section'><b>实时监测</b><small>心跳 750ms / 超时 5s</small></div>",
 "<div id='gw-diag-services' class='gw-diag-services'>正在获取监测状态…</div>",
-"<div class='gw-diag-runtime' id='gw-diag-runtime'>GDAL 调度池：等待数据…</div>",
+"<div class='gw-diag-runtime' id='gw-diag-runtime'>空间引擎调度池：等待数据…</div>",
 "<div class='gw-diag-runtime' id='gw-diag-render-perf'>渲染性能：采样中…</div>",
 "<div class='gw-diag-separator'></div><div class='gw-diag-section'><b>授权监测范围</b><small>只读白名单</small></div>",
 "<div id='gw-diag-scopes' class='gw-diag-scopes'></div>",
 "<div class='gw-diag-separator'></div><div class='gw-diag-section'><b>日志存储</b><small>EXE / logs</small></div>",
 "<div class='gw-diag-log-path' id='gw-diag-log-path'>--</div>",
 "<button type='button' class='gw-btn gw-diag-copy-path' id='gw-diag-copy-path'>复制日志目录</button>",
-"<p class='gw-diag-advice'>所有日志均来自唯一的 Python 诊断中心，当前界面不允许添加监测器或日志通道。</p>",
+"<p class='gw-diag-advice'>所有日志均来自统一诊断中心，当前界面不允许添加监测器或日志通道。</p>",
 "</aside><main class='gw-diag-main'>",
 "<div class='gw-diag-main-head'><div><b>事件日志</b><small>查看已经落盘的原始结构化诊断事件</small></div>",
 "<label><input id='gw-diag-auto' type='checkbox' checked> 自动刷新</label></div>",
@@ -94,7 +94,7 @@ function startPerfProbe(){
 }
 const pretty=v=>Number(v||0).toLocaleString("zh-CN");
 const moduleNames=Object.freeze({
- "diagnostics.core":"诊断核心","python.api":"Python 服务","python.gdal":"GDAL 数据处理",
+ "diagnostics.core":"诊断核心","python.api":"本地计算服务","python.gdal":"空间数据处理",
  "python.tasks":"后台任务","desktop.ui":"桌面主线程","desktop.process":"桌面进程",
  "web.ui":"网页界面","web.gis":"GIS 地图控件"
 });
@@ -129,15 +129,15 @@ function showStatus(snapshot){
  put("gw-diag-rejected-count",pretty(snapshot.rejected));
  put("gw-diag-log-path",snapshot.logDirectory||"尚未获取日志目录");
  el("gw-diag-copy-path").disabled=!snapshot.logDirectory;
- put("gw-diag-connection","Python 服务已连接");
+ put("gw-diag-connection","本地计算服务已连接");
  el("gw-diag-connection").dataset.state="online";
  const list=el("gw-diag-services");list.replaceChildren();
  let healthy=0;
- const candidates=[["desktop.ui","WPF 主窗口","Dispatcher 主线程"],
-   ["web.ui","WebView2 页面","浏览器事件循环"],
-   ["web.gis","GIS 地图引擎","MapLibre / 渲染与交互"],
-   ["python.api","Python 服务","本地 API 与看门狗"],
-   ["python.gdal","GDAL / C++ 内核","空间索引与要素引擎"],
+ const candidates=[["desktop.ui","桌面主窗口","UI 主线程"],
+   ["web.ui","工作站界面","界面事件循环"],
+   ["web.gis","GIS 地图引擎","图形渲染与交互"],
+   ["python.api","本地计算服务","本地接口与守护进程"],
+   ["python.gdal","原生空间内核","空间索引与要素引擎"],
    ["python.tasks","后台任务中心","异步任务调度"],
    ["diagnostics.core","日志存储","多卷日志写入器"]];
  candidates.forEach(([component,title,subtitle])=>{
@@ -154,7 +154,7 @@ function showStatus(snapshot){
  });
  put("gw-diag-health-count",healthy+" / "+candidates.length);
   const pool=snapshot.gdalPool;
-  if(pool)put("gw-diag-runtime","GDAL 调度池 · 地图 "+pool.activeViewport+"/"+pool.viewportCapacity+
+  if(pool)put("gw-diag-runtime","空间引擎调度池 · 地图 "+pool.activeViewport+"/"+pool.viewportCapacity+
    "，后台 "+(pool.activeBackground??0)+"/"+(pool.backgroundCapacity??0)+
    "，任务总占用 "+pool.active+"/"+pool.totalCapacity+
    "，属性等待 "+pool.waitingInteractive+"，地图等待 "+pool.waitingViewport+

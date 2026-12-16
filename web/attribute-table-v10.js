@@ -600,7 +600,7 @@ function fetchRemote(layer,scope,host){
    }catch(error){
     if(controller.signal.aborted||error.name==="AbortError")return;
     const msg=error.message||"属性分页读取失败";
-    const transient=/503|504|超时|繁忙|稍后重试|GDAL任务队列/.test(msg);
+    const transient=/503|504|超时|繁忙|稍后重试|GDAL任务队列|空间任务队列/.test(msg);
     if(!transient||attempt===2){
      if(state.loading?.token===token){state.loading=null;state.error=msg;state.renderKey="";render(loading.host.id);}
      return;

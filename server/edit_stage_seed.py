@@ -275,6 +275,24 @@ class StageSeeds:
             if item is not None:
                 self._cleanup(item[0])
 
+    def discard_all(self):
+        with self.lock:
+            keys = set(self.pending) | set(self.ready) | set(self.outcomes)
+            keys.update(self.active)
+            run_lock = self.run_lock
+            run_folder = self.run_folder
+            self.run_lock = None
+            self.run_folder = None
+        for _, item in self._remove(keys).values():
+            if item is not None:
+                self._cleanup(item[0])
+        if run_lock is not None:
+            try:
+                run_lock.close()
+            except OSError:
+                pass
+        self._cleanup(run_folder)
+
     @contextmanager
     def take(self, sessions, *, report=False):
         layers = {self._key(session): session["layer"] for session in sessions}

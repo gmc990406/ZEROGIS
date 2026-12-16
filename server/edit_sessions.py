@@ -325,6 +325,12 @@ class EditorService:
                 pass
     def discard_prepared_tables(self,owner):
         if self.stage_seeds is not None:self.stage_seeds.discard_owner(owner)
+    def shutdown(self):
+        if self.stage_seeds is not None:
+            self.stage_seeds.discard_all()
+        with self.lock:
+            self.sessions.clear()
+            self.leases.clear()
     def recover_owner(self,owner,principal):
         cached=self.recovery_status.get(owner)
         if cached is not None:return cached

@@ -61,7 +61,7 @@ def _query(path,name,limit,bbox=None,after=None,fid_field=""):
     if after is not None:args+=["-where",f"{fid_field} > {after}"]
     args+=["-t_srs","EPSG:4326","-limit",str(limit),"-preserve_fid","-lco","RFC7946=YES"]
     raw=ogr.text_json("ogr2ogr.exe",*args,timeout=60,limit=16*1024*1024,allow_invalid_utf8=True)
-    if raw.get("type")!="FeatureCollection":raise ValueError("GDAL结果不是GeoJSON要素集合")
+    if raw.get("type")!="FeatureCollection":raise ValueError("空间引擎返回结果不是有效的要素集合")
     feats=raw.get("features",[])
     for f in feats:
         if f.get("id") is None:
@@ -120,7 +120,7 @@ def viewport(path,name,bbox,limit=STREAM_LIMIT,after=None):
         if any(not isinstance(fid,int) or isinstance(fid,bool) or fid<0 for fid in ids) or any(a>=b for a,b in zip(ids,ids[1:])):
             raise ValueError("源数据FID排序不稳定，已终止分页以避免丢失要素")
         if after is not None and ids[0]<=after:
-            raise ValueError("GDAL分页游标未生效，防止要素重复")
+            raise ValueError("分页游标未生效，已中止以防止要素重复")
     next_cursor=feats[-1]["id"] if field and feats else None
     return {"layer":layer["name"],"count":len(feats),"limit":limit,
             "possiblyMore":len(feats)>=limit,"nextCursor":next_cursor,

@@ -169,7 +169,7 @@ function renderFieldMap(spec){
  wrap._items=items;
  const help=document.createElement("p");
  help.className="toolbox-help";
- help.textContent="省略则输出全部字段。源字段必须来自当前图层的 OGR 元数据。新名称只允许字母、数字和下划线，不能重复。不支持字段表达式。";
+ help.textContent="省略则输出全部字段。源字段必须来自当前图层的字段元数据。新名称只允许字母、数字和下划线，不能重复。不支持字段表达式。";
  const source=document.createElement("select");
  source.id="tool-field-source";
  source.setAttribute("aria-label","源字段");
@@ -227,7 +227,7 @@ function renderFieldPick(spec){
  wrap._items=items;
  const help=document.createElement("p");
  help.className="toolbox-help";
- help.textContent=spec.hint||"留空则保留该图层全部字段，并统一加上可核对前缀。只允许选择 OGR 元数据中的字段，不能输入表达式或 SQL。";
+ help.textContent=spec.hint||"留空则保留该图层全部字段，并统一加上可核对前缀。只允许选择图层元数据中的字段，不能输入表达式或 SQL。";
  const source=document.createElement("select");
  source.setAttribute("aria-label",spec.title||"字段");
  const add=button("加入字段");

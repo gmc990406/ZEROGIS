@@ -129,7 +129,7 @@ def _publish(staging, target):
     if target.exists() or target.is_symlink():
         raise FileExistsError("同名成果文件已存在，禁止自动覆盖")
     if not staging.is_file() or staging.is_symlink():
-        raise ValueError("GDAL 未生成矢量成果")
+        raise ValueError("空间引擎未生成矢量成果")
     length = staging.stat().st_size
     if length < 32 or length > _MAX_BYTES:
         raise ValueError("转换结果为空或超过 512 MiB 安全上限")
@@ -264,7 +264,7 @@ def read_fields(source, layer):
         if name in seen:
             raise ValueError("源图层存在重复字段名，不能安全选择")
         if len(name) > 200 or any(ord(ch) < 32 for ch in name):
-            raise ValueError("OGR 字段名无法安全引用")
+            raise ValueError("图层字段名无法安全引用")
         seen.add(name)
         width = item.get("width")
         if isinstance(width, bool) or not isinstance(width, int) or width <= 0:
@@ -316,7 +316,7 @@ def _compile_where(raw, by_name):
     if op != "=":
         raise ValueError("等值筛选只允许运算符 =")
     if not isinstance(field, str) or field not in by_name:
-        raise ValueError("筛选字段不在所选图层的 OGR 元数据中")
+        raise ValueError("筛选字段不在所选图层的元数据中")
     if not isinstance(value, str) or value == "":
         raise ValueError("等值筛选不支持空字符串")
     meta = by_name[field]
@@ -374,7 +374,7 @@ def validate_plan(params, feature_count, fields):
             raise ValueError("输出字段项必须是对象")
         source_name = item.get("source")
         if not isinstance(source_name, str) or source_name not in by_name:
-            raise ValueError("字段不在所选图层的 OGR 元数据中")
+            raise ValueError("字段不在所选图层的元数据中")
         if source_name in seen_source:
             raise ValueError("输出字段重复选择了同一个源字段")
         seen_source.add(source_name)

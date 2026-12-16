@@ -111,8 +111,16 @@ window.ZGWindowChrome=Object.freeze({
   }
  }
 });
-document.querySelectorAll("#zg-window-controls [data-zg-window-action]").forEach(button=>{
+document.querySelectorAll("#zg-window-controls [data-zg-window-action], #zg-login-window-controls [data-zg-window-action]").forEach(button=>{
  button.addEventListener("click",()=>zgSendWindowAction(button.dataset.zgWindowAction));
+});
+document.querySelectorAll("#login-screen .zg-login-top, #login-screen .zg-login-art").forEach(zone=>{
+ zone.addEventListener("pointerdown",event=>{
+  if(!document.documentElement.classList.contains("zg-desktop-host")||
+     event.button!==0 || !event.isPrimary)return;
+  if(event.target.closest('button,a,input,select,textarea,label,[role="button"],#zg-login-theme-switch,#zg-login-window-controls'))return;
+  zgSendWindowAction("drag");
+ });
 });
 document.querySelector(".app-shell > .titlebar")?.addEventListener("pointerdown",event=>{
  if(!document.documentElement.classList.contains("zg-desktop-host")||
@@ -168,12 +176,20 @@ function zgAwaitNativeWorkspaceReady(){
  });
 }
 let entranceRun=null;
+function zgNotifyLoginPainted(){
+ const post=window.chrome?.webview?.postMessage;
+ if(typeof post!=="function")return;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  try{window.chrome?.webview?.postMessage({type:"zg-login-ready"});}catch(_){}
+ }));
+}
 function showLogin(){
  entranceRun?.abort();entranceRun=null;window.ZGEntrance?.cancel();
  window.GWDiagnostics?.pause();window.GWFileBrowser?.close?.();window.GWInteraction?.clear();S.csrf=null;
  window.GeoWorkspaceBottom?.close?.();window.GeoWorkspaceTasks?.reset?.();window.GeoWorkspaceContext?.close?.();
  $("login-screen").hidden=false;$("app-shell").hidden=true;zgSendWindowState(false);
  applyRememberedCreds();
+ zgNotifyLoginPainted();
 }
 const zgRuntimeSettled=state=>state==="ready"||state==="unavailable";
 async function zgAwaitStartupRuntime(initial,signal,onStatus){
@@ -208,7 +224,7 @@ async function zgAwaitStartupRuntime(initial,signal,onStatus){
 }
 function zgAwaitMapFrame(signal){
  const map=S.map?.raw;
- if(!map)return Promise.reject(Error("地图渲染器未启动，请检查 WebView2 后重试"));
+ if(!map)return Promise.reject(Error("地图渲染器未启动，请重启应用后重试"));
  if(S.map._ready||map.loaded())return Promise.resolve();
  return new Promise((resolve,reject)=>{
   const done=error=>{
@@ -232,8 +248,8 @@ function zgPrepareBackground(csrf){
  else setTimeout(prepare,0);
 }
 async function showApp(name,csrf,animate=true,initialStartup={}){
- // The very first visual frame after authentication is ALWAYS the GIS splash,
- // never a fullscreen-stretched login form while WPF maximizes.
+ // Cover compact login -> wait for native maximize -> notify WPF once full-screen entrance
+ // is painted -> mount app-shell & render first map frame -> smooth fade out.
  const shell=$("app-shell");
  if(animate){
   window.ZGEntrance?.play();
@@ -243,9 +259,6 @@ async function showApp(name,csrf,animate=true,initialStartup={}){
  const started=performance.now();
  entranceRun?.abort();
  const run=entranceRun=new AbortController();
- const syncRuntime=status=>window.ZGEntrance?.runtimeStatus(status);
- syncRuntime(initialStartup);
- const preparing=zgAwaitStartupRuntime(initialStartup,run.signal,syncRuntime);
  try{
   if(!built){
    try{window.maplibregl?.prewarm?.();}
@@ -253,8 +266,10 @@ async function showApp(name,csrf,animate=true,initialStartup={}){
   }
   await zgAwaitNativeWorkspaceReady();
   window.ZGEntrance?.nativeReady();
-  // Startup progress is grounded in actual GWExtensions.install() registrations.
-  // The registry may have completed before login: use its settled snapshot.
+  if(animate && typeof window.chrome?.webview?.postMessage==="function"){
+   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+   try{window.chrome.webview.postMessage({type:"zg-entrance-painted"});}catch(_){}
+  }
   const plugins=await (window.GWExtensionLoader?.ready||Promise.resolve({error:"扩展加载器未启动"}));
   if(run.signal.aborted)throw Error("工作站准备已中止");
   window.ZGEntrance?.pluginsComplete(plugins?.error);
@@ -264,26 +279,21 @@ async function showApp(name,csrf,animate=true,initialStartup={}){
   shell.inert=true;
   $("app-shell").hidden=false;
   if(!built){built=true;init();}
-  else setTimeout(()=>S.map?.invalidateSize(),100);
-  const frame=zgAwaitMapFrame(run.signal).then(()=>{
-   const ms=Math.round(performance.now()-started);
-   window.ZGEntrance?.mapReady();
-   window.GWDiagnostics?.emit("web.gis","INFO","STARTUP_MAP_FRAME","工作站地图首帧已就绪",{firstFrameMs:ms});
-   return ms;
-  });
-  const [runtime,firstFrameMs]=await Promise.all([preparing,frame]);
+  else setTimeout(()=>S.map?.invalidateSize(),60);
+  await zgAwaitMapFrame(run.signal);
+  const firstFrameMs=Math.round(performance.now()-started);
+  window.ZGEntrance?.mapReady();
+  window.GWDiagnostics?.emit("web.gis","INFO","STARTUP_MAP_FRAME","工作站地图首帧已就绪",{firstFrameMs});
   if(run.signal.aborted)throw Error("工作站准备已中止");
   if(animate)await window.ZGEntrance?.ready();
   if(run.signal.aborted)throw Error("工作站准备已中止");
   shell.inert=false;
   $("global-search-trigger")?.focus({preventScroll:true});
   window.GWDiagnostics?.emit("web.ui","INFO","STARTUP_WORKSPACE_TIMING","工作站入场结束",{
-   elapsedMs:Math.round(performance.now()-started),firstFrameMs,qgis:runtime.qgis,native:runtime.native
+   elapsedMs:Math.round(performance.now()-started),firstFrameMs,mode:"non-blocking-prewarm"
   });
   zgPrepareBackground(csrf);
   if(plugins?.error)toast("部分插件未加载："+plugins.error,true);
-  const issues=[["qgis","QGIS C++"],["native","原生 GIS"]].filter(([key])=>runtime[key]!=="ready");
-  if(issues.length)toast(issues.map(([key,label])=>label+(runtime[key]==="timeout"?"准备超时":"准备失败")).join("，")+"。相关操作将在使用时重新尝试。",true);
  }catch(error){
   // Restore the compact login rather than revealing a broken/clipped GIS UI.
   if(entranceRun===run){
@@ -363,7 +373,7 @@ const legacyConfig={
 "地图":[["剪贴板",[["剪切","pencil","cutfeature"],["复制","file-json","copyfeature"],["粘贴","plus","pastefeature"],["复制路径","folder-open","copyfeaturepath"]]],["地图文档",[["新建地图","map","newmap"],["打开本地文件","folder-open","openfile"],["新建本地文件","plus-circle","createfile"]]],["图层",[["添加数据","layers","adddata"],["GeoJSON","file-json","addgeojson"],["SHP 文件","database","addshp"]]],["地图导航",[["平移","mouse-pointer","navpan"],["识别","crosshair","identify"],["定位","map-pinned","locate"],["全图","maximize","fit"],["放大","zoom-in","zoomin"],["缩小","zoom-out","zoomout"],["框放大","zoom-in","zoomboxin"],["框缩小","zoom-out","zoomboxout"]]],["选择",[["选择","mouse-pointer-2","select"],["选择方式","settings-2","selectmode"],["多边形选","pentagon","selectpolygon"],["按属性","search","selectattr"],["按位置","map-pinned","selectloc"],["框选","pentagon","selectbox"],["清除选择","x","clearselect"]]],["量测",[["距离","ruler","measure"],["面积","pentagon","measurearea"],["要素","mouse-pointer","measurefeature"]]],["工具",[["标记","crosshair","marker"]]],["样式",[["符号库管理","palette","symbolLibrary"]]]],
 "数据":[["本地文件",[["打开文件","folder-open","openfile"],["新建文件","plus-circle","createfile"],["GeoJSON 导入","file-json","addgeojson"],["SHP 文件","database","addshp"]]],["工作区",[["演示数据","layers","demo"],["属性表","table-2","data"],["导出 GeoJSON","file-down","export"]]],["连接",[["Python 状态","cpu","engine"]]]],
 "编辑":[["创建要素",[["选择","mouse-pointer","select"],["绘制点","crosshair","point"],["绘制线","route","line"],["绘制面","pentagon","polygon"]]],["编辑历史",[["结束绘制","check-circle-2","finish"],["撤销","rotate-ccw","undo"],["重做","rotate-cw","redo"]]]],
-"空间分析":[["矢量处理",[["属性查询","search","query"],["几何检查","shield-check","quality"],["缓冲区","route","planned"]]],["引擎",[["Python 引擎","cpu","engine"],["算法管理","settings-2","planned"]]]],
+"空间分析":[["矢量处理",[["属性查询","search","query"],["几何检查","shield-check","quality"],["缓冲区","route","planned"]]],["引擎",[["计算引擎","cpu","engine"],["算法管理","settings-2","planned"]]]],
 "质量检查":[["基础质检",[["立即检查","shield-check","quality"],["结果面板","list-check","qualityTab"],["质检规则","settings-2","rules"]]],["输出",[["质检报告","file-down","qaExport"],["任务记录","table-2","tasks"]]]],
 "视图":[["工作区",[["图层面板","panel-left","left"],["属性检查器","panel-right","right"],["底部属性表","table-2","bottom"]]],["多文档",[["二维地图","map","map"],["属性数据","table-2","data"],["数据统计","database","inventory"]]]]
 };
@@ -376,8 +386,8 @@ const commands=[
  ["加载演示数据","demo","数据"],["全图显示","fit","地图"],["属性查询","query","数据"],["基础几何质检","quality","质检"],
   ["新建书签","bookmarkAdd","地图导航"],["管理书签","bookmarkManage","地图导航"],
  ["绘制点","point","编辑"],["绘制线","line","编辑"],["绘制面","polygon","编辑"],["撤销","undo","编辑"],["重做","redo","编辑"],
- ["导出 GeoJSON","export","数据"],["符号编辑","style","图层"],["查看 Python 引擎","engine","系统"],["打开任务中心","tasks","系统"],
- ["显示属性表","bottom","视图"],["控件与主题管理","uimanager","系统"],["添加 TIF","addtif","图层"]
+ ["导出 GeoJSON","export","数据"],["符号编辑","style","图层"],["查看计算引擎","engine","系统"],["打开任务中心","tasks","系统"],
+ ["显示属性表","bottom","视图"],["控件与主题管理","uimanager","系统"],["添加栅格数据","addraster","图层"],["添加 TIF","addtif","图层"]
 ];
 // Original command handlers remain registered for mapped real Ribbon actions.
 const existingCommands=new Set(commands.map(item=>item[1]));
@@ -385,7 +395,7 @@ for(const groups of Object.values(legacyConfig))for(const [group,items] of group
  for(const [label,,cmd] of items)if(!existingCommands.has(cmd)){
   existingCommands.add(cmd);commands.push([label,cmd,group]);
  }
-for(const [cmd,label] of [["zoomselected","缩放至所选要素"],["measurefeature","要素量测"],["prevview","上一视图"],["nextview","下一视图"],["setscale","缩放到比例尺"],["addtif","添加 TIF"],["createdata","新建数据"],["vctimport","VCT 文件"],["pastespecial","选择性粘贴"]])
+for(const [cmd,label] of [["zoomselected","缩放至所选要素"],["measurefeature","要素量测"],["prevview","上一视图"],["nextview","下一视图"],["setscale","缩放到比例尺"],["addraster","添加栅格数据"],["addtif","添加 TIF"],["createdata","新建数据"],["vctimport","VCT 文件"],["pastespecial","选择性粘贴"]])
  if(!existingCommands.has(cmd)){existingCommands.add(cmd);commands.push([label,cmd,"地图"]);}
 let currentRibbonTab="地图";
 window.GWExtensions?.registerCore(config,id=>legacyCommand(id),commands);
@@ -397,16 +407,17 @@ function ribbonEntry([label,icon,cmd,meta],index=0){
  const attrs=menu?
   ' data-gw-ref-menu="'+escape(cmd)+'" data-gw-menu-targets="'+escape(meta.children.map(child=>child.target||child.command).filter(Boolean).join(" "))+'" aria-expanded="false" aria-haspopup="menu"':
   ' data-command="'+escape(mapped)+'"';
- return '<button type="button" class="ribbon-action'+(meta&&index===0?" is-featured":"")+'"'+attrs+
+ const iconOnly=Boolean(meta?.iconOnly);
+ return '<button type="button" class="ribbon-action'+(meta&&index===0?" is-featured":"")+(iconOnly?" gw-icon-only":"")+'"'+attrs+
    ' data-gw-ref-status="'+escape(status)+'" title="'+escape(tip)+'" aria-label="'+escape(tip)+'">'+
-   '<i data-icon="'+escape(window.ZGIcons?.forCommand(cmd,label,icon)||icon)+'" aria-hidden="true"></i><span>'+escape(label)+'</span>'+
+   '<i data-icon="'+escape(window.ZGIcons?.forCommand(cmd,label,icon)||icon)+'" aria-hidden="true"></i>'+(iconOnly?"":'<span>'+escape(label)+'</span>')+
    (menu?'<i class="gw-ribbon-chevron" data-icon="chevron-down" aria-hidden="true"></i>':
-    status==="placeholder"||status==="limited"?
+    !iconOnly&&(status==="placeholder"||status==="limited")?
     '<small class="gw-ribbon-state" aria-hidden="true">'+(status==="placeholder"?"待":"试")+'</small>':"")+'</button>';
 }
 const analysisReferenceColumns={"提取分析":[["g1-a1"],["g1-a2"],["g1-a3","g1-a4","g1-a5"]],"叠加分析":[["g2-a1"],["g2-a2"],["g2-a3","g2-a4","g2-a5"],["g2-a6","g2-a7","g2-a8"]],"邻近分析":[["g3-a1"],["g3-a2"],["g3-a3","g3-a4","g3-a5"]],"空间统计":[["g4-a1"],["g4-a2"],["g4-a3"],["g4-a4","g4-a5","g4-a6"]],"栅格分析":[["g5-a1"],["g5-a2","g5-a3","g5-a4"],["g5-a5","g5-a6","g5-a7"]],"密度与分布":[["g6-a1"],["g6-a2","g6-a3","g6-a4"]],"包络分析":[["g7-a1"]],"分析前处理":[["g8-a1","g8-a2","g8-a3"]]};
 const qualityReferenceColumns={"质检任务":[["g1-a1"],["g1-a2"],["g1-a3"]],"几何质量":[["g2-a1"],["g2-a2"],["g2-a3"],["g2-a4"]],"面域完整":[["g3-a1"],["g3-a2"]],"线网连通":[["g4-a1"],["g4-a2"],["g4-a3"],["g4-a4"]],"空间关系":[["g5-a1"],["g5-a2"],["g5-a3"],["g5-a4"]],"结果报告":[["g6-a1"],["g6-a2"],["g6-a3"],["g6-a4"]]};
-const cartographyReferenceColumns={"布局":[["g1-a1"]],"页面":[["g2-a1"],["g2-a2","g2-a3","g2-a4"]],"地图框":[["g3-a1"],["g3-a2","g3-a3","g3-a4"]],"地图整饰":[["g4-a1"],["g4-a2"],["g4-a3"]],"内容元素":[["g5-a1"],["g5-a2","g5-a3","g5-a4"]],"排版":[["g6-a1"],["g6-a2","g6-a3","g6-a4"],["g6-a5","g6-a6","g6-a7"]],"系列制图":[["g7-a1"],["g7-a2"],["g7-a3"]],"输出":[["g8-a1"],["g8-a2"]]};
+const cartographyReferenceColumns={"布局":[["g1-a1"]],"工具":[["g0-a1"],["g0-a2"],["g0-a3","g0-a4","g0-a5"],["g0-a6","g0-a7","g0-a8"]],"页面":[["g2-a1"],["g2-a2","g2-a3","g2-a4"]],"地图框":[["g3-a1"],["g3-a2"],["g3-a3"],["g3-a5","g3-a6","g3-a4"]],"地图整饰":[["g4-a1"],["g4-a2"],["g4-a3"]],"内容元素":[["g5-a3"],["g5-a1","g5-a2","g5-a4"]],"排版":[["g6-a2"],["g6-a3"],["g6-a8","g6-a4","g6-a5"],["g6-a9","g6-a7","g6-a6"]],"系列制图":[["g7-a1"],["g7-a2"],["g7-a3"]],"输出":[["g8-a1"],["g8-a2"]]};
 const editorReferenceColumns={"编辑会话":[["g1-a1"],["g1-a2"],["g1-a3"],["g1-undo","g1-redo"]],"选择":[["g2-a1"],["g2-a2","g2-a3","g2-a4"]],"要素编辑":[["g3-a1"],["g3-a2"],["g3-a3"],["g5-a1"],["g5-a4"],["g5-a5"]],"几何编辑":[["g4-a1"],["g4-a2"],["g4-a3"],["g4-a4"],["g4-a5"]],"移动变换":[["g5-a2"],["g5-a3"],["g5-a6"]],"捕捉":[]};
 const viewReferenceColumns={"面板":[["g1-a1"],["g1-a2"],["g1-a3"],["g1-a4"],["g1-a5"],["g1-a6"]]};
 const mapReferenceColumns={
@@ -653,10 +664,11 @@ function scheduleRibbonOverflow(){
 window.addEventListener("resize",scheduleRibbonOverflow);
 const ribbonTrackCache=new Map();
 let ribbonTabsSignature="";
+const HIDDEN_RIBBON_TABS=new Set(["质检"]);
 function ribbon(tab){
   const preserveTabFocus=Boolean(document.activeElement?.closest?.("#ribbon-tabs [data-tab]"));
   const contributions=window.GWExtensions?.layout?.()||config;
-  if(!contributions[tab])tab="地图";
+  if(!contributions[tab]||HIDDEN_RIBBON_TABS.has(tab))tab="地图";
   currentRibbonTab=tab;
   if(!["地图","分析","质检","制图","编辑","视图"].includes(tab))document.documentElement.style.removeProperty("--ribbon");
   window.GWReferenceRibbon?.close?.();
@@ -667,7 +679,7 @@ function ribbon(tab){
    contentEl.classList.toggle("gw-screenshot-ribbon",["地图","分析","质检","制图","编辑","视图"].includes(tab));
    contentEl.classList.toggle("gw-hybrid",gwHybridTabs.has(tab));
    for(const name of ["质检","制图","编辑","视图"])contentEl.classList.toggle({"质检":"gw-quality-screenshot","制图":"gw-cartography-screenshot","编辑":"gw-editor-screenshot","视图":"gw-view-screenshot"}[name],tab===name);
-  const tabKeys=Object.keys(contributions),nextTabsSig=tabKeys.join("\x1f");
+  const tabKeys=Object.keys(contributions).filter(t=>!HIDDEN_RIBBON_TABS.has(t)),nextTabsSig=tabKeys.join("\x1f");
   if(ribbonTabsSignature!==nextTabsSig||!tabsEl.children.length){
    ribbonTabsSignature=nextTabsSig;
    ribbonTrackCache.clear();
@@ -713,7 +725,7 @@ function init(){
    if(prefs.rightOpen&&!window.GWRightDock){$("right-dock").hidden=false;$("right-resize").hidden=false;}
    // Result panels are deliberately never restored at startup.
  }catch(_){}
- if(!window.GWMapLibre){toast("MapLibre WebGL GIS 引擎未加载",true);return;}
+ if(!window.GWMapLibre){toast("地图渲染引擎未加载",true);return;}
  const map=L.map("map",{zoomControl:false,attributionControl:false,doubleClickZoom:false});
  S.map=map;map.setView([32.05372,118.77350],15);
  window.GWLivePreview?.attach(map);
@@ -949,14 +961,18 @@ function renderBottom(){
  else $("bottom-panel-body").innerHTML=S.logs.map(x=>'<div class="property-row" style="padding:8px 13px"><span>'+escape(x.t)+'</span><strong style="flex:1;text-align:left">'+escape(x.msg)+'</strong></div>').join("")||'<div class="table-empty">暂无日志</div>';
 }
 function doc(t){
- S.doc=t;if(t==="map"&&window.GWDocuments?.activeId)window.GWDocuments.renderTabs();
+ S.doc=t;
+ if(t!=="layout")window.GWLayouts?.deactivate?.();
+ if(t==="map"&&window.GWDocuments?.activeId)window.GWDocuments.renderTabs();
   else document.querySelectorAll(".doc-tab").forEach(n=>n.classList.toggle("active",n.dataset.doc===t));
  $("map-stage").hidden=t!=="map";$("tabular-view").hidden=t!=="data";$("scene-placeholder").hidden=t!=="scene";
+ if($("layout-stage"))$("layout-stage").hidden=t!=="layout";
  if(t==="data"){if(window.GWAttributeTable)window.GWAttributeTable.render("table-standalone");else $("table-standalone").innerHTML=tableHtml();}
  if(t==="map")setTimeout(()=>S.map?.invalidateSize(),100);
 }
 function leftTab(t){
-  if(!["layers","markers","catalog","toolbox"].includes(t))return;
+  if(t==="toolbox")t="layers";
+  if(!["layers","markers","catalog"].includes(t))return;
   S.leftTab=t;
   document.querySelectorAll("[data-lefttab]").forEach(n=>n.classList.toggle("active",n.dataset.lefttab===t));
   ["layers","markers","catalog","toolbox"].forEach(name=>{const pane=$("left-"+name);if(pane)pane.hidden=name!==t;});
@@ -1092,7 +1108,7 @@ async function query(){
  toast("找到 "+r.count+" 个要素，已定位第一条");log("属性查询 "+term+"："+r.count+" 条");
  }catch(e){toast(e.message,true);}
 }
-async function engine(){try{const d=await api("/api/gis-v2/status");modal("GIS 原生引擎","主渲染：MapLibre GL JS 5.24 · WebGL\n后台：C++ GDAL/OGR "+(d.gdal||"未知")+"\nPython：仅作为 API 网关\n地图数据：MVT 矢量瓦片\n原始FID读取：只读");}catch(e){toast(e.message,true);}}
+async function engine(){try{const d=await api("/api/gis-v2/status");modal("GIS 原生引擎","主渲染：原生 GPU 矢量瓦片引擎\n后台：原生空间计算内核\n地图数据：矢量瓦片流式加载\n原始FID读取：只读");}catch(e){toast(e.message,true);}}
 function download(name,data){
  const content=typeof data==="string"?data:JSON.stringify(data,null,2);
  void window.GWDownloader?.download?.({name,content,mime:"application/json"});
@@ -1157,13 +1173,13 @@ async function legacyCommand(c){
  case"measure":S.draw=null;S.measuring=true;S.measureStart=null;return toast("地图上点击两点进行球面距离估算");
  case"export":if(!S.layers.length)return toast("请先加载数据");download("GeoWorkspace_演示要素.geojson",{type:"FeatureCollection",features:S.layers.flatMap(l=>l.features)});log("已导出 GeoJSON");return;
  case"qaExport":if(!S.quality)return toast("先运行质检");download("GeoWorkspace_基础质检.json",S.quality);return;
- case"rules":return modal("基础质检规则","已实现：坐标有效范围、空几何、线顶点数、面环闭合。\n专业宗地拓扑与 QGIS 质检规则尚未迁移。");
+ case"rules":return modal("基础质检规则","已实现：坐标有效范围、空几何、线顶点数、面环闭合。\n专业宗地拓扑与扩展质检规则正在陆续接入。");
  case"left":return togglePanel("left");case"right":return togglePanel("right");
  case"bottom":return window.GeoWorkspaceBottom?.isOpen?window.GeoWorkspaceBottom.close():bottomTab("attributes");
  case"catalog":return leftTab("catalog");case"layers":return leftTab("layers");
  case"tasks":return window.GeoWorkspaceTasks?.open();case"inventory":return window.GeoWorkspaceTasks?.start("inventory");case"map":return doc("map");case"data":return bottomTab("attributes");case"scene":return modal("功能规划","当前没有加载三维引擎，本阶段先保留完整二维地图。");
  case"help":return modal("操作说明","加载演示数据 → 图层管理 → 地图选择与属性表 → GIS 基础质检。\nCtrl+K 搜索功能。可拖动左右面板边缘。\n演示数据均为虚构数据。");
- case"planned":return modal("专业功能移植中","当前第一版用于验证 Web-first + WPF WebView2 + Python GIS API。\n真实 SHP/GPKG 工程、PyQGIS Processing、复杂编辑、三维场景、生产级质检仍需后续接入。");
+ case"planned":return modal("专业功能移植中","该专业功能模块正在持续迭代接入中。");
  default:return toast("暂不支持此命令");
  }
 }
@@ -1228,10 +1244,15 @@ function wire(){
  document.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>bottomTab(b.dataset.bottom));
  $("layer-list").onclick=e=>{
   const row=e.target.closest("[data-layer]");if(!row||e.target.closest(".gw-layer-grip"))return;
+  const mf=window.GWLayouts?.isActive?.()?window.GWLayouts.getSelectedMapFrame?.():null;
+  if(mf&&e.target.matches(".layer-check")){
+   window.GWLayouts.setMapFrameLayerOverride(mf.id,row.dataset.layer,{visible:e.target.checked});
+   return;
+  }
   const l=S.layers.find(x=>x.id===row.dataset.layer);if(!l)return;
   if(e.target.matches(".layer-check")){
    setLayersVisible([l],e.target.checked);
-   renderLayers();legend();log((l.visible?"显示":"隐藏")+"图层："+l.name);
+   renderLayers();legend();window.GWLayouts?.refreshMapFramesForDocument?.(window.GWDocuments?.activeId);log((l.visible?"显示":"隐藏")+"图层："+l.name);
     if(l.stream)window.GWViewport?.schedule?.();
   }else if(e.target.closest(".layer-more")){activate(l);if(l.kind==="table")bottomTab("attributes");else{const b=S.geo.get(l.id)?.getBounds();if(b?.isValid())S.map.fitBounds(b.pad(.20),{maxZoom:17});}}
   else activate(l);
@@ -1247,7 +1268,7 @@ function wire(){
   const g=S.geo.get(l.id);g?.eachLayer(n=>n.setStyle?.({color:l.color,fillColor:l.color,fillOpacity:l.opacity??.2}));if(l.nativeMvt)g?.setStyle?.({color:l.color,fillOpacity:l.opacity??.2});
   const out=e.target.closest(".inspector-control")?.querySelector("output");
   if(out)out.textContent=e.target.id==="symbol-color"?l.color:Math.round(l.opacity*100)+"%";
-  renderLayers();legend();window.GWProject?.noteEdit?.();
+  renderLayers();legend();window.GWLayouts?.refreshMapFramesForDocument?.(window.GWDocuments?.activeId);window.GWProject?.noteEdit?.();
  };
  // No persistent bottom tab/toggle exists. Dynamic panel has an explicit close/remove button.
  $("left-collapse").onclick=()=>togglePanel("left",true);$("left-show").onclick=()=>togglePanel("left",false);
@@ -1283,7 +1304,7 @@ document.addEventListener("gw:extensions-changed",()=>{
  if(r.remembered)applyRememberedCreds(r.remembered);
 }).catch(()=>showLogin());
 window.GeoWorkspace={get state(){return S;},loadDemo,command,quality,query,createGraphicLayer,
-  refresh(){updateSourceCaption();renderLayers();renderInspector();renderBottom();legend();window.GWEditor?.onLayersChanged?.();$("status-features").textContent=S.layers.some(x=>x.nativeMvt)?("WebGL 图层 · 加载中"):(countFeatures()+" 要素");window.GWMapLibre?.refreshStatus?.();},
+  refresh(){updateSourceCaption();renderLayers();renderInspector();renderBottom();legend();window.GWLayouts?.refreshMapFramesForDocument?.(window.GWDocuments?.activeId);window.GWEditor?.onLayersChanged?.();$("status-features").textContent=S.layers.some(x=>x.nativeMvt)?("WebGL 图层 · 加载中"):(countFeatures()+" 要素");window.GWMapLibre?.refreshStatus?.();},
   updateStreamStatus(){
    $("status-features").textContent=countFeatures().toLocaleString()+" 要素";
    window.GWLayerTree?.updateCounts?.();

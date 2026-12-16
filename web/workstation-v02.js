@@ -108,6 +108,7 @@ function remove(l){
   state.undone=state.undone.filter(d=>d.id!==l.id);
   if(state.layer?.id===l.id)state.layer=state.layers[0]||null;
   state.feature=null;
+  window.GWDocuments?.releaseUnusedSources?.([l]);
   redraw();G().log("移除工作区图层："+l.name);
  });
 }
@@ -888,7 +889,7 @@ $("task-center-list").addEventListener("click",async e=>{
   }catch(err){G().toast("复制失败："+err.message,true);}
  }
 });
-window.GeoWorkspaceTasks={open:openTaskPanel,close:closeTaskPanel,start:startTask,runMapTask,refresh:refreshTasks,addMapStage:addLocalMapStage,updateMapStage:updateLocalMapStage,removeMapStage:removeLocalMapStage,setMapStageCancel,closeMapStage,onDocumentChanged:renderGlassShield,deferUntilMapReady,get mapBusy(){return Boolean(glassShield&&!glassShield.hidden);},reset(){closeTaskPanel();tasks=[];liveTasks=[];seen.clear();trackedMapTaskIds.clear();followingMapTasks.clear();deferredMapSelectionTasks=[];localMapStages.clear();renderTasks();renderGlassShield();},get tasks(){return tasks;}};
+window.GeoWorkspaceTasks={open:openTaskPanel,close:closeTaskPanel,start:startTask,runMapTask,refresh:refreshTasks,addMapStage:addLocalMapStage,updateMapStage:updateLocalMapStage,removeMapStage:removeLocalMapStage,setMapStageCancel,closeMapStage,onDocumentChanged:renderGlassShield,deferUntilMapReady,get mapBusy(){return Boolean(glassShield&&!glassShield.hidden);},hasActiveTasks(){return liveTasks.some(taskActive)||Boolean(glassShield&&!glassShield.hidden);},async cancelAllActive(){const running=liveTasks.filter(taskActive);await Promise.allSettled(running.map(t=>call("/api/tasks/"+encodeURIComponent(t.id)+"/cancel","POST",{})));},reset(){closeTaskPanel();tasks=[];liveTasks=[];seen.clear();trackedMapTaskIds.clear();followingMapTasks.clear();deferredMapSelectionTasks=[];localMapStages.clear();renderTasks();renderGlassShield();},get tasks(){return tasks;}};
 let lastIdlePoll=0;
  setInterval(()=>{
   if(!S()?.csrf||$("app-shell").hidden)return;

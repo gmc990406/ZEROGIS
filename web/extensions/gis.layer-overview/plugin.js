@@ -14,7 +14,7 @@
    const text="图层："+layer.name+" · 类型："+(layer.kind||"未知")+
     " · 源记录："+total.toLocaleString()+
     (indexed===null?"":" · 空间索引："+indexed.toLocaleString())+
-    " · 当前选中："+selected+" · "+(layer.nativeMvt?"C++ MVT 只读":"临时绘制/内存图层");
+    " · 当前选中："+selected+" · "+(layer.nativeMvt?"原生矢量瓦片只读":"临时绘制/内存图层");
    context.toast(text);
   }
  });

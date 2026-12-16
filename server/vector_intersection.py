@@ -49,9 +49,9 @@ _RANK = {"point": 0, "line": 1, "poly": 2}
 
 def _require_engine():
     if not gdal_bridge.available():
-        raise ValueError("本机 GDAL 引擎不可用，不能计算相交")
+        raise ValueError("本机空间引擎不可用，不能计算相交")
     if not (gdal_bridge.GDAL_BIN / "gdal.exe").is_file():
-        raise ValueError("本机 GDAL 没有结构化相交命令")
+        raise ValueError("本机空间引擎缺少相交处理组件")
 
 
 def _layer_token(layer):
@@ -339,7 +339,7 @@ def _run(args):
 
 def _guard_size(path):
     if not path.is_file() or path.is_symlink():
-        raise ValueError("GDAL 未生成相交成果")
+        raise ValueError("空间引擎未生成相交成果")
     size = path.stat().st_size
     if size < 32 or size > MAX_OUTPUT_BYTES:
         raise ValueError("相交成果为空或超过 64 MiB 安全上限")

@@ -121,7 +121,7 @@ class QgisEditWorker:
                     except Empty:
                         if cancel is not None and cancel.is_set():
                             self.close()
-                            raise SourceError("EDIT_CANCELLED", "QGIS 编辑已取消，当前命令未提交")
+                            raise SourceError("EDIT_CANCELLED", "编辑操作已取消，当前命令未提交")
                         if time.monotonic() >= deadline:
                             raise TimeoutError("QGIS")
                 if raw is None:
@@ -130,9 +130,9 @@ class QgisEditWorker:
                 if reply.get("version") != 1 or reply.get("id") != request["id"]:
                     raise ValueError("QGIS protocol")
                 if not reply.get("ok"):
-                    message = ("QGIS C++ 未能完成暂存写入，原来源未修改"
+                    message = ("原生编辑内核未能完成暂存写入，原来源未修改"
                                if operation.startswith("file_") else
-                               "QGIS C++ 未能应用编辑，当前命令已撤回")
+                               "原生编辑内核未能应用编辑，当前命令已撤回")
                     raise SourceError(reply.get("code", "QGIS_EDIT_FAILED"), message)
                 if operation == "health":
                     self.engine = reply["result"]
@@ -143,7 +143,7 @@ class QgisEditWorker:
                 raise
             except (OSError, ValueError, KeyError):
                 self.close()
-                raise SourceError("QGIS_EDIT_UNAVAILABLE", "项目的 QGIS C++ 编辑运行时未响应，当前命令未提交") from None
+                raise SourceError("QGIS_EDIT_UNAVAILABLE", "原生编辑内核未响应，当前命令未提交") from None
 
 
 QGIS_EDITOR = QgisEditWorker()

@@ -188,7 +188,7 @@
       name: `${key}（自定义空间参考）`,
       en: key,
       kind: "custom",
-      datum: "按 GDAL / PROJ 定义",
+      datum: "按空间参考定义",
       unit: "按坐标系定义",
       proj: "自定义 EPSG 编码",
     };

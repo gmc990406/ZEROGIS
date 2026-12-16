@@ -1,7 +1,7 @@
 /* Native MapLibre renderer with a thin API adapter for existing GIS controls.
    IMPORTANT: Leaflet JS and Leaflet Canvas renderers are never loaded. */
 (()=>{"use strict";
-const GL=window.maplibregl;if(!GL)throw Error("MapLibre 未加载");
+const GL=window.maplibregl;if(!GL)throw Error("地图渲染引擎未加载");
 const layerShown=layer=>window.GeoWorkspace?.layerShown?.(layer)??layer.visible;
 // Keep local tile workers saturated without dispatching stale queued views.
 // A small bounded browser cache avoids re-fetching tiles when users pan back.

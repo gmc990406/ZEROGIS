@@ -740,9 +740,15 @@ def _remove_target(path: Path) -> None:
         shutil.rmtree(str(path), ignore_errors=False)
     elif path.exists():
         path.unlink()
-        if path.suffix.lower() == ".shp":
+        ext = path.suffix.lower()
+        if ext == ".shp":
             for side in (".dbf", ".shx", ".prj", ".cpg", ".qix"):
                 sp = path.with_suffix(side)
+                if sp.exists():
+                    sp.unlink(missing_ok=True)
+        elif ext in (".gpkg", ".sqlite", ".db"):
+            for suffix in ("-wal", "-shm", "-journal"):
+                sp = Path(str(path) + suffix)
                 if sp.exists():
                     sp.unlink(missing_ok=True)
 
@@ -1083,6 +1089,60 @@ def make_folder(parent_path: str, name: str) -> dict[str, Any]:
     return {"ok": True, "path": str(target), "name": clean}
 
 
+def _is_file_locked_externally(path: Path) -> bool:
+    if os.name != "nt" or not path.is_file():
+        return False
+    import ctypes
+    from ctypes import wintypes
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+        wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE,
+    ]
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    GENERIC_READ_WRITE = 0x80000000 | 0x40000000
+    OPEN_EXISTING = 3
+    FILE_ATTRIBUTE_NORMAL = 0x80
+    INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+    handle = kernel32.CreateFileW(str(path), GENERIC_READ_WRITE, 0, None, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, None)
+    if handle == INVALID_HANDLE_VALUE:
+        err = ctypes.get_last_error()
+        return err in (32, 33)  # ERROR_SHARING_VIOLATION / ERROR_LOCK_VIOLATION
+    kernel32.CloseHandle(handle)
+    return False
+
+
+def _assert_not_externally_locked(target: Path) -> None:
+    if target.is_dir():
+        is_gdb = target.suffix.lower() == ".gdb"
+        for root, _, files in os.walk(str(target)):
+            for fname in files:
+                fpath = Path(root) / fname
+                if is_gdb and fname.lower().endswith(".lock"):
+                    raise ValueError(f"数据库「{target.name}」存在活动锁文件（{fname}），正被其他软件占用，不允许删除")
+                if _is_file_locked_externally(fpath):
+                    raise ValueError(f"「{target.name}」中的文件「{fname}」正被其他软件占用，不允许删除")
+        return
+
+    candidates = [target]
+    ext = target.suffix.lower()
+    if ext == ".shp":
+        for side in (".dbf", ".shx", ".prj", ".cpg", ".qix"):
+            sp = target.with_suffix(side)
+            if sp.exists():
+                candidates.append(sp)
+    elif ext in (".gpkg", ".sqlite", ".db"):
+        for suffix in ("-wal", "-shm", "-journal"):
+            sp = Path(str(target) + suffix)
+            if sp.exists():
+                candidates.append(sp)
+    for fp in candidates:
+        if _is_file_locked_externally(fp):
+            raise ValueError(f"文件「{fp.name}」正被其他软件占用，不允许删除")
+
+
 def delete_catalog_item(payload: dict[str, Any]) -> dict[str, Any]:
     """Delete a local file, folder, database, or a layer/feature dataset inside a database."""
     target = _validate_abs_path(payload.get("path") or "")
@@ -1090,6 +1150,25 @@ def delete_catalog_item(payload: dict[str, Any]) -> dict[str, Any]:
     feature_dataset = str(payload.get("featureDataset") or "").strip()
     if not target.exists():
         raise ValueError("目标不存在")
+
+    import gis_core_client
+    usage = gis_core_client.is_in_use(target, layer=layer)
+    if usage.get("inUse"):
+        if layer:
+            raise ValueError(f"表/图层「{layer}」正在当前软件中使用，请先从图层树移除或结束编辑后再删除")
+        used_names = "、".join((usage.get("layers") or [])[:3])
+        suffix = f"（{used_names}）" if used_names else ""
+        raise ValueError(f"「{target.name}」中仍有图层正在当前软件中使用{suffix}，请先从图层树移除或结束编辑后再删除")
+
+    # Release only idle read-only handles from catalog browsing (never unregistering other active layers in the DB).
+    try:
+        keep_other = bool(layer and gis_core_client.is_in_use(target, layer="").get("inUse"))
+        gis_core_client.release_dataset(target, keep_registrations=keep_other)
+    except Exception as ex:
+        if type(ex).__name__ == "CoreBusy":
+            raise ValueError(str(ex)) from ex
+
+    _assert_not_externally_locked(target)
 
     ext = target.suffix.lower()
     if layer and ext in (".gdb", ".mdb", ".gpkg", ".sqlite", ".db"):

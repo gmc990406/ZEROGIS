@@ -320,6 +320,8 @@
 #ribbon-content:is(.gw-quality-screenshot,.gw-cartography-screenshot,.gw-editor-screenshot,.gw-view-screenshot) .ribbon-items.gw-map-cols{gap:2px}
 #ribbon-content:is(.gw-quality-screenshot,.gw-cartography-screenshot,.gw-editor-screenshot,.gw-view-screenshot) .gw-map-major>.ribbon-action.is-featured{padding-inline:2px;gap:6px}
 #ribbon-content:is(.gw-quality-screenshot,.gw-cartography-screenshot,.gw-editor-screenshot,.gw-view-screenshot) .gw-map-stack>.ribbon-action{padding-inline:1px;gap:2px}
+#ribbon-content.gw-cartography-screenshot .gw-map-stack>.ribbon-action.gw-icon-only{min-width:24px;width:auto;padding-inline:4px;justify-content:center;gap:2px}
+#ribbon-content.gw-cartography-screenshot .gw-map-stack>.ribbon-action.gw-icon-only[data-gw-ref-menu]{padding-right:13px;padding-left:4px}
 #ribbon-content:is(.gw-quality-screenshot,.gw-cartography-screenshot,.gw-editor-screenshot,.gw-view-screenshot) .ribbon-label{font-size:10.5px}
 #ribbon-content.gw-editor-screenshot .gw-map-major>.ribbon-action.is-featured{font-size:10px}
 #ribbon-content.gw-editor-screenshot :is(.gw-editor-choice-panel,.gw-editor-snap-panel){

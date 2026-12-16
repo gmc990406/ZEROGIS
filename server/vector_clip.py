@@ -49,9 +49,9 @@ _FORBIDDEN_ARGV = (
 
 def _require_engine():
     if not gdal_bridge.available():
-        raise ValueError("本机 GDAL 引擎不可用，不能计算裁剪")
+        raise ValueError("本机空间引擎不可用，不能计算裁剪")
     if not (gdal_bridge.GDAL_BIN / "gdal.exe").is_file():
-        raise ValueError("本机 GDAL 没有结构化裁剪命令")
+        raise ValueError("本机空间引擎缺少裁剪处理组件")
 
 
 def _layer_token(layer):
@@ -382,7 +382,7 @@ def _drop_nonpositive_polygons(path, layer, cancel):
 
 def _guard_size(path):
     if not path.is_file() or path.is_symlink():
-        raise ValueError("GDAL 未生成裁剪成果")
+        raise ValueError("空间引擎未生成裁剪成果")
     size = path.stat().st_size
     if size < 32 or size > MAX_OUTPUT_BYTES:
         raise ValueError("裁剪成果为空或超过 64 MiB 安全上限")

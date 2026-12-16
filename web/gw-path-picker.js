@@ -16,7 +16,7 @@
     { ext: ".gpkg", label: "GeoPackage (*.gpkg)" },
     { ext: ".shp", label: "Shapefile (*.shp)" },
     { ext: ".csv", label: "CSV 表格 (*.csv)" },
-    { ext: ".qmxd", label: "ZEROGIS 工程 (*.qmxd)" },
+    { ext: ".zgis", label: "ZEROGIS 工程 (*.zgis)" },
     { ext: "", label: "自定义扩展名 (*.*)" }
   ];
 
@@ -61,13 +61,22 @@
     if (!request) return Promise.resolve(null);
     if (active) active.close();
 
-    const mode = ["folder", "project", "data", "all", "save"].includes(options.mode) ? options.mode : "folder";
+    const mode = ["folder", "project", "data", "raster", "vector", "table", "all", "save"].includes(options.mode) ? options.mode : "folder";
     const choosingFolder = mode === "folder";
     const savingFile = mode === "save";
-    const title = String(options.title || (savingFile ? "保存文件" : choosingFolder ? "选择文件夹" : "选择文件"));
+    const title = String(options.title || (savingFile ? "保存文件" : choosingFolder ? "选择文件夹" : mode === "raster" ? "选择栅格文件" : mode === "vector" ? "选择矢量文件" : mode === "table" ? "选择表格文件" : "选择文件"));
     const eyebrow = String(options.eyebrow || (savingFile ? "ZEROGIS / SAVE FILE EXPLORER" : "ZEROGIS / PATH EXPLORER"));
     const workspaceOnly = Boolean(options.workspaceOnly);
     const saveFormats = savingFile ? normalizeSaveFormats(options) : [];
+    const allowAnySaveExt = savingFile && saveFormats.some(f => !f.ext);
+    const rawOpenExts = options.allowedExtensions || options.extensions || null;
+    const openAllowedExts = !savingFile && !choosingFolder && rawOpenExts
+      ? (Array.isArray(rawOpenExts) ? rawOpenExts : String(rawOpenExts).split(","))
+          .map(e => String(e || "").trim().toLowerCase())
+          .filter(Boolean)
+          .map(e => (e.startsWith(".") ? e : "." + e))
+      : null;
+    const openAllowedSet = openAllowedExts && openAllowedExts.length ? new Set(openAllowedExts) : null;
     const defaultExt = savingFile
       ? (options.defaultExt ? (String(options.defaultExt).startsWith(".") ? String(options.defaultExt) : "." + String(options.defaultExt)).toLowerCase() : (saveFormats[0]?.ext ?? ""))
       : "";
@@ -92,12 +101,20 @@
 
       const confirmLabel = String(options.confirmText || (savingFile ? "保存至此位置" : choosingFolder ? "使用此目录" : "选择文件"));
       const modeHint = savingFile
-        ? "保存路径模式：选择目录并在下方填写文件名与格式"
+        ? ("保存路径模式：仅支持 " + (allowAnySaveExt ? "自定义格式" : [...new Set(saveFormats.map(f => f.ext).filter(Boolean))].join(" / ")))
         : mode === "project"
-          ? "工程文件选择模式"
+          ? "工程文件选择模式（仅显示 .zgis 工程文件）"
           : choosingFolder
             ? "目录选择模式"
-            : "文件选择模式";
+            : openAllowedSet
+              ? ("文件选择模式（仅允许：" + [...openAllowedSet].slice(0, 8).join(" / ") + (openAllowedSet.size > 8 ? " 等" : "") + "）")
+              : mode === "raster"
+                ? "栅格文件选择模式（仅显示栅格影像与高程数据）"
+                : mode === "vector"
+                  ? "矢量文件选择模式（仅显示矢量图层与地理数据库）"
+                  : mode === "table"
+                    ? "属性表选择模式（仅显示表格与数据表文件）"
+                    : "文件选择模式";
 
       backdrop.innerHTML = `
         <section class="gw-dialog gw-explorer zg-path-picker" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -284,7 +301,15 @@
 
         try {
           const fsMode = savingFile ? "all" : mode;
-          const query = "/api/fs/list?mode=" + encodeURIComponent(fsMode) + "&path=" + encodeURIComponent(destination || "");
+          let fsExts = "";
+          if (savingFile && !allowAnySaveExt && knownExts.length) {
+            fsExts = knownExts.join(",");
+          } else if (openAllowedSet) {
+            fsExts = [...openAllowedSet].join(",");
+          }
+          const query = "/api/fs/list?mode=" + encodeURIComponent(fsMode) +
+            "&path=" + encodeURIComponent(destination || "") +
+            (fsExts ? "&exts=" + encodeURIComponent(fsExts) : "");
           const result = await request(query);
           if (closed || ticket !== serial) return;
 
@@ -329,7 +354,19 @@
             treeEl.append(makeTreeNode(frags[i], acc, Math.min(i - 1, 4), i === frags.length - 1));
           }
 
-          visibleItems = Array.isArray(result.items) ? result.items.filter(it => it?.path) : [];
+          visibleItems = Array.isArray(result.items) ? result.items.filter(it => {
+            if (!it?.path) return false;
+            if (it.folder) return true;
+            if (openAllowedSet) {
+              const nm = String(it.name || it.path || "").toLowerCase();
+              const dot = nm.lastIndexOf(".");
+              const ext = dot >= 0 ? nm.slice(dot) : "";
+              return openAllowedSet.has(ext);
+            }
+            if (mode === "raster") return it.type === "raster";
+            if (mode === "vector") return it.type === "vector" || it.dataset === true;
+            return true;
+          }) : [];
           for (const sub of visibleItems.filter(x => x.folder).slice(0, 35)) {
             treeEl.append(makeTreeNode(sub.name, sub.path, Math.min(4, frags.length), false));
           }
@@ -337,7 +374,16 @@
           // Center entries list
           entriesEl.replaceChildren();
           if (!visibleItems.length) {
-            entriesEl.innerHTML = `<div class="gw-empty-state">${choosingFolder ? "此目录没有子文件夹，可直接使用当前目录。" : "此目录没有匹配的项目"}</div>`;
+            const emptyMsg = choosingFolder
+              ? "此目录没有子文件夹，可直接使用当前目录。"
+              : mode === "raster"
+                ? "此目录没有匹配的栅格数据文件"
+                : mode === "vector"
+                  ? "此目录没有匹配的矢量数据文件"
+                  : mode === "table"
+                    ? "此目录没有匹配的表格数据文件"
+                    : "此目录没有匹配格式的文件";
+            entriesEl.innerHTML = `<div class="gw-empty-state">${emptyMsg}</div>`;
           } else {
             for (const item of visibleItems) {
               const isFolder = item.folder === true;

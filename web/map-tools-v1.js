@@ -761,7 +761,7 @@ function dropSwipe(payload,target){
 async function addSwipeData(side){
  if(!swipe)return;
  const before=new Set((st()?.layers||[]).map(layer=>layer.id));
- await window.GWSystem?.chooseLocal?.({command:"gis.ref-map.g7-a2",callback:async path=>{
+ await window.GWSystem?.chooseLocal?.({command:"gis.ref-map.g7-a2",allowedExtensions:["gpkg","shp","geojson","json","gdb","mdb","sqlite","db","kml","gml","tab","dxf","vct","tif","tiff","vrt","img","jp2","j2k","asc","dem","ecw","sid","nc","grd","ers","bil","bip","bsq","rst","png","jpg","jpeg","bmp"],callback:async path=>{
   const loaded=await window.GWSystem.loadFile(path,null,{deferViewUpdate:true});
   const layer=loaded?.layer;if(!layer||!swipe)return;
   if(layer.kind==="table"){removeEphemeral(layer.id);g()?.toast?.("无几何属性表不能参与卷帘。",true);return;}
@@ -927,7 +927,7 @@ function toggleCompareLayer(id){
 }
 async function addCompareData(){
  if(!compare)return;
- await window.GWSystem?.chooseLocal?.({command:"gis.ref-map.g7-a3",callback:async path=>{
+ await window.GWSystem?.chooseLocal?.({command:"gis.ref-map.g7-a3",allowedExtensions:["gpkg","shp","geojson","json","gdb","mdb","sqlite","db","kml","gml","tab","dxf","vct","tif","tiff","vrt","img","jp2","j2k","asc","dem","ecw","sid","nc","grd","ers","bil","bip","bsq","rst","png","jpg","jpeg","bmp"],callback:async path=>{
   const loaded=await window.GWSystem.loadFile(path,null,{deferViewUpdate:true});
   const layer=loaded?.layer;if(!layer||!compare)return;
   if(layer.kind==="table"){removeEphemeral(layer.id);g()?.toast?.("无几何属性表不能参与文档对比。",true);return;}

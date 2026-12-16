@@ -23,7 +23,7 @@
 <section class="layout">
 <aside class="sidebar">
   <div class="panel-title"><span class="micro">RESEARCH BUILD / V2</span><h1>WebGL 矢量地图</h1>
-    <p>真实 GDB → C++/GDAL → MVT → MapLibre。原始数据只读；现有 Leaflet 不受影响。</p></div>
+    <p>原生空间内核矢量瓦片流式渲染实验室，原始数据只读。</p></div>
   <div id="login-panel" class="auth-box" hidden>
     <h3>请登录本地工作站</h3>
     <input id="username" placeholder="用户名" autocomplete="username" value="admin">
@@ -66,7 +66,7 @@
     <h2>03 · 原始数据查询</h2>
     <div class="stat-grid">
       <div><span>渲染引擎</span><strong id="render-engine">—</strong></div>
-      <div><span>C++ Core</span><strong id="core-version">—</strong></div>
+      <div><span>原生内核</span><strong id="core-version">—</strong></div>
       <div><span>瓦片加载</span><strong id="tile-state">—</strong></div>
       <div><span>工作数据</span><strong id="source-count">0</strong></div>
     </div>
@@ -75,7 +75,7 @@
   <footer class="side-foot">免费开源 · 本地运行 · 独立依赖 · 预研环境</footer>
 </aside>
 <main class="map-wrap">
-  <div id="map" role="application" aria-label="MapLibre GL JS WebGL 矢量地图"></div>
+  <div id="map" role="application" aria-label="原生矢量瓦片地图"></div>
   <div class="map-status">
     <span class="status-dot" id="signal"></span><span id="message">等待地图初始化</span>
     <span id="coords"></span>

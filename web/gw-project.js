@@ -87,10 +87,12 @@ function buildEnvelope(){
  }
  if(!session.project_id||!snap.documents?.length||!snap.active_document_id)throw Error("PROJECT_SCHEMA_INVALID");
  return {warnings:snap.warnings||[],envelope:{
-  schema:"zerogis.project",schema_version:6,project_id:session.project_id,name:session.name||"未命名工程",
+  schema:"zerogis.project",schema_version:7,project_id:session.project_id,name:session.name||"未命名工程",
   saved_at:new Date().toISOString().replace(/\.\d{3}Z$/,"Z"),generation:session.generation,
   active_document_id:snap.active_document_id,path_policy:{file_reference_mode:"absolute"},
-  crs:{display:"EPSG:4326",authority:"EPSG",code:4326,geographic:true},documents:snap.documents
+  crs:{display:"EPSG:4326",authority:"EPSG",code:4326,geographic:true},documents:snap.documents,
+  layouts:window.GWLayouts?.captureSnapshot?.()||[],
+  active_layout_id:window.GWLayouts?.getActiveLayoutId?.()||null
  }};
 }
 function showWarnings(warnings){
@@ -408,6 +410,7 @@ async function restoreServerProject(project,projectPath,wait=null){
    return await window.GWSystem.blocking("正在恢复工程图层","bar",async handle=>{
     handle.step("正在恢复地图",0);
     const warnings=await window.GWDocuments.restoreSnapshot(project,{projectPath,wait:handle});
+    window.GWLayouts?.restoreSnapshot?.(project?.layouts||[],{activeLayoutId:project?.active_layout_id||null});
     const missing=(warnings||[]).some(item=>item?.code==="PROJECT_SOURCE_MISSING");
     handle.step(missing?"已完成，部分图层未载入":"工程图层已恢复",100);
     return warnings;
@@ -415,12 +418,15 @@ async function restoreServerProject(project,projectPath,wait=null){
   }
   const options={projectPath};
   if(wait)options.wait=wait;
-  return await window.GWDocuments.restoreSnapshot(project,options);
+  const warnings=await window.GWDocuments.restoreSnapshot(project,options);
+  window.GWLayouts?.restoreSnapshot?.(project?.layouts||[],{activeLayoutId:project?.active_layout_id||null});
+  return warnings;
  }finally{session._restoring=false;}
 }
 function blankSnapshot(){
  return {active_document_id:"map-1",documents:[{id:"map-1",name:"地图视图",order:0,
-  view:{center:[32.05372,118.7735],zoom:15},layers:[],bookmarks:[],markers:[],graphics:[],tool_results:[]}]};
+  view:{center:[32.05372,118.7735],zoom:15},layers:[],bookmarks:[],markers:[],graphics:[],tool_results:[]}],
+  layouts:[],active_layout_id:null};
 }
 async function confirmDirtyForReplace(){
  if(!session.project_id||!session.is_dirty)return {ok:true};
@@ -579,7 +585,51 @@ async function validate(){
   return {ok:true,result,warnings:built.warnings};
  });
 }
+function cleanupClientBeforeHostExit(){
+ try{window.GWDiagnostics?.pause?.();}catch(_){}
+ try{window.GWViewport?.cancel?.();}catch(_){}
+ try{window.GWDrawPreview?.cancel?.();}catch(_){}
+ try{window.GWLabels07?.dispose?.();}catch(_){}
+ try{window.GeoWorkspace?.state?.map?.raw?.remove?.();}catch(_){}
+}
 async function requestHostClose(){
+ if(session.operation!=="idle"){
+  toast("工程操作尚未完成，请先结束当前操作",true);
+  return false;
+ }
+ if(typeof window.GWEditor?.guardClose==="function"){
+  const editorOk=await window.GWEditor.guardClose();
+  if(!editorOk)return false;
+ }
+ if(window.GeoWorkspaceTasks?.hasActiveTasks?.()){
+  const proceed=await new Promise(resolve=>{
+   const backdrop=document.createElement("div");
+   backdrop.className="gw-backdrop";
+   backdrop.innerHTML='<div class="gw-dialog" style="width:min(440px,94vw)">'
+    +'<div class="gw-dialog-head"><div><div class="gw-mini-label">EXIT GUARD</div><h3>仍有后台任务正在运行</h3></div>'
+    +'<button type="button" class="gw-x" data-act="cancel" aria-label="关闭">×</button></div>'
+    +'<div class="gw-dialog-body"><p class="gw-info" style="margin:0">当前有正在执行的空间分析、导出或建索引任务。现在退出将中止这些任务并释放本地计算资源，确定要退出吗？</p></div>'
+    +'<div class="gw-dialog-foot"><button type="button" class="gw-btn" data-act="cancel">继续等待</button>'
+    +'<button type="button" class="gw-btn gw-primary" data-act="confirm">取消任务并退出</button></div></div>';
+   const done=ok=>{backdrop.remove();resolve(ok);};
+   backdrop.addEventListener("click",ev=>{
+    const act=ev.target.closest("[data-act]")?.dataset.act;
+    if(act==="confirm")done(true);
+    else if(act==="cancel"||ev.target===backdrop)done(false);
+   });
+   document.body.append(backdrop);
+  });
+  if(!proceed)return false;
+  try{await window.GeoWorkspaceTasks.cancelAllActive?.();}catch(_){}
+ }
+ if(session.project_id&&session.is_dirty){
+  const result=await close();
+  if(result?.ok!==true)return false;
+ }
+ cleanupClientBeforeHostExit();
+ return true;
+}
+async function _legacyRequestHostCloseUnused(){
  if(session.operation!=="idle"){
   toast("工程操作尚未完成，请先结束当前操作",true);
   return false;

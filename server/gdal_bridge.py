@@ -74,7 +74,7 @@ def ascii_safe_data_dir(source: Path, tag: str) -> str:
 GDAL_HOME=Path(__file__).resolve().parents[1]/"third_party"/"gdal"
 GDAL_BIN=GDAL_HOME/"bin"/"gdal"/"apps"
 VECTOR_EXT={".shp",".geojson",".json",".gpkg",".gdb",".mdb",".sqlite",".db",".tab",".kml",".gml",".dxf",".csv"}
-RASTER_EXT={".tif",".tiff",".vrt",".img",".jp2"}
+RASTER_EXT={".tif",".tiff",".vrt",".img",".jp2",".j2k",".asc",".dem",".ecw",".sid",".nc",".grd",".ers",".bil",".bip",".bsq",".rst",".png",".jpg",".jpeg",".bmp"}
 MAX_GEOJSON_BYTES=20*1024*1024
 MAX_FEATURES=30000
 def available():
@@ -127,7 +127,7 @@ def cancel_scope(event):
 
 
 def _spawn(program,*args,timeout=50,limit=MAX_GEOJSON_BYTES):
- if not available():raise ValueError("本机 GDAL 引擎不可用；请检查 GeoWorkspace 专属 GDAL 安装")
+ if not available():raise ValueError("本机空间引擎不可用，请检查软件安装完整性")
  exe=GDAL_BIN/program
  if not exe.is_file():raise ValueError("缺少 GIS 处理组件："+program)
  return _spawn_path(exe,*args,timeout=timeout,limit=limit)
@@ -140,7 +140,7 @@ def _spawn_path(exe,*args,timeout,limit):
   proc=subprocess.Popen([str(exe),*map(str,args)],env=environment(),
       stdout=subprocess.PIPE,stderr=subprocess.PIPE,
       creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
- except OSError as ex:raise ValueError("无法启动GDAL子进程："+str(ex)) from ex
+ except OSError as ex:raise ValueError("无法启动空间处理进程："+str(ex)) from ex
  start=time.monotonic()
  try:
   while True:
@@ -155,7 +155,7 @@ def _spawn_path(exe,*args,timeout,limit):
   if event is not None and event.is_set():raise GdalAborted("旧任务已取消")
   if proc.returncode:
    explanation=err.decode("utf-8",errors="replace").strip()[-1300:]
-   raise ValueError("GDAL 无法解析数据："+(explanation or "不支持的格式、图层或坐标转换"))
+   raise ValueError("空间引擎无法解析数据："+(explanation or "不支持的格式、图层或坐标转换"))
   if len(out)>limit:raise ValueError(f"GIS单批结果超过{limit//(1024*1024)}MiB，请缩小视野或降低分批条数")
   return out
  finally:
@@ -219,7 +219,7 @@ def _decode_json(b,allow_invalid_utf8):
    # Preserve valid GIS geometry and attributes; replace only unrecoverable bytes.
    try:return json.loads(b.decode("utf-8-sig",errors="replace"))
    except ValueError as parse_error:raise ValueError("GIS属性文本损坏，当前批次无法解析") from parse_error
-  raise ValueError("GDAL 返回了非 UTF-8 属性数据") from ex
+  raise ValueError("空间引擎返回了非 UTF-8 属性数据") from ex
  except ValueError as ex:raise ValueError("GDAL 返回了无效格式数据") from ex
 def capabilities():
  if not available():return {"available":False,"formats":[],"crs":"无法加载 GDAL"}
@@ -265,7 +265,8 @@ def _kind(feats):
 def raster(path, mode="imagery"):
  if mode not in ("imagery", "dem"):raise ValueError("栅格预览模式无效")
  import tempfile,math
- p=Path(path);data=text_json("gdalinfo.exe","-json",str(p),timeout=45)
+ p=Path(path);pam_args=["--config","GDAL_PAM_ENABLED","YES"] if Path(str(p)+".aux.xml").is_file() else []
+ data=text_json("gdalinfo.exe",*pam_args,"-json",str(p),timeout=45)
  if not data.get("coordinateSystem"):raise ValueError("栅格缺少坐标系，不能猜测定位")
  corners=data.get("wgs84Extent",{}).get("coordinates",[])
  if not corners or not corners[0]:raise ValueError("栅格缺少可转换到WGS84的地理定位信息")
@@ -285,11 +286,20 @@ def raster(path, mode="imagery"):
  with tempfile.TemporaryDirectory(prefix="gw-raster-",dir=os.environ.get("ZERO_TEMP_DIR")) as temp:
   warped=Path(temp)/"display.vrt"
   # Warp source pixels (including rotation and nonlinear CRS) before image overlay.
-  run("gdalwarp.exe","-q","-of","VRT","-t_srs","EPSG:3857","-te",*map(str,box),
+  run("gdalwarp.exe",*pam_args,"-q","-of","VRT","-t_srs","EPSG:3857","-te",*map(str,box),
       "-ts",str(width),str(height),"-r","bilinear","-dstalpha",str(p),str(warped),timeout=65,limit=10000)
+  has_alpha=any(str(b.get("colorInterpretation") or "").lower()=="alpha" for b in bands)
+  alpha_idx=len(bands) if has_alpha else len(bands)+1
+  data_idx=[i+1 for i,b in enumerate(bands) if str(b.get("colorInterpretation") or "").lower()!="alpha"] or [1]
+  non_byte=any(str(bands[i-1].get("type") or "Byte")!="Byte" for i in data_idx[:3])
   arguments=["-q","-of","PNG","-ot","Byte"]
-  if mode=="dem":arguments+=["-b","1","-b","2","-scale_1"]
-  elif len(bands)>4:arguments+=["-b","1","-b","2","-b","3","-b",str(len(bands)+1)]
+  if mode=="dem":arguments+=["-b","1","-b",str(alpha_idx),"-scale_1"]
+  elif len(data_idx)<=2:
+   arguments+=["-b",str(data_idx[0]),"-b",str(alpha_idx)]
+   if non_byte:arguments+=["-scale_1"]
+  else:
+   arguments+=["-b",str(data_idx[0]),"-b",str(data_idx[1]),"-b",str(data_idx[2]),"-b",str(alpha_idx)]
+   if non_byte:arguments+=["-scale_1","-scale_2","-scale_3"]
   arguments += [str(warped),"/vsistdout/"]
   img=run("gdal_translate.exe",*arguments,timeout=65,limit=5_000_000)
  if not img.startswith(b"\x89PNG\r\n\x1a\n"):raise ValueError("栅格显示图像生成失败")

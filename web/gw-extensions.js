@@ -151,6 +151,7 @@ function layout(){
   if(!group){group=[item.group,[]];out[item.tab].push(group);}
   group[1].push([actions.get(item.command).title,item.icon,item.command,{
     status:item.status||"ready",target:item.target||null,source:item.source||"",
+    iconOnly:Boolean(item.iconOnly),
     children:Array.isArray(item.children)?item.children.map(child=>({...child})):[]
    }]);
  }

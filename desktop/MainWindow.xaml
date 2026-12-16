@@ -4,75 +4,346 @@
  xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
  Title="ZEROGIS · 空间信息工作站" Icon="Assets/zerogis.ico"
  Width="990" Height="640" MinWidth="860" MinHeight="560"
- WindowStartupLocation="Manual" Left="-10000" Top="-10000"
- ShowInTaskbar="False" WindowState="Normal" WindowStyle="None"
- ResizeMode="NoResize" Background="#F7FAFD">
+ WindowStartupLocation="CenterScreen"
+ ShowInTaskbar="True" WindowState="Normal" WindowStyle="None"
+ ResizeMode="NoResize" Background="#F4F8FB">
  <Window.Resources>
-  <Style x:Key="LoginCaptionControl" TargetType="Button">
-   <Setter Property="Background" Value="Transparent"/>
-   <Setter Property="Foreground" Value="#254E68"/>
+  <!-- Sleek rounded indeterminate progress bar matching ZEROGIS tokens -->
+  <Style x:Key="ZgLoadingProgressStyle" TargetType="ProgressBar">
+   <Setter Property="Height" Value="4"/>
    <Setter Property="BorderThickness" Value="0"/>
-   <Setter Property="Width" Value="46"/>
-   <Setter Property="Height" Value="37"/>
-   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ProgressBar">
+      <Grid x:Name="TemplateRoot" SnapsToDevicePixels="True" ClipToBounds="True">
+       <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="2"/>
+       <Decorator x:Name="PART_Indicator" HorizontalAlignment="Left">
+        <Border Background="{TemplateBinding Foreground}" CornerRadius="2"/>
+       </Decorator>
+       <Border x:Name="PART_GlowRect" Width="110" HorizontalAlignment="Left" CornerRadius="2"
+               Visibility="Collapsed" Margin="-110,0,0,0">
+        <Border.Background>
+         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+          <GradientStop Color="#00159785" Offset="0"/>
+          <GradientStop Color="#FF159785" Offset="0.45"/>
+          <GradientStop Color="#FF38BDF8" Offset="0.75"/>
+          <GradientStop Color="#0038BDF8" Offset="1"/>
+         </LinearGradientBrush>
+        </Border.Background>
+       </Border>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsIndeterminate" Value="True">
+        <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
+        <Setter TargetName="PART_GlowRect" Property="Visibility" Value="Visible"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <!-- Subtle frameless close button on boot cover -->
+  <Style x:Key="ZgCoverCloseButtonStyle" TargetType="Button">
+   <Setter Property="Width" Value="34"/>
+   <Setter Property="Height" Value="28"/>
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="#5C768A"/>
+   <Setter Property="BorderThickness" Value="0"/>
    <Setter Property="Cursor" Value="Hand"/>
-   <Style.Triggers>
-    <Trigger Property="IsMouseOver" Value="True">
-     <Setter Property="Background" Value="#DFEAF1"/>
-    </Trigger>
-   </Style.Triggers>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="7" SnapsToDevicePixels="True">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="Bg" Property="Background" Value="#E04343"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="Bg" Property="Background" Value="#C43131"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
   </Style>
-  <Style x:Key="LoginCaptionCloseControl" TargetType="Button" BasedOn="{StaticResource LoginCaptionControl}">
-   <Style.Triggers>
-    <Trigger Property="IsMouseOver" Value="True">
-     <Setter Property="Background" Value="#E81123"/>
-     <Setter Property="Foreground" Value="White"/>
-    </Trigger>
-   </Style.Triggers>
-  </Style>
+
+  <!-- Subtle spatial coordinate grid pattern for left hero -->
+  <DrawingBrush x:Key="ZgSpatialGridBrush" TileMode="Tile" Viewport="0,0,34,34" ViewportUnits="Absolute">
+   <DrawingBrush.Drawing>
+    <GeometryDrawing>
+     <GeometryDrawing.Pen>
+      <Pen Brush="#187DD3FC" Thickness="1"/>
+     </GeometryDrawing.Pen>
+     <GeometryDrawing.Geometry>
+      <GeometryGroup>
+       <LineGeometry StartPoint="0,0" EndPoint="34,0"/>
+       <LineGeometry StartPoint="0,0" EndPoint="0,34"/>
+      </GeometryGroup>
+     </GeometryDrawing.Geometry>
+    </GeometryDrawing>
+   </DrawingBrush.Drawing>
+  </DrawingBrush>
  </Window.Resources>
+
  <Grid>
-  <Grid.RowDefinitions>
-   <RowDefinition x:Name="LoginHeaderRow" Height="38"/>
-   <RowDefinition Height="*"/>
-  </Grid.RowDefinitions>
-  <!-- Windows native WPF caption for login; no macOS-style traffic lights. -->
-  <Border x:Name="LoginCaption" Grid.Row="0" Background="#F1F7FB"
-          BorderBrush="#C8D8E3" BorderThickness="0,0,0,1">
-   <Grid MouseLeftButtonDown="LoginCaption_MouseLeftButtonDown">
-    <Grid.ColumnDefinitions>
-     <ColumnDefinition Width="*"/>
-     <ColumnDefinition Width="Auto"/>
-    </Grid.ColumnDefinitions>
-    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-     <Image Source="Assets/zerogis-logo-256.png" Width="24" Height="24" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" SnapsToDevicePixels="True"/>
-     <TextBlock x:Name="LoginCaptionTitle" Text="ZEROGIS" Foreground="#183F59"
-                VerticalAlignment="Center" Margin="9,0,0,0"
-                FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="13"/>
-     <TextBlock x:Name="LoginCaptionSubtitle" Text="  ·  空间信息工作站" Foreground="#69879A"
-                VerticalAlignment="Center" FontFamily="Microsoft YaHei" FontSize="11"/>
-    </StackPanel>
-    <StackPanel Orientation="Horizontal" Grid.Column="1">
-     <Button x:Name="LoginMinimizeButton" Style="{StaticResource LoginCaptionControl}"
-             AutomationProperties.Name="最小化 ZEROGIS"
-             ToolTip="最小化" Click="LoginMinimize_Click">
-      <Path Width="14" Height="14" Stretch="None" SnapsToDevicePixels="True"
-            Data="M 2,7 L 12,7" StrokeThickness="1.35"
-            Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+  <!-- Hidden (not Collapsed) so WPF measures/arranges WebView2 at full 990x640 before reveal -->
+  <wv2:WebView2 x:Name="Browser" Visibility="Hidden"/>
+
+  <Grid x:Name="LoadingCover" Background="#F4F8FB" MouseLeftButtonDown="LoadingCover_MouseLeftButtonDown">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="46*"/>
+    <ColumnDefinition Width="54*"/>
+   </Grid.ColumnDefinitions>
+
+   <!-- Left 46%: Flagship Cartographic Brand Stage (matches Login Hero seamlessly) -->
+   <Border Grid.Column="0" ClipToBounds="True" BorderBrush="#247DD3FC" BorderThickness="0,0,1,0">
+    <Border.Background>
+     <LinearGradientBrush StartPoint="0,0" EndPoint="0.95,1">
+      <GradientStop Color="#071A2F" Offset="0"/>
+      <GradientStop Color="#0B2E4E" Offset="0.52"/>
+      <GradientStop Color="#0B4D61" Offset="1"/>
+     </LinearGradientBrush>
+    </Border.Background>
+    <Grid>
+     <!-- Coordinate grid & ambient glows -->
+     <Rectangle Fill="{StaticResource ZgSpatialGridBrush}" Opacity="0.65" IsHitTestVisible="False"/>
+     <Ellipse Width="340" Height="340" HorizontalAlignment="Left" VerticalAlignment="Top"
+              Margin="-120,-120,0,0" IsHitTestVisible="False">
+      <Ellipse.Fill>
+       <RadialGradientBrush>
+        <GradientStop Color="#4438BDF8" Offset="0"/>
+        <GradientStop Color="#0038BDF8" Offset="1"/>
+       </RadialGradientBrush>
+      </Ellipse.Fill>
+     </Ellipse>
+     <Ellipse Width="360" Height="360" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Margin="0,0,-110,-130" IsHitTestVisible="False">
+      <Ellipse.Fill>
+       <RadialGradientBrush>
+        <GradientStop Color="#382DD4BF" Offset="0"/>
+        <GradientStop Color="#002DD4BF" Offset="1"/>
+       </RadialGradientBrush>
+      </Ellipse.Fill>
+     </Ellipse>
+
+     <!-- Hero content -->
+     <Grid Margin="34,28,34,26">
+      <Grid.RowDefinitions>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="*"/>
+       <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <!-- Top Brand Lockup -->
+      <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+       <Border Width="44" Height="44" CornerRadius="12" BorderBrush="#48BAE6FD" BorderThickness="1">
+        <Border.Background>
+         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+          <GradientStop Color="#2BFFFFFF" Offset="0"/>
+          <GradientStop Color="#1A38BDF8" Offset="1"/>
+         </LinearGradientBrush>
+        </Border.Background>
+        <Image Source="Assets/zerogis-logo-256.png" Width="28" Height="28" Stretch="Uniform"
+               RenderOptions.BitmapScalingMode="HighQuality"/>
+       </Border>
+       <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+        <TextBlock Text="ZEROGIS" Foreground="#FFFFFF" FontSize="20" FontWeight="Bold"
+                   FontFamily="Segoe UI"/>
+        <TextBlock Text="SPATIAL WORKSTATION" Foreground="#93D5E8" FontSize="9.5" FontWeight="SemiBold"
+                   FontFamily="Segoe UI" Margin="0,2,0,0"/>
+       </StackPanel>
+      </StackPanel>
+
+      <!-- Center Isometric Vector Spatial Layers Illustration -->
+      <Viewbox Grid.Row="1" MaxWidth="340" MaxHeight="230" Stretch="Uniform"
+               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,8,0,8">
+       <Canvas Width="380" Height="250" IsHitTestVisible="False">
+        <!-- Orbital coordinate arcs -->
+        <Ellipse Canvas.Left="26" Canvas.Top="64" Width="328" Height="148"
+                 Stroke="#227DD3FC" StrokeThickness="1" StrokeDashArray="3 5"/>
+        <Ellipse Canvas.Left="68" Canvas.Top="86" Width="244" Height="104"
+                 Stroke="#265EEAD4" StrokeThickness="1"/>
+
+        <!-- Layer 1: Base Terrain / Contour Plane -->
+        <Polygon Points="190,114 334,170 190,228 46,170" Stroke="#447DD3FC" StrokeThickness="1">
+         <Polygon.Fill>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+           <GradientStop Color="#2638BDF8" Offset="0"/>
+           <GradientStop Color="#080EA5E9" Offset="1"/>
+          </LinearGradientBrush>
+         </Polygon.Fill>
+        </Polygon>
+        <Path Data="M 98,170 Q 146,150 194,166 T 286,168" Stroke="#447DD3FC" StrokeThickness="1.2"/>
+        <Path Data="M 122,186 Q 170,166 218,182 T 268,182" Stroke="#385EEAD4" StrokeThickness="1"/>
+
+        <!-- Layer 2: Vector Cadastral / Network Plane -->
+        <Polygon Points="190,74 316,124 190,174 64,124" Stroke="#665EEAD4" StrokeThickness="1.1">
+         <Polygon.Fill>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+           <GradientStop Color="#382DD4BF" Offset="0"/>
+           <GradientStop Color="#120284C7" Offset="1"/>
+          </LinearGradientBrush>
+         </Polygon.Fill>
+        </Polygon>
+        <Line X1="126" Y1="99" X2="252" Y2="149" Stroke="#55BAE6FD" StrokeThickness="0.9"/>
+        <Line X1="252" Y1="99" X2="126" Y2="149" Stroke="#55BAE6FD" StrokeThickness="0.9"/>
+
+        <!-- Layer 3: Highlighted Parcel & Spatial Nodes -->
+        <Polygon Points="190,42 268,74 190,106 112,74" Stroke="#997DD3FC" StrokeThickness="1.3">
+         <Polygon.Fill>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+           <GradientStop Color="#7838BDF8" Offset="0"/>
+           <GradientStop Color="#322DD4BF" Offset="1"/>
+          </LinearGradientBrush>
+         </Polygon.Fill>
+        </Polygon>
+        <Polygon Points="190,56 232,74 190,91 148,74" Fill="#485EEAD4" Stroke="#CC5EEAD4" StrokeThickness="1.2"/>
+
+        <!-- Vertical projection guides -->
+        <Line X1="190" Y1="74" X2="190" Y2="170" Stroke="#485EEAD4" StrokeThickness="1" StrokeDashArray="2 3"/>
+        <Ellipse Canvas.Left="185" Canvas.Top="69" Width="10" Height="10" Fill="#34D399" Stroke="#FFFFFF" StrokeThickness="1.6"/>
+        <Ellipse Canvas.Left="182" Canvas.Top="66" Width="16" Height="16" Stroke="#6634D399" StrokeThickness="1.2"/>
+        <Ellipse Canvas.Left="109" Canvas.Top="71" Width="6" Height="6" Fill="#7DD3FC"/>
+        <Ellipse Canvas.Left="265" Canvas.Top="71" Width="6" Height="6" Fill="#5EEAD4"/>
+       </Canvas>
+      </Viewbox>
+
+      <!-- Bottom Copy & Capability Chips -->
+      <StackPanel Grid.Row="2">
+       <TextBlock Text="PRECISION GIS PLATFORM" Foreground="#5EEAD4" FontSize="10" FontWeight="Bold"
+                  FontFamily="Segoe UI"/>
+       <TextBlock Text="高精度空间信息工作站" Foreground="#FFFFFF" FontSize="22" FontWeight="Bold"
+                  FontFamily="Microsoft YaHei" Margin="0,6,0,6"/>
+       <TextBlock Text="集成原生空间计算内核、高性能矢量瓦片渲染与全流程拓扑质检能力。"
+                  Foreground="#B8DCEE" FontSize="12" LineHeight="20" TextWrapping="Wrap"
+                  FontFamily="Microsoft YaHei"/>
+       <WrapPanel Margin="0,14,0,0">
+        <Border Background="#14FFFFFF" BorderBrush="#2EBAE6FD" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,6,6">
+         <TextBlock Text="原生空间内核" Foreground="#D8F3FF" FontSize="10.5" FontWeight="SemiBold" FontFamily="Microsoft YaHei"/>
+        </Border>
+        <Border Background="#14FFFFFF" BorderBrush="#2EBAE6FD" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,6,6">
+         <TextBlock Text="矢量瓦片引擎" Foreground="#D8F3FF" FontSize="10.5" FontWeight="SemiBold" FontFamily="Microsoft YaHei"/>
+        </Border>
+        <Border Background="#14FFFFFF" BorderBrush="#2EBAE6FD" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,6,6">
+         <TextBlock Text="拓扑质检" Foreground="#D8F3FF" FontSize="10.5" FontWeight="SemiBold" FontFamily="Microsoft YaHei"/>
+        </Border>
+        <Border Background="#14FFFFFF" BorderBrush="#2EBAE6FD" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,0,6">
+         <TextBlock Text="多源矢量" Foreground="#D8F3FF" FontSize="10.5" FontWeight="SemiBold" FontFamily="Microsoft YaHei"/>
+        </Border>
+       </WrapPanel>
+      </StackPanel>
+     </Grid>
+    </Grid>
+   </Border>
+
+   <!-- Right 54%: Precision Boot Status Panel (Theme-aware Day & Night) -->
+   <Grid x:Name="LoadingRightPanel" Grid.Column="1" Background="#FFFFFF">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/>
+     <RowDefinition Height="*"/>
+     <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <!-- Top Row: Subtle close control -->
+    <DockPanel Grid.Row="0" Margin="28,16,18,0" LastChildFill="False">
+     <Border x:Name="LoadingBadgeBorder" DockPanel.Dock="Left" Background="#EDF7F8" BorderBrush="#C3DBE1"
+             BorderThickness="1" CornerRadius="999" Padding="10,4" VerticalAlignment="Center">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Ellipse x:Name="LoadingBadgeDot" Width="6" Height="6" Fill="#159785" Margin="0,0,7,0"/>
+       <TextBlock x:Name="LoadingBadgeText" Text="LOCAL ENGINE BOOT" Foreground="#135477"
+                  FontSize="10" FontWeight="SemiBold" FontFamily="Segoe UI"/>
+      </StackPanel>
+     </Border>
+
+     <Button x:Name="LoginCloseButton" DockPanel.Dock="Right" Style="{StaticResource ZgCoverCloseButtonStyle}"
+             ToolTip="取消启动并关闭" Click="LoadingCloseButton_Click">
+      <Path Data="M 0,0 L 10,10 M 10,0 L 0,10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+            StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
      </Button>
-     <Button x:Name="LoginCloseButton" Style="{StaticResource LoginCaptionCloseControl}"
-             AutomationProperties.Name="关闭 ZEROGIS"
-             ToolTip="关闭 ZEROGIS，释放运行进程" Click="LoginClose_Click">
-      <Path Width="14" Height="14" Stretch="None" SnapsToDevicePixels="True"
-            Data="M 3,3 L 11,11 M 11,3 L 3,11" StrokeThickness="1.4"
-            Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
-     </Button>
+    </DockPanel>
+
+    <!-- Center Row: Structured Startup Progress Content -->
+    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Width="388" Margin="32,0">
+     <TextBlock x:Name="LoadingBrandTitle" Text="正在准备空间工作站" Foreground="#0F2336"
+                FontSize="23" FontWeight="Bold" FontFamily="Microsoft YaHei"/>
+     <TextBlock x:Name="LoadingBrandSubtitle" Text="空间信息工作站 · 正在初始化本地计算内核与图形环境"
+                Foreground="#5C768A" FontSize="12" Margin="0,8,0,26" TextWrapping="Wrap"
+                FontFamily="Microsoft YaHei"/>
+
+     <!-- 3-Stage Real Lifecycle Checklist Card -->
+     <Border x:Name="LoadingStepsCard" Background="#F6FAFC" BorderBrush="#D8E6F0"
+             BorderThickness="1" CornerRadius="12" Padding="18,16" Margin="0,0,0,22">
+      <StackPanel>
+       <!-- Step 1: Python GIS Service -->
+       <Grid Margin="0,0,0,14">
+        <Grid.ColumnDefinitions>
+         <ColumnDefinition Width="Auto"/>
+         <ColumnDefinition Width="*"/>
+         <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Ellipse x:Name="Step1Dot" Grid.Column="0" Width="8" Height="8" Fill="#159785" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <TextBlock x:Name="Step1Label" Grid.Column="1" Text="本地 GIS 计算服务" Foreground="#1A354D"
+                   FontSize="12.5" FontWeight="SemiBold" FontFamily="Microsoft YaHei" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Step1State" Grid.Column="2" Text="启动中…" Foreground="#159785"
+                   FontSize="11.5" FontWeight="SemiBold" FontFamily="Microsoft YaHei" VerticalAlignment="Center"/>
+       </Grid>
+
+       <Border x:Name="StepDivider1" Height="1" Background="#E4EFF6" Margin="0,0,0,14"/>
+
+       <!-- Step 2: Render Engine -->
+       <Grid Margin="0,0,0,14">
+        <Grid.ColumnDefinitions>
+         <ColumnDefinition Width="Auto"/>
+         <ColumnDefinition Width="*"/>
+         <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Ellipse x:Name="Step2Dot" Grid.Column="0" Width="8" Height="8" Fill="#159785" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <TextBlock x:Name="Step2Label" Grid.Column="1" Text="桌面图形渲染内核" Foreground="#1A354D"
+                   FontSize="12.5" FontWeight="SemiBold" FontFamily="Microsoft YaHei" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Step2State" Grid.Column="2" Text="初始化…" Foreground="#159785"
+                   FontSize="11.5" FontWeight="SemiBold" FontFamily="Microsoft YaHei" VerticalAlignment="Center"/>
+       </Grid>
+
+       <Border x:Name="StepDivider2" Height="1" Background="#E4EFF6" Margin="0,0,0,14"/>
+
+       <!-- Step 3: Workspace UI & Theme -->
+       <Grid>
+        <Grid.ColumnDefinitions>
+         <ColumnDefinition Width="Auto"/>
+         <ColumnDefinition Width="*"/>
+         <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Ellipse x:Name="Step3Dot" Grid.Column="0" Width="8" Height="8" Fill="#B6CAD9" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <TextBlock x:Name="Step3Label" Grid.Column="1" Text="工作站登录界面与主题" Foreground="#5C768A"
+                   FontSize="12.5" FontWeight="Normal" FontFamily="Microsoft YaHei" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Step3State" Grid.Column="2" Text="等待中" Foreground="#7A94A8"
+                   FontSize="11.5" FontWeight="Normal" FontFamily="Microsoft YaHei" VerticalAlignment="Center"/>
+       </Grid>
+      </StackPanel>
+     </Border>
+
+     <!-- Live Status & Progress Bar -->
+     <TextBlock x:Name="LoadingStatusText" Foreground="#28485F" Margin="0,0,0,10"
+                HorizontalAlignment="Left" TextWrapping="Wrap"
+                FontFamily="Microsoft YaHei" FontSize="12" Text="正在启动本地 GIS 服务与界面…"/>
+     <ProgressBar x:Name="LoadingProgressBar" Style="{StaticResource ZgLoadingProgressStyle}"
+                  IsIndeterminate="True" Height="4"
+                  Foreground="#159785" Background="#DCE8F1" BorderThickness="0"/>
     </StackPanel>
+
+    <!-- Bottom Row: Security & single-instance footer -->
+    <DockPanel Grid.Row="2" Margin="34,0,34,20" LastChildFill="False">
+     <TextBlock x:Name="LoadingFooterLeft" DockPanel.Dock="Left" Text="本地回环安全通信 · 127.0.0.1"
+                Foreground="#7E97AA" FontSize="11" FontFamily="Microsoft YaHei"/>
+     <TextBlock x:Name="LoadingFooterRight" DockPanel.Dock="Right" Text="请勿重复启动应用"
+                Foreground="#7E97AA" FontSize="11" FontFamily="Microsoft YaHei"/>
+    </DockPanel>
    </Grid>
-  </Border>
-  <Grid Grid.Row="1">
-   <wv2:WebView2 x:Name="Browser" Visibility="Collapsed"/>
-   <Grid x:Name="LoadingCover" Background="#F4F8FB"/>
   </Grid>
  </Grid>
 </Window>

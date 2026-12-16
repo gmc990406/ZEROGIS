@@ -7,7 +7,7 @@ const docs=[], map=()=>state()?.map;
 let active=null,serial=0,initialized=false,restoringView=false,lastObservedView=null;
 const $=id=>document.getElementById(id);
 const KINDS=new Set(["point","line","polygon","raster","table"]);
-const FORMATS=new Set(["geojson","json","shp","gdb","gpkg","sqlite","db","tab","csv","tif","tiff","vrt","img","jp2"]);
+const FORMATS=new Set(["geojson","json","shp","gdb","gpkg","sqlite","db","tab","csv","tif","tiff","vrt","img","jp2","j2k","asc","dem","ecw","sid","nc","grd","ers","bil","bip","bsq","rst","png","jpg","jpeg","bmp"]);
 function viewOf(center,zoom){return {center:[Number(center[0]),Number(center[1])],zoom:Number(zoom)};}
 function currentView(){const m=map();if(!m)return null;const c=m.getCenter();return viewOf([c.lat,c.lng],m.getZoom());}
 function sameView(a,b){return Math.abs(a.center[0]-b.center[0])<1e-9&&Math.abs(a.center[1]-b.center[1])<1e-9&&Math.abs(a.zoom-b.zoom)<1e-9;}
@@ -163,17 +163,31 @@ function renderTabs(){
  const bar=document.querySelector(".document-tabs"),end=bar?.querySelector(".doc-spacer");
  if(!bar||!end)return;
  // Remove the original static map tab; dynamic document tabs are authoritative.
- bar.querySelectorAll(".doc-tab:not(.gw-document-tab)").forEach(x=>x.remove());
- bar.querySelectorAll(".gw-document-tab,.gw-document-add").forEach(x=>x.remove());
+ bar.querySelectorAll(".doc-tab:not(.gw-document-tab):not(.gw-layout-tab)").forEach(x=>x.remove());
+ bar.querySelectorAll(".gw-document-tab,.gw-layout-tab,.gw-document-add").forEach(x=>x.remove());
+ const layoutActive=Boolean(window.GWLayouts?.isActive?.());
+ const activeLayoutId=window.GWLayouts?.getActiveLayoutId?.()||null;
  const fragment=document.createDocumentFragment();
  for(const d of docs){
   const b=document.createElement("button");
-  b.type="button";b.className="doc-tab gw-document-tab"+(active===d?" active":"");
-  b.dataset.gwDoc=d.id;b.setAttribute("aria-selected",String(active===d));
+  const isCur=!layoutActive&&active===d;
+  b.type="button";b.className="doc-tab gw-document-tab"+(isCur?" active":"");
+  b.dataset.gwDoc=d.id;b.setAttribute("aria-selected",String(isCur));
   const mark=document.createElement("span");mark.className="gw-doc-icon";mark.textContent="▧";
   const name=document.createElement("span");name.className="gw-doc-label";name.textContent=d.name;name.title=d.name;
   const x=document.createElement("span");x.className="gw-doc-close";x.dataset.gwClose=d.id;
   x.setAttribute("aria-label","关闭地图文档："+d.name);x.textContent="×";x.title="关闭地图";
+  b.append(mark,name,x);fragment.append(b);
+ }
+ for(const l of (window.GWLayouts?.getLayouts?.()||[])){
+  const b=document.createElement("button");
+  const isCur=layoutActive&&activeLayoutId===l.id;
+  b.type="button";b.className="doc-tab gw-layout-tab"+(isCur?" active":"");
+  b.dataset.gwLayout=l.id;b.setAttribute("aria-selected",String(isCur));
+  const mark=document.createElement("span");mark.className="gw-doc-icon";mark.textContent="▤";
+  const name=document.createElement("span");name.className="gw-doc-label";name.textContent=l.name;name.title=l.name;
+  const x=document.createElement("span");x.className="gw-doc-close";x.dataset.gwLayoutClose=l.id;
+  x.setAttribute("aria-label","关闭布局："+l.name);x.textContent="×";x.title="关闭布局";
   b.append(mark,name,x);fragment.append(b);
  }
  const plus=document.createElement("button");plus.className="gw-document-add";plus.type="button";
@@ -183,6 +197,7 @@ function renderTabs(){
 }
 function apply(d){
  const s=state(),m=map();if(!s||!m)return;
+ window.GWLayouts?.deactivate?.();
  window.GWProject?.pushQuiet?.();
   try{
    window.GWEditor?.beforeDocumentSwitch?.();
@@ -236,7 +251,11 @@ function create(name="未命名地图"){
 }
 function select(id){
   if(window.GWEditor?.guardSwitch?.(()=>select(id))===false)return false;
- const doc=docs.find(d=>d.id===id);if(!doc||doc===active)return false;
+ const doc=docs.find(d=>d.id===id);if(!doc)return false;
+ if(doc===active){
+  if(window.GWLayouts?.isActive?.()){window.GWLayouts.deactivate();renderTabs();return true;}
+  return false;
+ }
  capture();apply(doc);return true;
 }
 function close(id){
@@ -246,12 +265,14 @@ function close(id){
  window.GWEditorAttributes?.onDocumentClosed?.(id);
  const d=docs[position],wasActive=d===active;
  if(wasActive)capture();
+ const removedLayers=(d.layers||[]).slice();
  docs.splice(position,1);
  if(!docs.length){
   const fresh=blank("未命名地图");
   docs.push(fresh);apply(fresh);
  }else if(wasActive)apply(docs[Math.min(position,docs.length-1)]);
  else renderTabs();
+ releaseUnusedSources(removedLayers);
  window.GWProject?.noteEdit?.();
 }
 function removeLayers(documentId,layerIds){
@@ -277,6 +298,7 @@ function removeLayers(documentId,layerIds){
   }
   window.GeoWorkspace?.refresh?.();
  }
+ releaseUnusedSources(removed);
  window.GWProject?.noteEdit?.();
  return true;
 }
@@ -421,7 +443,7 @@ function formatOf(path){
  if(value.endsWith(".shp"))return "shp";
  if(value.endsWith(".gdb")||value.includes(".gdb/"))return "gdb";
  if(value.endsWith(".gpkg"))return "gpkg";
- for(const ext of ["sqlite","db","tab","csv","tif","tiff","vrt","img","jp2"])if(value.endsWith("."+ext))return ext;
+ for(const ext of ["sqlite","db","tab","csv","tif","tiff","vrt","img","jp2","j2k","asc","dem","ecw","sid","nc","grd","ers","bil","bip","bsq","rst","png","jpg","jpeg","bmp"])if(value.endsWith("."+ext))return ext;
  return "";
 }
 function sourceCrsOf(layer){
@@ -714,6 +736,7 @@ async function defaultLoad(path,layerName,loadOptions={}){
 }
 async function restoreSnapshot(snapshot,options={}){
  const parsed=readSnapshot(snapshot);
+ const prevLayers=docs.flatMap(d=>{const list=d===active&&state()?.layers?state().layers:d.layers;return (list||[]).map(l=>({sourcePath:l?.sourcePath,sourceLayer:l?.sourceLayer}));});
  const shells=parsed.documents.map(shellFrom);
  // All document shells exist before any source load, so a layer cannot land in the wrong map.
  docs.splice(0,docs.length,...shells);
@@ -744,6 +767,7 @@ async function restoreSnapshot(snapshot,options={}){
   if(map())apply(target);
   window.GWLabels07?.schedule?.();
   if(!map()){active=target;const s=state();if(s){s.layers=target.layers;s.geo=target.geo;}renderTabs();}
+  releaseUnusedSources(prevLayers);
  return warnings;
 }
 function init(){
@@ -793,12 +817,59 @@ function init(){
 function sourceIdentity(path){
  const parts=[];for(const item of String(path||"").replaceAll("\\","/").toLocaleLowerCase().split("/")){if(!item||item===".")continue;if(item===".."){if(parts.length>1)parts.pop();continue;}parts.push(item);}return parts.join("/");
 }
+function isSourceInUse(path,layerName=""){
+ const targetKey=sourceIdentity(path);
+ if(!targetKey)return false;
+ const targetLayer=String(layerName||"").trim().toLocaleLowerCase();
+ const prefix=targetKey.endsWith("/")?targetKey:(targetKey+"/");
+ for(const d of docs){
+  const list=d===active&&state()?.layers?state().layers:d.layers;
+  for(const layer of (list||[])){
+   if(layer?.missing||!layer?.sourcePath)continue;
+   const key=sourceIdentity(layer.sourcePath);
+   if(!key)continue;
+   if(targetLayer){
+    const lyr=String(layer.sourceLayer||"").trim().toLocaleLowerCase();
+    if(key===targetKey&&lyr===targetLayer)return true;
+   }else{
+    if(key===targetKey||key.startsWith(prefix))return true;
+   }
+  }
+ }
+ return false;
+}
+function releaseUnusedSources(removedItems){
+ const unique=new Map();
+ for(const raw of (removedItems||[])){
+  if(!raw)continue;
+  const pathText=typeof raw==="string"?raw.trim():String(raw.sourcePath||raw.path||"").trim();
+  const layerText=typeof raw==="string"?"":String(raw.sourceLayer||raw.layer||"").trim();
+  if(!pathText)continue;
+  const key=sourceIdentity(pathText)+"|"+layerText.toLocaleLowerCase();
+  if(!unique.has(key))unique.set(key,{path:pathText,layer:layerText});
+ }
+ if(!unique.size)return;
+ const toRelease=[];
+ for(const item of unique.values()){
+  if(!isSourceInUse(item.path,item.layer))toRelease.push(item);
+ }
+ if(!toRelease.length)return;
+ window.GWSystem?.api?.("/api/gis-v2/release",{method:"POST",data:{items:toRelease}}).catch(()=>{});
+}
 function sourceViews(path,name){
  const key=sourceIdentity(path);
  return docs.flatMap(d=>{const s=d===active?state():null;return (s?.layers||d.layers||[]).filter(l=>sourceIdentity(l.sourcePath)===key&&l.sourceLayer===name).map(layer=>({documentId:d.id,layer,renderer:(s?.geo||d.geo)?.get(layer.id)}));});
 }
+function getDocument(id=active?.id){
+ const doc=docs.find(d=>d.id===id);if(!doc)return null;
+ if(doc===active){
+  const s=state(),v=currentView();
+  return {id:doc.id,name:doc.name,center:v?.center||doc.center,zoom:v?.zoom??doc.zoom,layers:s?.layers||doc.layers||[],geo:s?.geo||doc.geo};
+ }
+ return {id:doc.id,name:doc.name,center:doc.center,zoom:doc.zoom,layers:doc.layers||[],geo:doc.geo};
+}
 const watcher=setInterval(()=>{if(map()){clearInterval(watcher);init();}},100);
-window.GWDocuments={sourceIdentity,sourceViews,groupsFor,setGroups,addGroup,removeGroup,get groups(){return groupsFor();},removeLayers,create,select,close,rename,moveDocument,init,capture,renderTabs,captureSnapshot,restoreSnapshot,serializableLayer,layerDefinition,appendLayerDefinition,addLocalGraphicLayer,
+window.GWDocuments={sourceIdentity,sourceViews,isSourceInUse,releaseUnusedSources,groupsFor,setGroups,addGroup,removeGroup,get groups(){return groupsFor();},removeLayers,create,select,close,rename,moveDocument,init,capture,renderTabs,captureSnapshot,restoreSnapshot,serializableLayer,layerDefinition,appendLayerDefinition,addLocalGraphicLayer,getDocument,
   previousView,nextView,addBookmark,renameBookmark,deleteBookmark,goBookmark,addMarker,updateMarker,deleteMarker,deleteMarkers,goMarker,
   get bookmarks(){return bookmarkList();},
   get markers(){return (active?.markers||[]).map(item=>({...item,coordinates:item.coordinates.slice()}));},
