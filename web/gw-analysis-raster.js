@@ -260,7 +260,7 @@
    });
    return typeof res === "string" ? res : (res?.path || "");
   }
-  const entered = window.prompt(opts.title || "请输入文件路径", defPath);
+  const entered = await window.GWUI?.promptText?.({ title: opts.title || "请输入文件路径", defaultValue: defPath });
   return entered ? entered.trim() : "";
  }
 
@@ -1041,9 +1041,6 @@
   runBtn.addEventListener("click", startRun);
   cancelBtn.addEventListener("click", handleCancelOrClose);
   closeBtn.addEventListener("click", () => { stopPolling(); closeActiveDialog(); });
-  backdrop.addEventListener("click", e => {
-   if (e.target === backdrop && !state.running) { stopPolling(); closeActiveDialog(); }
-  });
   const onKeyDown = e => {
    if (e.key === "Escape" && activeDialog === backdrop && !state.running && !document.querySelector(".zg-path-picker-backdrop,.gw-crs-backdrop")) {
     stopPolling(); closeActiveDialog(); document.removeEventListener("keydown", onKeyDown);

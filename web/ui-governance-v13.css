@@ -16,12 +16,12 @@
 .gw-controlled[data-gw-kind="tool"]{transition:background-color .14s,border-color .14s}
 .gw-controlled[aria-pressed="true"]{font-weight:650}
 /* Disable native browser drag-to-select on controls; allow copyable content and editors. */
-body,body button,body label,body header,body nav,body aside,body .layer-row,body .dock,body .ribbon,
-body .gw-diag-service,body .gw-diag-scopes,body .data-table,body .gw-diag-table{
+html,body,body *{
  user-select:none;-webkit-user-select:none
 }
-body input:not([type="checkbox"]):not([type="radio"]),body textarea,body [contenteditable],
-body pre,body code,body .gw-copyable,body .gw-diag-detail,body .modal-content,body .property-row,body .inspector-body{
+body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+body textarea,body [contenteditable="true"],body [contenteditable=""],
+body pre,body code,body .gw-copyable,body .gw-selectable,body [data-selectable="true"],body .gw-diag-detail,body .gw-identify-coord{
  user-select:text;-webkit-user-select:text
 }
 .gw-global-context{position:fixed;z-index:16000;min-width:170px;background:var(--gw-panel);color:var(--gw-text);
@@ -292,3 +292,49 @@ body pre,body code,body .gw-copyable,body .gw-diag-detail,body .modal-content,bo
  }
 }
 
+/* ZEROGIS Unified Rich Tooltip Card (replaces native yellow browser title tooltips) */
+.gw-rich-tooltip[hidden]{display:none!important}
+.gw-rich-tooltip{
+ position:fixed;z-index:9800;pointer-events:none;
+ max-width:296px;min-width:120px;padding:10px 12px;
+ border-radius:10px;
+ background:var(--gw-panel,#ffffff);
+ color:var(--gw-text,#172638);
+ border:1px solid var(--gw-line,#cfdbe6);
+ box-shadow:0 12px 28px rgba(15,23,42,.20),0 2px 6px rgba(15,23,42,.08);
+ backdrop-filter:blur(10px);
+ font-family:var(--gw-font,"Microsoft YaHei UI","Segoe UI",sans-serif);
+ animation:gw-popover-enter var(--gw-motion-fast,120ms) var(--gw-motion-enter,ease-out) both;
+}
+.gw-rich-tooltip.is-compact{padding:6px 10px;min-width:0;max-width:260px}
+.gw-rich-tooltip .gw-tip-head{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.gw-rich-tooltip .gw-tip-title{
+ font-size:12.5px;font-weight:600;line-height:1.35;color:var(--gw-text,#172638);
+}
+.gw-rich-tooltip.is-compact .gw-tip-title{font-size:12px;font-weight:500}
+.gw-rich-tooltip .gw-tip-meta{display:inline-flex;align-items:center;gap:5px;flex:none}
+.gw-rich-tooltip .gw-tip-kbd{
+ font-family:ui-monospace,Consolas,monospace;font-size:10px;font-weight:600;
+ padding:1px 5px;border-radius:4px;
+ background:var(--gw-panel-hi,#eef3f9);
+ color:var(--gw-subtext,#5a6f86);
+ border:1px solid var(--gw-line,#cfdbe6);
+}
+.gw-rich-tooltip .gw-tip-badge-dev{
+ font-size:10px;font-weight:600;padding:1px 6px;border-radius:999px;
+ background:color-mix(in srgb,var(--gw-accent,#d97706) 14%,transparent);
+ color:var(--gw-accent,#b45309);
+ border:1px solid color-mix(in srgb,var(--gw-accent,#d97706) 32%,transparent);
+}
+.gw-rich-tooltip .gw-tip-desc{
+ margin-top:5px;font-size:11.5px;line-height:1.55;
+ color:var(--gw-subtext,#4b6075);
+ word-break:break-word;
+}
+.gw-ref-menu button[role="menuitem"] small.gw-menu-state-dev{
+ font-size:10.5px;padding:1px 6px;border-radius:999px;
+ background:color-mix(in srgb,var(--gw-subtext,#64748b) 12%,transparent);
+ color:var(--gw-subtext,#64748b);
+}

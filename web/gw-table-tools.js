@@ -622,7 +622,7 @@ async function openPrintDialog(){
    });
   }},
   {text:"关闭",run:()=>window.GWSystem.closeDialog()},
-  {text:"打印",primary:true,run:()=>{
+  {text:"导出打印稿 (HTML)",primary:true,run:()=>{
    const cfg=currentPrintConfig();
    if(!previewState.rows.length)return toast("没有可打印的记录",true);
    triggerBrowserPrint(cfg,previewState);
@@ -719,19 +719,17 @@ async function openPrintDialog(){
   }
  }
 
- function triggerBrowserPrint(cfg,data){
-  let portal=document.getElementById("gw-print-portal");
-  if(!portal){portal=document.createElement("div");portal.id="gw-print-portal";document.body.append(portal);}
-  const pageStyle=document.createElement("style");
-  pageStyle.id="gw-print-page-style";
-  pageStyle.textContent=`@media print{@page{size:${cfg.paper} ${cfg.orientation};margin:12mm;}}`;
-  document.getElementById("gw-print-page-style")?.remove();
-  document.head.append(pageStyle);
-  portal.innerHTML=renderSheetHTML(cfg,data);
-  const cleanup=()=>{portal.innerHTML="";pageStyle.remove();};
-  window.addEventListener("afterprint",cleanup,{once:true});
-  window.GWB3TableUI?.recordLayerOperation?.(layer,{category:"表格打印",description:"发起打印："+cfg.title,status:"已发送"});
-  window.print();
+ async function triggerBrowserPrint(cfg,data){
+  const columns=buildColumnsList(layer,fields,cfg.colScope,cfg.useAlias,cfg.includeFid,settings);
+  if(!columns.length)return toast("请至少保留一列",true);
+  const base=((layer.name||"table")+"_打印稿").replace(/[<>:"/\\|?*\x00-\x1f]/g,"_")+".html";
+  window.GWB3TableUI?.recordLayerOperation?.(layer,{category:"表格打印",description:"生成打印稿："+cfg.title,status:"已导出"});
+  window.GWSystem.closeDialog();
+  await executeExportTask({
+   layer,filename:base,parent:null,format:"html",overwrite:true,
+   selectedFids:cfg.selectedOnly?selectedFids:null,columns,
+   paper:cfg.paper,orientation:cfg.orientation,title:cfg.title
+  });
  }
 
  [scopeEl,colsEl,paperEl,aliasEl,fidEl].forEach(el=>el.addEventListener("change",loadPreview));

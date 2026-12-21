@@ -305,14 +305,20 @@
     const cells = buildAdjacentMatrix(layout, el);
     const title = p.title || "";
     const titleH = title ? 18 : 0;
+    const footerLines = String(p.footer_note || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const fs = Math.max(7, (Number(p.font_size_pt || 7.5) * 96) / 72);
+    const footerFs = Math.max(6.5, fs * 0.92);
+    const footerLineH = footerFs * 1.35;
+    const footerH = footerLines.length ? (4 + footerLines.length * footerLineH) : 0;
     const gw = wPx;
-    const gh = Math.max(12, hPx - titleH);
+    const gh = Math.max(18, hPx - titleH - footerH);
     const cw = gw / 3;
     const ch = gh / 3;
-    const fs = Math.max(7, (Number(p.font_size_pt || 7.5) * 96) / 72);
-    const bc = el.frame_style?.border_color || "#0f172a";
+    const bc = p.grid_border_color || (el.frame_style?.border_color && el.frame_style.border_color !== "transparent" ? el.frame_style.border_color : "#000000");
     const tc = p.text_color || "#0f172a";
     const hi = p.highlight_color || "#cbd5e1";
+    const ff = escHtml(p.font_family || "Consolas,monospace");
+    const showSketch = Boolean(p.center_sketch);
     const parts = [];
     if (title) {
       parts.push(`<text x="${(gw / 2).toFixed(1)}" y="13" text-anchor="middle" font-size="10" font-weight="600" fill="${tc}">${escHtml(title)}</text>`);
@@ -323,9 +329,28 @@
         const x = c * cw;
         const y = titleH + r * ch;
         const isCenter = idx === 4;
-        parts.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${isCenter ? hi : "none"}" stroke="${bc}" stroke-width="0.9"/>`);
-        parts.push(`<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + fs * 0.35).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="${isCenter ? "700" : "400"}" fill="${tc}" font-family="${escHtml(p.font_family || "Consolas,monospace")}">${escHtml(cells[idx] || "")}</text>`);
+        parts.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" fill="${isCenter ? (showSketch ? "#ffffff" : hi) : "none"}" stroke="${bc}" stroke-width="0.9"/>`);
+        if (isCenter && showSketch) {
+          // 规范 B.3 中格政区略图：简洁点划线政区界线 + 1/2/3 分区号
+          const x1 = x + cw * 0.42, y1 = y;
+          const x2 = x + cw * 0.56, y2 = y + ch * 0.55;
+          const x3 = x + cw * 0.46, y3 = y + ch;
+          const x4 = x + cw, y4 = y + ch * 0.48;
+          parts.push(`<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} M ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x4.toFixed(1)} ${y4.toFixed(1)}" fill="none" stroke="${bc}" stroke-width="0.7" stroke-dasharray="4,2,1,2"/>`);
+          const sfs = Math.max(6.5, fs * 0.85);
+          parts.push(`<text x="${(x + cw * 0.24).toFixed(1)}" y="${(y + ch * 0.56).toFixed(1)}" text-anchor="middle" font-size="${sfs.toFixed(1)}" fill="${tc}" font-family="${ff}">1</text>`);
+          parts.push(`<text x="${(x + cw * 0.74).toFixed(1)}" y="${(y + ch * 0.30).toFixed(1)}" text-anchor="middle" font-size="${sfs.toFixed(1)}" fill="${tc}" font-family="${ff}">2</text>`);
+          parts.push(`<text x="${(x + cw * 0.76).toFixed(1)}" y="${(y + ch * 0.80).toFixed(1)}" text-anchor="middle" font-size="${sfs.toFixed(1)}" fill="${tc}" font-family="${ff}">3</text>`);
+        } else {
+          parts.push(`<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + fs * 0.35).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="${isCenter ? "700" : "400"}" fill="${tc}" font-family="${ff}">${escHtml(cells[idx] || "")}</text>`);
+        }
       }
+    }
+    if (footerLines.length) {
+      const baseY = titleH + gh + 3 + footerFs;
+      footerLines.forEach((line, i) => {
+        parts.push(`<text x="1" y="${(baseY + i * footerLineH).toFixed(1)}" text-anchor="start" font-size="${footerFs.toFixed(1)}" fill="${tc}" font-family="'DengXian','Microsoft YaHei',sans-serif">${escHtml(line)}</text>`);
+      });
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${wPx}" height="${hPx}" viewBox="0 0 ${wPx} ${hPx}">${parts.join("")}</svg>`;
   }
@@ -502,12 +527,17 @@
           <div class="gw-insp-field"><label>线框色</label><input type="color" data-pro="border_color" value="${el.frame_style?.border_color && el.frame_style.border_color !== "transparent" ? el.frame_style.border_color : "#000000"}" style="height:26px;padding:2px;"/></div>
         </div>
         <label class="gw-insp-check"><input type="checkbox" data-pro="bg_trans"${el.frame_style?.background === "transparent" ? " checked" : ""}/> 透明背景</label>
+        <label class="gw-insp-check"><input type="checkbox" data-pro="center_sketch"${el.props?.center_sketch ? " checked" : ""}/> 中格绘政区略图（规范 B.3）</label>
         <label class="gw-insp-check"><input type="checkbox" data-pro="custom_cells"${el.props?.custom_cells ? " checked" : ""}/> 自定义 3×3 图幅编号</label>
         <div class="gw-pro-adj-grid" style="${el.props?.custom_cells ? "" : "opacity:0.65;pointer-events:none;"}">
-          ${cells.map((c, i) => `<input type="text" data-adj-idx="${i}" value="${escHtml(c)}"/>`).join("")}
+          ${cells.map((c, i) => `<input type="text" data-adj-idx="${i}" aria-label="第${Math.floor(i / 3) + 1}行第${(i % 3) + 1}列" value="${escHtml(c)}"/>`).join("")}
+        </div>
+        <div class="gw-insp-field" style="margin-top:6px;">
+          <label>底部政区说明（每行一条，留空隐藏）</label>
+          <textarea data-pro="footer_note" rows="2" placeholder="如：XX省XX市XX区&#10;1.XX街道 2.XX街道 3.XX镇">${escHtml(el.props?.footer_note || "")}</textarea>
         </div>
       `;
-      card.querySelector('[data-pro="title"]').addEventListener("change", (e) => mutate((x) => { x.props.title = e.target.value; }, "修改接合表标题"));
+      card.querySelector('[data-pro="title"]').addEventListener("change", (e) => mutate((x) => { x.props.title = e.target.value; }, "修改接合表标题", "", { keepInspector: true }));
       card.querySelector('[data-pro="map_frame_id"]').addEventListener("change", (e) => mutate((x) => { x.props.map_frame_id = e.target.value; }, "更改接合表绑定"));
       card.querySelector('[data-pro="font_family"]').addEventListener("change", (e) => mutate((x) => { x.props.font_family = e.target.value; }, "修改接合表字体"));
       card.querySelector('[data-pro="font_size_pt"]').addEventListener("change", (e) => mutate((x) => { x.props.font_size_pt = Math.max(5, Math.min(16, Number(e.target.value) || 7.5)); }, "修改接合表字号"));
@@ -515,6 +545,7 @@
       card.querySelector('[data-pro="highlight_color"]').addEventListener("change", (e) => mutate((x) => { x.props.highlight_color = e.target.value; }, "修改接合表高亮色"));
       card.querySelector('[data-pro="border_color"]').addEventListener("change", (e) => mutate((x) => { x.frame_style = { ...(x.frame_style || {}), border_color: e.target.value }; }, "修改接合表边框色"));
       card.querySelector('[data-pro="bg_trans"]').addEventListener("change", (e) => mutate((x) => { x.frame_style = { ...(x.frame_style || {}), background: e.target.checked ? "transparent" : "#ffffff" }; }, "切换接合表背景"));
+      card.querySelector('[data-pro="center_sketch"]').addEventListener("change", (e) => mutate((x) => { x.props.center_sketch = e.target.checked; }, "切换接合表中格政区略图"));
       card.querySelector('[data-pro="custom_cells"]').addEventListener("change", (e) => {
         const cur = buildAdjacentMatrix(layout, el);
         mutate((x) => { x.props.cells = cur; x.props.custom_cells = e.target.checked; }, "切换接合表自定义模式");
@@ -522,8 +553,11 @@
       card.querySelectorAll("[data-adj-idx]").forEach((inp) => {
         inp.addEventListener("change", () => {
           const arr = [...card.querySelectorAll("[data-adj-idx]")].map((x) => x.value.trim());
-          mutate((x) => { x.props.cells = arr; }, "修改接合表图幅号");
+          mutate((x) => { x.props.cells = arr; }, "修改接合表图幅号", "", { keepInspector: true });
         });
+      });
+      card.querySelector('[data-pro="footer_note"]').addEventListener("change", (e) => {
+        mutate((x) => { x.props.footer_note = e.target.value; }, "修改接合表底部政区说明", "", { keepInspector: true });
       });
     } else if (el.type === "chart") {
       const itemsText = (el.props?.items || []).map((it) => `${it.label},${it.value}`).join("\n");
@@ -729,8 +763,9 @@
         row.className = "gw-pro-outline-row" + (selSet.has(el.id) ? " is-selected" : "") + (!vis ? " is-hidden" : "");
         row.innerHTML = `
           <span class="gw-pro-outline-ico" title="${meta.label}">${meta.icon}</span>
-          <span class="gw-pro-outline-name" title="双击重命名">${escHtml(el.name || meta.label)}${el.state?.group_id ? '<em class="gw-pro-grp-tag">组</em>' : ""}</span>
+          <button type="button" class="gw-pro-outline-name gw-pro-outline-name-btn" data-act="select" data-outline-select="${el.id}" aria-label="选中 ${escHtml(el.name || meta.label)}" title="单击选中，双击重命名">${escHtml(el.name || meta.label)}${el.state?.group_id ? '<em class="gw-pro-grp-tag">组</em>' : ""}</button>
           <div class="gw-pro-outline-btns">
+            <button type="button" data-act="props" title="打开元素属性">⚙</button>
             <button type="button" data-act="up" title="上移一层">↑</button>
             <button type="button" data-act="down" title="下移一层">↓</button>
             <button type="button" data-act="vis" title="${vis ? "隐藏" : "显示"}">${vis ? "👁" : "⊘"}</button>
@@ -738,8 +773,7 @@
             <button type="button" data-act="del" title="删除">✕</button>
           </div>
         `;
-        row.addEventListener("click", (ev) => {
-          if (ev.target.closest("button")) return;
+        const selectFromOutline = (ev) => {
           if (ev.shiftKey) {
             const cur = new Set(layout.selectedIds || []);
             if (cur.has(el.id)) cur.delete(el.id); else cur.add(el.id);
@@ -748,10 +782,14 @@
             api.selectElements([el.id], { silentPanel: true });
           }
           renderOutlinePanel();
+        };
+        row.addEventListener("click", (ev) => {
+          if (ev.target.closest(".gw-pro-outline-btns")) return;
+          selectFromOutline(ev);
         });
-        row.querySelector(".gw-pro-outline-name").addEventListener("dblclick", (ev) => {
+        row.querySelector(".gw-pro-outline-name").addEventListener("dblclick", async (ev) => {
           ev.stopPropagation();
-          const nextName = window.prompt("重命名元素：", el.name || meta.label);
+          const nextName = await window.GWUI?.promptText?.({ title: "重命名元素", message: "请输入元素名称：", defaultValue: el.name || meta.label });
           if (nextName && nextName.trim() && nextName.trim() !== el.name) {
             const oldName = el.name;
             api.executeCommand(layout, {
@@ -760,6 +798,11 @@
               undoFn: () => { el.name = oldName; },
             });
           }
+        });
+        row.querySelector('[data-act="props"]')?.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          api.selectElements([el.id], { silentPanel: false });
+          window.GWLayoutM3?.openElementPropertiesPanel?.();
         });
         row.querySelector('[data-act="vis"]').addEventListener("click", () => {
           const prev = el.state?.visible !== false;
@@ -895,8 +938,13 @@
       finalScale = prevMf.props.scale_denominator || api.scaleFromZoom(zoom, center[0]);
     } else if (liveCenter && Number.isFinite(liveZoom)) {
       center = liveCenter;
-      zoom = liveZoom;
-      finalScale = api.scaleFromZoom ? api.scaleFromZoom(liveZoom, center[0]) : nominalScale;
+      if (nominalScale > 0 && api.zoomFromScale) {
+        zoom = api.zoomFromScale(nominalScale, center[0]);
+        finalScale = nominalScale;
+      } else {
+        zoom = liveZoom;
+        finalScale = api.scaleFromZoom ? api.scaleFromZoom(liveZoom, center[0]) : nominalScale;
+      }
     } else {
       zoom = api.zoomFromScale ? api.zoomFromScale(nominalScale, center[0]) : 16;
       finalScale = nominalScale;
@@ -1092,22 +1140,208 @@
     {
       id: "builtin-gb-cadastral-10000",
       name: "国标 1:10000 地籍图（附录B.3）",
-      desc: "参照规范附录B.3：1:10000锁定比例尺、双线图廓+公里网、底部全宽透明无边框5列横排附录A地籍图例",
+      desc: "严格对齐《地籍图编制技术规范》附录B.3：通用组合式全锚定布局（8mm双图廓+图廓带内1km公里网与四角注记、右上政区略图+联动无框图例、左竖排单位、B.3单线比例尺与右下附注，全部参数可自由调整与拖拽）",
       paper: "A3",
       orientation: "landscape",
       width_mm: 420,
       height_mm: 297,
-      buildElements: (api, page, doc, prevMf) => buildGbCadastralTemplate(api, page, doc, { prevMf,
-        scale: 10000,
-        title: "XX县 1:10000 地籍图",
-        sheetNo: "I50G024012",
-        legendCols: 5,
-        legendTitlePos: "left",
-        legendItems: GB_APPENDIX_A_ITEMS_10000,
-        wMm: 420,
-        hMm: 297,
-        mfRect: { x: 26, y: 32, w: 368, h: 206 },
-      }),
+      buildElements: (api, page, doc, prevMf) => {
+        const mfId = api.uid("mf");
+        const adjId = api.uid("adj");
+        const crsId = api.uid("txt");
+        const mfRect = { x: 28, y: 34, w: 294, h: 214 };
+        const mv = resolveTemplateMapView(api, doc, prevMf, mfRect, 10000);
+        return [
+          {
+            id: mfId,
+            type: "mapFrame",
+            page_id: page.id,
+            name: "主地籍图框 (1:10000)",
+            geometry: { x_mm: mfRect.x, y_mm: mfRect.y, width_mm: mfRect.w, height_mm: mfRect.h, rotation_deg: 0 },
+            state: { locked: false, visible: true, z_index: 1 },
+            frame_style: { border_color: "#000000", border_width_mm: 0.25, background: "#ffffff" },
+            props: {
+              map_id: mv.map_id,
+              center: mv.center,
+              zoom: mv.zoom,
+              bearing: mv.bearing,
+              scale_denominator: mv.scale_denominator,
+              scale_locked: false,
+              auto_extent_pending: !mv.hasData,
+              clip_shape: "rect",
+              grid: {
+                enabled: true,
+                double_frame: true,
+                frame_gap_mm: 8.0,
+                outer_width_mm: 0.9,
+                inner_width_mm: 0.25,
+                type: "gauss_km",
+                style: "ticks",
+                band_line_mode: "connect_both",
+                tick_len_mm: 8.0,
+                inward_tick_mm: 0,
+                label_pos: "band",
+                label_offset_mm: 1.5,
+                left_right_label_dir: "horizontal",
+                corner_labels: true,
+                corner_label_pos: "band",
+                corner_coord_mode: "dms",
+                corner_layout: "gb_split",
+                interval_mode: "fixed",
+                interval_x: 1000,
+                interval_y: 1000,
+                coord_unit: "km",
+                divisions_x: 5,
+                divisions_y: 4,
+                show_labels: true,
+                coord_decimals: 0,
+                gb_omit_prefix: true,
+                crosshair_mm: 3.0,
+                font_size: 8.5,
+                color: "#000000",
+              },
+              layer_overrides: mv.layer_overrides,
+              view_history: [{ center: [...mv.center], zoom: mv.zoom }],
+              view_history_index: 0,
+            },
+          },
+          {
+            id: api.uid("txt"),
+            type: "text",
+            page_id: page.id,
+            name: "主图名",
+            geometry: { x_mm: 125, y_mm: 6, width_mm: 100, height_mm: 10, rotation_deg: 0 },
+            anchor: { target_id: mfId, point: "top-center", offset_x_mm: 0, offset_y_mm: 9 },
+            state: { locked: false, visible: true, z_index: 2 },
+            frame_style: { background: "transparent", border_color: "transparent", border_width_mm: 0 },
+            props: { content: "X X X X", font_family: "'DengXian','Microsoft YaHei',sans-serif", font_size_pt: 16, font_weight: "bold", letter_spacing_mm: 2.5, align: "center", color: "#000000", dynamic: false },
+          },
+          {
+            id: api.uid("txt"),
+            type: "text",
+            page_id: page.id,
+            name: "顶部图幅编号",
+            geometry: { x_mm: 135, y_mm: 18, width_mm: 80, height_mm: 6, rotation_deg: 0 },
+            anchor: { target_id: mfId, point: "top-center", offset_x_mm: 0, offset_y_mm: 2 },
+            state: { locked: false, visible: true, z_index: 3 },
+            frame_style: { background: "transparent", border_color: "transparent", border_width_mm: 0 },
+            props: { content: "I XX G XXXXXX", font_family: "'DengXian','Microsoft YaHei',sans-serif", font_size_pt: 9.5, font_weight: "normal", align: "center", color: "#000000", dynamic: false },
+          },
+          {
+            id: api.uid("txt"),
+            type: "text",
+            page_id: page.id,
+            name: "左上角图种名称",
+            geometry: { x_mm: 20, y_mm: 18, width_mm: 28, height_mm: 6, rotation_deg: 0 },
+            anchor: { target_id: mfId, point: "top-left", offset_x_mm: 0, offset_y_mm: 2 },
+            state: { locked: false, visible: true, z_index: 4 },
+            frame_style: { background: "transparent", border_color: "transparent", border_width_mm: 0 },
+            props: { content: "地籍图", font_family: "'DengXian','Microsoft YaHei',sans-serif", font_size_pt: 10.5, font_weight: "bold", align: "left", color: "#000000", dynamic: false },
+          },
+          {
+            id: api.uid("txt"),
+            type: "text",
+            page_id: page.id,
+            name: "出图单位(竖排)",
+            geometry: { x_mm: 8, y_mm: 196, width_mm: 8, height_mm: 60, rotation_deg: 0 },
+            anchor: { target_id: mfId, point: "left-bottom", offset_x_mm: 2, offset_y_mm: 0 },
+            state: { locked: false, visible: true, z_index: 5 },
+            frame_style: { background: "transparent", border_color: "transparent", border_width_mm: 0 },
+            props: { content: "XXX自然资源局", font_family: "'DengXian','Microsoft YaHei',sans-serif", font_size_pt: 8.5, font_weight: "normal", align: "center", valign: "bottom", vertical: true, letter_spacing_mm: 0.6, color: "#000000", dynamic: false },
+          },
+          {
+            id: adjId,
+            type: "adjacentTable",
+            page_id: page.id,
+            name: "政区略图与邻接图表",
+            geometry: { x_mm: 335, y_mm: 26, width_mm: 74, height_mm: 56, rotation_deg: 0 },
+            anchor: { target_id: mfId, point: "right-top", offset_x_mm: 5, offset_y_mm: 0 },
+            state: { locked: false, visible: true, z_index: 6 },
+            frame_style: { border_color: "transparent", border_width_mm: 0, background: "transparent" },
+            props: {
+              map_frame_id: mfId,
+              title: "政区略图与邻接图表",
+              center_sketch: true,
+              footer_note: "XX省XX市XX区\n1.XX街道 2.XX街道 3.XX镇",
+              grid_border_color: "#000000",
+              highlight_color: "#ffffff",
+              text_color: "#000000",
+              font_size_pt: 6.2,
+              custom_cells: true,
+              cells: ["I XX G XXXXXX", "I XX G XXXXXX", "I XX G XXXXXX", "I XX G XXXXXX", "", "I XX G XXXXXX", "I XX G XXXXXX", "I XX G XXXXXX", "I XX G XXXXXX"],
+            },
+          },
+          {
+            id: api.uid("leg"),
+            type: "legend",
+            page_id: page.id,
+            name: "图例",
+            geometry: { x_mm: 335, y_mm: 86, width_mm: 74, height_mm: 168, rotation_deg: 0 },
+            anchor: { target_id: adjId, point: "bottom-left", offset_x_mm: 0, offset_y_mm: 4 },
+            state: { locked: false, visible: true, z_index: 7 },
+            frame_style: { background: "transparent", border_color: "transparent", border_width_mm: 0 },
+            props: {
+              map_frame_id: mfId,
+              source_mode: "auto",
+              title: "图  例",
+              title_pos: "top",
+              columns: 1,
+              font_size_pt: 8.5,
+              title_font_size_pt: 11,
+              text_color: "#000000",
+              swatch_w_mm: 6.5,
+              swatch_h_mm: 3.8,
+              row_gap_mm: 2.0,
+              show_divider: false,
+              padding_mm: 0.5,
+            },
+          },
+          {
+            id: crsId,
+            type: "text",
+            page_id: page.id,
+            name: "坐标与高程基准",
+            geometry: { x_mm: 20, y_mm: 260, width_mm: 56, height_mm: 11, rotation_deg: 0 },
+            anchor: { target_id: mfId, point: "bottom-left", offset_x_mm: 0, offset_y_mm: 3.5 },
+            state: { locked: false, visible: true, z_index: 8 },
+            frame_style: { background: "transparent", border_color: "transparent", border_width_mm: 0 },
+            props: { content: "2000国家大地坐标系\n1985国家高程基准", font_family: "'DengXian','Microsoft YaHei',sans-serif", font_size_pt: 7.5, font_weight: "normal", align: "left", line_height: 1.4, color: "#000000", dynamic: false },
+          },
+          {
+            id: api.uid("txt"),
+            type: "text",
+            page_id: page.id,
+            name: "折角图名与图号",
+            geometry: { x_mm: 20, y_mm: 274, width_mm: 46, height_mm: 11, rotation_deg: 0 },
+            anchor: { target_id: crsId, point: "bottom-left", offset_x_mm: 0, offset_y_mm: 3 },
+            state: { locked: false, visible: true, z_index: 9 },
+            frame_style: { background: "transparent", border_color: "transparent", border_width_mm: 0 },
+            props: { content: "X X X X\nI XX G XXXXXX", font_family: "'DengXian','Microsoft YaHei',sans-serif", font_size_pt: 7, font_weight: "normal", align: "left", line_height: 1.45, color: "#000000", dynamic: false },
+          },
+          {
+            id: api.uid("sb"),
+            type: "scaleBar",
+            page_id: page.id,
+            name: "国标B.3直线比例尺",
+            geometry: { x_mm: 135, y_mm: 260, width_mm: 80, height_mm: 16, rotation_deg: 0 },
+            anchor: { target_id: mfId, point: "bottom-center", offset_x_mm: 0, offset_y_mm: 3.5 },
+            state: { locked: false, visible: true, z_index: 10 },
+            frame_style: { background: "transparent", border_color: "transparent", border_width_mm: 0 },
+            props: { map_frame_id: mfId, style: "gb_b3_line", segments: 4, unit: "km", ratio_pos: "top", font_size_pt: 7, ratio_font_size_pt: 8, color: "#000000" },
+          },
+          {
+            id: api.uid("txt"),
+            type: "text",
+            page_id: page.id,
+            name: "右下角附注",
+            geometry: { x_mm: 238, y_mm: 260, width_mm: 92, height_mm: 9, rotation_deg: 0 },
+            anchor: { target_id: mfId, point: "bottom-right", offset_x_mm: 0, offset_y_mm: 3.5 },
+            state: { locked: false, visible: true, z_index: 11 },
+            frame_style: { background: "transparent", border_color: "transparent", border_width_mm: 0 },
+            props: { content: "附注：本样图中的权属界线不代表真实的权属界线。", font_family: "'DengXian','Microsoft YaHei',sans-serif", font_size_pt: 8, font_weight: "normal", align: "right", color: "#000000", dynamic: false },
+          },
+        ];
+      },
     },
       {
         id: "tpl-a4-report",
@@ -1409,11 +1643,20 @@
         idMap.set(e.id, nid);
         e.id = nid;
         e.page_id = page.id;
-        if (e.type === "mapFrame" && activeDoc?.id) {
+        if (e.type === "mapFrame") {
           e.props = e.props || {};
-          e.props.map_id = activeDoc.id;
-          if (activeDoc.center) e.props.center = [...activeDoc.center];
-          if (Number.isFinite(activeDoc.zoom)) e.props.zoom = activeDoc.zoom;
+          const nomScale = Number(e.props.scale_denominator) > 0 ? Number(e.props.scale_denominator) : 10000;
+          const mv = resolveTemplateMapView(api, activeDoc, prevMf, { w: e.geometry?.width_mm || 294, h: e.geometry?.height_mm || 214 }, nomScale);
+          e.props.map_id = mv.map_id;
+          e.props.center = mv.center;
+          if (e.props.scale_locked && Number(e.props.scale_denominator) > 0 && api.zoomFromScale) {
+            e.props.zoom = api.zoomFromScale(Number(e.props.scale_denominator), mv.center[0]);
+          } else {
+            e.props.zoom = mv.zoom;
+            e.props.scale_denominator = mv.scale_denominator;
+          }
+          e.props.view_history = [{ center: [...e.props.center], zoom: e.props.zoom }];
+          e.props.view_history_index = 0;
         }
       });
       rawEls.forEach((e) => {
@@ -1468,45 +1711,49 @@
       background: page.background || "#ffffff",
       elements: api.clone(layout.elements.filter((e) => e.page_id === page.id)),
     };
-    const blob = new Blob([JSON.stringify(tpl, null, 2)], { type: "application/json;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${tpl.name}.zlay`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const text = JSON.stringify(tpl, null, 2);
+    if (typeof window.GWDownloader?.download === "function") {
+      void window.GWDownloader.download({ name: `${tpl.name}.zlay`, content: text, mime: "application/json;charset=utf-8", title: "导出布局模板" });
+    } else {
+      const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${tpl.name}.zlay`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
     api.toast?.(`已导出模板文件 ${tpl.name}.zlay`);
   }
 
-  function importZlayFile(onDone) {
-    const inp = document.createElement("input");
-    inp.type = "file";
-    inp.accept = ".zlay,.json";
-    inp.addEventListener("change", async () => {
-      const f = inp.files?.[0];
-      if (!f) return;
-      try {
-        const obj = JSON.parse(await f.text());
-        if (!Array.isArray(obj.elements)) throw new Error("无效的 .zlay 模板文件");
-        const list = loadUserTemplates();
-        const item = {
-          id: "usr-" + Date.now(),
-          name: obj.name || f.name.replace(/\.(zlay|json)$/i, ""),
-          desc: `${obj.paper || "自定义"} · ${obj.width_mm || 297}×${obj.height_mm || 210}mm · ${obj.elements.length} 元素`,
-          paper: obj.paper || "A4",
-          orientation: obj.orientation || "landscape",
-          width_mm: obj.width_mm || 297,
-          height_mm: obj.height_mm || 210,
-          elements: obj.elements,
-        };
-        list.unshift(item);
-        saveUserTemplates(list);
-        applyTemplateToActivePage(item);
-        onDone?.();
-      } catch (err) {
-        L()?.toast?.("模板导入失败：" + String(err.message || err), true);
-      }
-    });
-    inp.click();
+  async function importZlayFile(onDone, presetPath) {
+    try {
+      const picked = await window.GWUI?.pickLocalFile?.({
+        title: "导入布局模板 (.zlay / .json)",
+        allowedExtensions: [".zlay", ".json"],
+        as: "text",
+        presetPath,
+      });
+      if (!picked?.text) return;
+      const obj = JSON.parse(String(picked.text));
+      if (!Array.isArray(obj.elements)) throw new Error("无效的 .zlay 模板文件");
+      const list = loadUserTemplates();
+      const item = {
+        id: "usr-" + Date.now(),
+        name: obj.name || String(picked.name || "导入模板").replace(/\.(zlay|json)$/i, ""),
+        desc: `${obj.paper || "自定义"} · ${obj.width_mm || 297}×${obj.height_mm || 210}mm · ${obj.elements.length} 元素`,
+        paper: obj.paper || "A4",
+        orientation: obj.orientation || "landscape",
+        width_mm: obj.width_mm || 297,
+        height_mm: obj.height_mm || 210,
+        elements: obj.elements,
+      };
+      list.unshift(item);
+      saveUserTemplates(list);
+      applyTemplateToActivePage(item);
+      onDone?.();
+    } catch (err) {
+      L()?.toast?.("模板导入失败：" + String(err?.message || err), true);
+    }
   }
 
   function renderTemplatesPanel() {
@@ -1526,11 +1773,11 @@
         <button type="button" data-tpl-op="import">导入 .zlay</button>
       </div>
     `;
-    actionCard.querySelector('[data-tpl-op="save"]').addEventListener("click", () => {
+    actionCard.querySelector('[data-tpl-op="save"]').addEventListener("click", async () => {
       const layout = api?.requireActiveLayout?.();
       if (!layout) return;
       const page = getActivePage(layout);
-      const name = window.prompt("输入模板名称：", `${layout.name} 模板`);
+      const name = await window.GWUI?.promptText?.({ title: "存为模板", message: "输入模板名称：", defaultValue: `${layout.name} 模板` });
       if (!name || !name.trim()) return;
       const els = api.clone(layout.elements.filter((e) => e.page_id === page.id));
       const list = loadUserTemplates();

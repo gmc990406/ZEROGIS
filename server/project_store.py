@@ -236,11 +236,10 @@ def save_project(path, document, workspace_root=None, *, secret=None):
     snapshot = copy.deepcopy(document)
     validate_project(snapshot, project_path=target)
     raw = _dump(snapshot)
-    encrypted = target.name.lower().endswith(PROJECT_SUFFIX)
-    plaintext = project_package.build(snapshot) if encrypted else raw
-    if encrypted and not isinstance(secret, project_crypto.ZgisSecret):
-        raise ProjectStoreError("PROJECT_KEY_UNAVAILABLE")
-    payload = project_crypto.seal(plaintext, secret) if encrypted else plaintext
+    is_zgis = target.name.lower().endswith(PROJECT_SUFFIX)
+    plaintext = project_package.build(snapshot) if is_zgis else raw
+    use_crypto = is_zgis and isinstance(secret, project_crypto.ZgisSecret)
+    payload = project_crypto.seal(plaintext, secret) if use_crypto else plaintext
     operation = uuid.uuid4().hex
     temp_path = target.parent / f".{target.name}.tmp-{operation}{target.suffix}"
     backup_path = target.parent / f".{target.name}.bak-{operation}{target.suffix}"
@@ -280,32 +279,48 @@ def load_project(path, workspace_root=None, *, password=None, include_secret=Fal
     target = _require_project_path(path, workspace_root)
     if not _is_regular_file(target) or target.is_symlink() or _is_reparse(target):
         raise OSError("PROJECT_PATH_UNSAFE")
-    encrypted = target.name.lower().endswith(PROJECT_SUFFIX)
-    raw = _read_bounded(target, extra=64 if encrypted else 0)
-    if encrypted:
+    is_zgis = target.name.lower().endswith(PROJECT_SUFFIX)
+    raw = _read_bounded(target, extra=64 if is_zgis else 0)
+    is_encrypted = raw.startswith(project_crypto.MAGIC)
+    if is_encrypted:
         payload, secret = project_crypto.unseal(raw, password)
     else:
         payload, secret = raw, None
-    document, _package = project_package.unpack(payload) if encrypted else (_loads(payload), None)
+    document, _package = project_package.unpack(payload) if is_zgis else (_loads(payload), None)
     validate_project(document, project_path=target)
     return (document, secret) if include_secret else document
 
 
+def is_file_encrypted(path) -> bool:
+    try:
+        p = Path(path)
+        if not p.is_file():
+            return False
+        with open(p, "rb") as fh:
+            return fh.read(len(project_crypto.MAGIC)) == project_crypto.MAGIC
+    except OSError:
+        return False
+
+
 def inspect_project(path, workspace_root=None, *, password=None, secret=None):
-    """Read-only authenticated listing of the actual project package.
+    """Read-only listing of the actual project package (plain or encrypted .zgis).
 
     Does not create sessions, open external GIS sources, or mutate the file.
     """
     target = _require_project_path(path, workspace_root)
     if not _is_regular_file(target) or target.is_symlink() or _is_reparse(target):
         raise OSError("PROJECT_PATH_UNSAFE")
-    encrypted = target.name.lower().endswith(PROJECT_SUFFIX)
-    raw = _read_bounded(target, extra=64 if encrypted else 0)
-    if encrypted:
-        if secret is not None:
-            payload = project_crypto.verify(raw, secret)
+    is_zgis = target.name.lower().endswith(PROJECT_SUFFIX)
+    raw = _read_bounded(target, extra=64 if is_zgis else 0)
+    is_encrypted = raw.startswith(project_crypto.MAGIC)
+    if is_zgis:
+        if is_encrypted:
+            if secret is not None:
+                payload = project_crypto.verify(raw, secret)
+            else:
+                payload, _ = project_crypto.unseal(raw, password)
         else:
-            payload, _ = project_crypto.unseal(raw, password)
+            payload = raw
         doc, package = project_package.unpack(payload)
     else:
         doc = _loads(raw)
@@ -330,7 +345,7 @@ def inspect_project(path, workspace_root=None, *, password=None, secret=None):
     return {
         "path": str(target), "name": doc["name"], "saved_at": doc["saved_at"],
         "project_id": doc["project_id"],
-        "encrypted": encrypted, "format": package["format"],
+        "encrypted": is_encrypted, "format": package["format"],
         "version": package["version"],
         "native_qgis_project": False,
         "map_documents": [{"name": item["name"], "layer_count": len(item["layers"])}
@@ -1095,10 +1110,10 @@ def _verify_payload(path, payload, project_path, snapshot, *, secret=None):
     disk = Path(path).read_bytes()
     if disk != payload:
         raise ProjectStoreError("PROJECT_SAVE_VALIDATION_FAILED")
-    plain = project_crypto.verify(disk, secret) if str(project_path).lower().endswith(PROJECT_SUFFIX) else disk
-    parsed, _package = (project_package.unpack(plain)
-                         if str(project_path).lower().endswith(PROJECT_SUFFIX)
-                         else (_loads(plain), None))
+    is_zgis = str(project_path).lower().endswith(PROJECT_SUFFIX)
+    is_encrypted = disk.startswith(project_crypto.MAGIC)
+    plain = project_crypto.verify(disk, secret) if is_encrypted else disk
+    parsed, _package = (project_package.unpack(plain) if is_zgis else (_loads(plain), None))
     validate_project(parsed, project_path=project_path)
     if parsed != snapshot:
         raise ProjectStoreError("PROJECT_SAVE_VALIDATION_FAILED")

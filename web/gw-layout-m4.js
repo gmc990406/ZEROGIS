@@ -271,11 +271,24 @@
         const boxBg = (tBg !== "none" || tBc !== "none") ? `<rect x="0" y="0" width="${gw}" height="${gh}" fill="${escXml(tBg)}" stroke="${escXml(tBc)}" stroke-width="${tBw}"/>` : "";
         const haloAttr = el.props?.halo ? ` paint-order="stroke" stroke="#ffffff" stroke-width="1.0" stroke-linejoin="round"` : "";
         const lsAttr = ls > 0 ? ` letter-spacing="${ls.toFixed(2)}"` : "";
-        const lines = txt.split(/\r?\n/);
-        const tspans = lines.map((ln, i) =>
-          `<tspan x="${tx.toFixed(2)}" dy="${(i === 0 ? mmFont : mmFont * lh).toFixed(2)}">${escXml(ln)}</tspan>`
-        ).join("");
-        parts.push(`<g transform="translate(${gx},${gy})${rot ? ` rotate(${rot} ${gw / 2} ${gh / 2})` : ""}">${boxBg}<text y="${pad.toFixed(2)}" font-family="${escXml(ff)}" font-size="${mmFont.toFixed(2)}" font-weight="${fw}" font-style="${fsStyle}" fill="${escXml(color)}" text-anchor="${anchor}"${lsAttr}${haloAttr}>${tspans}</text></g>`);
+        const isVertical = Boolean(el.props?.vertical);
+        let textMarkup = "";
+        if (isVertical) {
+          const chars = Array.from(txt.replace(/\r?\n/g, ""));
+          const stepY = mmFont * Math.max(1.05, lh);
+          const cx = gw / 2;
+          const tspans = chars.map((ch, i) =>
+            `<tspan x="${cx.toFixed(2)}" y="${(pad + mmFont + i * stepY).toFixed(2)}">${escXml(ch)}</tspan>`
+          ).join("");
+          textMarkup = `<text font-family="${escXml(ff)}" font-size="${mmFont.toFixed(2)}" font-weight="${fw}" font-style="${fsStyle}" fill="${escXml(color)}" text-anchor="middle"${haloAttr}>${tspans}</text>`;
+        } else {
+          const lines = txt.split(/\r?\n/);
+          const tspans = lines.map((ln, i) =>
+            `<tspan x="${tx.toFixed(2)}" dy="${(i === 0 ? mmFont : mmFont * lh).toFixed(2)}">${escXml(ln)}</tspan>`
+          ).join("");
+          textMarkup = `<text y="${pad.toFixed(2)}" font-family="${escXml(ff)}" font-size="${mmFont.toFixed(2)}" font-weight="${fw}" font-style="${fsStyle}" fill="${escXml(color)}" text-anchor="${anchor}"${lsAttr}${haloAttr}>${tspans}</text>`;
+        }
+        parts.push(`<g transform="translate(${gx},${gy})${rot ? ` rotate(${rot} ${gw / 2} ${gh / 2})` : ""}">${boxBg}${textMarkup}</g>`);
       } else if (el.type === "northArrow") {
         const col = el.props?.color || "#0f172a";
         const s = Math.min(gw, gh);
@@ -284,7 +297,7 @@
         parts.push(`<g transform="translate(${gx + ox},${gy + oy})${rot ? ` rotate(${rot} ${s / 2} ${s / 2})` : ""} scale(${sc.toFixed(4)})">${northArrowInner(el.props?.style || "classic", col)}</g>`);
       } else if (el.type === "scaleBar") {
         const mf = layout.elements.find((e) => e.id === el.props?.map_frame_id) || layout.elements.find((e) => e.type === "mapFrame");
-        const denom = mf?.props?.scale_denominator || 5000;
+        const denom = Number(el.props?.scale_override) > 0 ? Number(el.props.scale_override) : (mf?.props?.scale_denominator || 5000);
         const sbStyle = el.props?.style || "gb_cadastral";
         const segs = Math.max(2, Math.min(6, Number(el.props?.segments) || 4));
         const unit = el.props?.unit || "auto";
@@ -358,6 +371,25 @@
               }
             }
             segsSvg += `<line x1="${(ox + barW).toFixed(2)}" y1="${oy}" x2="${(ox + barW).toFixed(2)}" y2="${oy + barH}" stroke="${escXml(col)}" stroke-width="0.28"/>`;
+          } else if (sbStyle === "gb_b3_line") {
+            // 国标 B.3 单线刻度尺（纯单水平基线 + 等分短刻度 + 首/中/末加高主刻度，无黑白填块）
+            const subTicks = Math.max(4, segs * 2);
+            const subW = barW / subTicks;
+            const baseY = oy + barH;
+            segsSvg += `<line x1="${ox.toFixed(2)}" y1="${baseY.toFixed(2)}" x2="${(ox + barW).toFixed(2)}" y2="${baseY.toFixed(2)}" stroke="${escXml(col)}" stroke-width="0.35" stroke-linecap="square"/>`;
+            for (let i = 0; i <= subTicks; i++) {
+              const tx = ox + i * subW;
+              const isMajor = (i === 0 || i === subTicks || i === Math.floor(subTicks / 2));
+              const topY = isMajor ? (baseY - Math.max(1.4, barH)) : (baseY - Math.max(0.8, barH * 0.55));
+              segsSvg += `<line x1="${tx.toFixed(2)}" y1="${topY.toFixed(2)}" x2="${tx.toFixed(2)}" y2="${baseY.toFixed(2)}" stroke="${escXml(col)}" stroke-width="${isMajor ? 0.35 : 0.25}"/>`;
+              if (i === 0) {
+                lblSvg += `<text x="${tx.toFixed(2)}" y="${(topY - 0.8).toFixed(2)}" font-family="Microsoft YaHei, sans-serif" font-size="2.3" fill="${escXml(col)}" text-anchor="middle">0</text>`;
+              } else if (i === Math.floor(subTicks / 2)) {
+                lblSvg += `<text x="${tx.toFixed(2)}" y="${(topY - 0.8).toFixed(2)}" font-family="Microsoft YaHei, sans-serif" font-size="2.3" fill="${escXml(col)}" text-anchor="middle">${escXml(fmtNum(totalM / 2))}</text>`;
+              } else if (i === subTicks) {
+                lblSvg += `<text x="${tx.toFixed(2)}" y="${(topY - 0.8).toFixed(2)}" font-family="Microsoft YaHei, sans-serif" font-size="2.3" fill="${escXml(col)}" text-anchor="middle">${escXml(fmt(totalM))}</text>`;
+              }
+            }
           } else if (sbStyle === "line") {
             lblSvg += `<text x="${ox.toFixed(2)}" y="${(oy - 0.9).toFixed(2)}" font-family="Microsoft YaHei, sans-serif" font-size="2.3" fill="${escXml(col)}" text-anchor="middle">0</text>`;
             segsSvg += `<line x1="${ox}" y1="${oy + barH}" x2="${ox + barW}" y2="${oy + barH}" stroke="${escXml(col)}" stroke-width="0.45" stroke-linecap="square"/>`;

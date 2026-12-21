@@ -5,6 +5,8 @@
 "use strict";
 if(window.GWExtensions)throw Error("Extension Host loaded twice");
 const plugins=new Map(), actions=new Map(), caps=new Set(["ui.commands","ui.ribbon","gis.readonly"]);
+const pendingParams=new Map();
+let trackedResult=null;
 let coreLayout={},coreReady=false,generation=0;
  const disabled=new Set();
  try{
@@ -13,6 +15,25 @@ let coreLayout={},coreReady=false,generation=0;
  }catch(_){}
  function saveDisabled(){
   try{localStorage.setItem("gw.extensions.disabled.v1",JSON.stringify([...disabled]));}catch(_){}
+ }
+ const pinned=new Set();
+ try{
+  const savedPins=JSON.parse(localStorage.getItem("gw.extensions.pinned.v1")||"[]");
+  if(Array.isArray(savedPins))for(const id of savedPins)if(typeof id==="string"&&id.trim())pinned.add(id.trim());
+ }catch(_){}
+ function savePinned(){
+  try{localStorage.setItem("gw.extensions.pinned.v1",JSON.stringify([...pinned]));}catch(_){}
+ }
+ function getPinned(){return [...pinned];}
+ function isPinned(cmdId){return pinned.has(String(cmdId||""));}
+ function togglePin(cmdId,forceState){
+  const key=String(cmdId||"").trim();
+  if(!key)return false;
+  const next=forceState===undefined?!pinned.has(key):Boolean(forceState);
+  if(next)pinned.add(key);else pinned.delete(key);
+  savePinned();
+  emit();
+  return next;
  }
 const pluginRe=/^[a-z][a-z0-9]*(?:[.-][a-z][a-z0-9-]*)+$/;
 const commandRe=/^[a-z][a-z0-9]*(?:[.-][a-z][a-z0-9-]*)*$/;
@@ -119,7 +140,26 @@ for(const p of plugins.values())if(p.id!==id&&p.requires.includes(id))die("先�
  for(const key of plugin.commands)actions.delete(key);
  plugins.delete(id);disabled.delete(id);saveDisabled();emit();return true;
 }
-function execute(id){
+function prime(id, params){
+ if(typeof id!=="string"||!params||typeof params!=="object"||Array.isArray(params))return false;
+ pendingParams.set(id, params);
+ return true;
+}
+function takeParams(id, explicit){
+ const primed=pendingParams.get(id);
+ pendingParams.delete(id);
+ if(explicit&&typeof explicit==="object"&&!Array.isArray(explicit))return explicit;
+ if(primed&&typeof primed==="object"&&!Array.isArray(primed))return primed;
+ return null;
+}
+function consumeResult(){
+ const value=trackedResult;
+ trackedResult=null;
+ return value;
+}
+function execute(id, explicit){
+ trackedResult=null;
+ const params=takeParams(id, explicit);
  const action=actions.get(id);if(!action)return false;
  if(action.busy||window.GWUI?.isEnabled?.(id)===false)return true;
  action.busy++;
@@ -130,11 +170,16 @@ function execute(id){
    getSelected:()=>window.GWSystem?.selected||[],
    toast:(message,error=false)=>window.GeoWorkspace?.toast?.(String(message),error)
   });
-  const result=action.handler(context);
-  if(result&&typeof result.then==="function")Promise.resolve(result).catch(error=>{
+  const result=action.handler(context, params);
+  if(result&&typeof result.then==="function")trackedResult=Promise.resolve(result).then(value=>{
+   action.busy--;
+   return value;
+  },error=>{
+   action.busy--;
    window.GWDiagnostics?.emit("web.ui","ERROR","UI_COMMAND_FAILED",String(error.message||error));
    context.toast("扩展命令失败："+String(error.message||error),true);
-  }).finally(()=>{action.busy--;});
+   return {ok:false,error:String(error.message||error)};
+  });
   else action.busy--;
  }catch(error){
   action.busy--;
@@ -143,25 +188,40 @@ function execute(id){
  }
  return true;
 }
+function getPinnedCommands(){
+ const out=[];
+ for(const cmdId of pinned){
+  const act=actions.get(cmdId);
+  if(!act||!act.owner||act.owner==="core")continue;
+  const plug=plugins.get(act.owner);
+  if(!plug||!plug.enabled)continue;
+  out.push({id:act.id,title:act.title,icon:act.icon||"box",group:act.group||"",owner:act.owner});
+ }
+ return out;
+}
 function layout(){
  const out=cloneLayout(coreLayout);
  for(const plugin of plugins.values())if(plugin.enabled)for(const item of plugin.ribbon){
+  const act=actions.get(item.command);
+  if(!act)continue;
   if(!out[item.tab])out[item.tab]=[];
   let group=out[item.tab].find(x=>x[0]===item.group);
   if(!group){group=[item.group,[]];out[item.tab].push(group);}
-  group[1].push([actions.get(item.command).title,item.icon,item.command,{
+  group[1].push([act.title,item.icon,item.command,{
     status:item.status||"ready",target:item.target||null,source:item.source||"",
-    iconOnly:Boolean(item.iconOnly),
+    iconOnly:Boolean(item.iconOnly),size:item.size||"",owner:plugin.id,
     children:Array.isArray(item.children)?item.children.map(child=>({...child})):[]
    }]);
  }
  return out;
 }
 window.GWExtensions=Object.freeze({
- install,uninstall,setEnabled,execute,registerCore,layout,
- searchable:()=>[...actions.values()].map(a=>[a.title,a.id,a.group+(a.status==="placeholder"?" · 待移植":a.status==="limited"?" · 预研":"")]),
+ install,uninstall,setEnabled,execute,prime,consumeResult,registerCore,layout,
+ getPinned,isPinned,togglePin,getPinnedCommands,
+ getCommandOwner:id=>actions.get(id)?.owner||null,
+ searchable:()=>[...actions.values()].map(a=>[a.title,a.id,a.group+(a.status==="placeholder"?" · 待开发":"")]),
  has:id=>actions.has(id),
- get plugins(){return [...plugins.values()].map(x=>({id:x.id,version:x.version,enabled:x.enabled,commands:[...x.commands]}));},
+ get plugins(){return [...plugins.values()].map(x=>({id:x.id,version:x.version,enabled:x.enabled,commands:[...x.commands],ribbon:x.ribbon.map(r=>({...r}))}));},
  get generation(){return generation;},
  get status(){return coreReady?"ready":"initializing";}
 });

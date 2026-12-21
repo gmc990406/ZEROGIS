@@ -61,10 +61,14 @@ function render(){
     const vector=type==="vector"||type==="graphics",count=layer.features?.length||0;
     const detail=type==="graphics"?"磁盘 · "+(Number.isFinite(layer.sourceCount)?layer.sourceCount.toLocaleString():"未知")+" 个图形":
      layer.nativeMvt?("WebGL 瓦片 · 源记录 "+(Number.isFinite(layer.sourceCount)?layer.sourceCount.toLocaleString():"未知")):
+     type==="table"?("源记录 "+(Number.isFinite(layer.sourceCount)?layer.sourceCount.toLocaleString():count.toLocaleString())):
      layer.stream?("已显示 "+count.toLocaleString()+" / "+(Number.isFinite(layer.sourceCount)?layer.sourceCount.toLocaleString():"未知")):count.toLocaleString()+" 条";
     const more=type==="table"?"table-2":"maximize",path=groupPath(layer),checked=isLayerVisible(layer);
-return '<div class="layer-row'+(st.layer?.id===layer.id?' active':'')+'" data-layer="'+esc(layer.id)+'" data-kind="'+esc(layer.kind)+'" data-layer-class="'+type+'" data-group-path="'+esc(path)+'" style="--layer-color:'+esc(layer.color||"#88a4ba")+'">'+
-    '<input type="checkbox" class="layer-check" aria-label="图层显隐" '+(checked?'checked':'')+'>'+
+    const visControl=type==="table"
+     ?'<span class="layer-table-badge" aria-hidden="true" title="纯属性表（无地图几何）" style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;font-size:11px;color:var(--gw-muted,#64748b);flex:0 0 auto;">▦</span>'
+     :'<input type="checkbox" class="layer-check" aria-label="图层显隐" '+(checked?'checked':'')+'>';
+ return '<div class="layer-row'+(st.layer?.id===layer.id?' active':'')+'" data-layer="'+esc(layer.id)+'" data-kind="'+esc(layer.kind)+'" data-layer-class="'+type+'" data-group-path="'+esc(path)+'" style="--layer-color:'+esc(layer.color||"#88a4ba")+'">'+
+    visControl+
     '<button type="button" class="gw-layer-grip" aria-label="拖动排序 '+esc(layer.name)+'" title="拖动改变显示优先级，或用上下方向键">⠿</button>'+
     (vector?'<span class="layer-symbol" title="矢量符号"></span>':'')+
     '<span class="layer-info"><b title="'+esc(layer.name)+'">'+esc(layer.name)+'</b><small>'+detail+(type==="graphics"?"":" · "+(type==="raster"?"栅格":type==="table"?"属性表":layer.kind==="line"?"线":layer.kind==="point"?"点":"面"))+'</small></span>'+
@@ -88,7 +92,7 @@ return '<div class="layer-row'+(st.layer?.id===layer.id?' active':'')+'" data-la
 function updateCounts(){
  const st=S(),node=document.getElementById("layer-list");if(!st||!node)return;
  for(const layer of st.layers){
-  if(!layer.stream)continue;
+  if(!layer.stream||layer.kind==="table")continue;
   const row=[...node.querySelectorAll(".layer-row")].find(x=>x.dataset.layer===layer.id);
   const label=row?.querySelector(".layer-info small");if(!label)continue;
   const text="已显示 "+(layer.features?.length||0).toLocaleString()+" / "+

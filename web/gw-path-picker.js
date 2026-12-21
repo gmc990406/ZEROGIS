@@ -367,7 +367,14 @@
             if (mode === "vector") return it.type === "vector" || it.dataset === true;
             return true;
           }) : [];
-          for (const sub of visibleItems.filter(x => x.folder).slice(0, 35)) {
+          const sortedFolders = visibleItems.filter(x => x.folder).sort((a, b) => {
+            const an = String(a.name || ""), bn = String(b.name || "");
+            const ad = (an.startsWith(".") || an.startsWith("$")) ? 1 : 0;
+            const bd = (bn.startsWith(".") || bn.startsWith("$")) ? 1 : 0;
+            if (ad !== bd) return ad - bd;
+            return an.localeCompare(bn, "zh-CN", { sensitivity: "base" });
+          }).slice(0, 500);
+          for (const sub of sortedFolders) {
             treeEl.append(makeTreeNode(sub.name, sub.path, Math.min(4, frags.length), false));
           }
 
@@ -543,9 +550,6 @@
         }
       }, { passive: false });
 
-      backdrop.addEventListener("pointerdown", e => {
-        if (e.target === backdrop) finish(null);
-      });
 
       dialog.addEventListener("keydown", e => {
         if (e.key === "Escape") {

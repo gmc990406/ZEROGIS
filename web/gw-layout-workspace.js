@@ -1153,10 +1153,54 @@
     const dec = Math.max(0, Math.min(3, Number(secDecimals) || 0));
     const sec = dec > 0 ? Number(secRaw.toFixed(dec)) : Math.round(secRaw);
     const dir = isLon ? (val >= 0 ? "E" : "W") : (val >= 0 ? "N" : "S");
-    if (sec >= 60) return `${deg}°${String(min + 1).padStart(2, "0")}'${dir}`;
-    if (dec === 0 && sec === 0) return `${deg}°${String(min).padStart(2, "0")}'${dir}`;
+    if (sec >= 60) return `${deg}°${String(min + 1).padStart(2, "0")}'00"${dir}`;
+    if (dec === 0 && sec === 0) return `${deg}°${String(min).padStart(2, "0")}'00"${dir}`;
     const secStr = dec > 0 ? sec.toFixed(dec).padStart(3 + dec, "0") : String(sec).padStart(2, "0");
     return `${deg}°${String(min).padStart(2, "0")}'${secStr}"${dir}`;
+  }
+
+  // Ztgeo GeographicCoordinateFormatter.SplitDms: exact DD° + MM′SS″ (always includes seconds, no E/N suffix)
+  function splitDmsParts(val, isLon, secDecimals = 0) {
+    const abs = Math.abs(Number(val) || 0);
+    const dec = Math.max(0, Math.min(3, Number(secDecimals) || 0));
+    const factor = Math.pow(10, dec);
+    const scaledSeconds = Math.round(abs * 3600 * factor);
+    const degUnit = 3600 * factor;
+    const minUnit = 60 * factor;
+    const degrees = Math.floor(scaledSeconds / degUnit);
+    const rem = scaledSeconds % degUnit;
+    const minutes = Math.floor(rem / minUnit);
+    const seconds = (rem % minUnit) / factor;
+    const degStr = `${String(degrees).padStart(isLon ? 3 : 2, "0")}°`;
+    const minStr = String(minutes).padStart(2, "0");
+    const secStr = dec > 0 ? seconds.toFixed(dec).padStart(3 + dec, "0") : String(Math.round(seconds)).padStart(2, "0");
+    const msStr = `${minStr}′${secStr}″`;
+    return { deg: degStr, ms: msStr, full: `${degStr}${msStr}` };
+  }
+
+  // Scale a fixed grid interval by clean 2x / 5x / 10x multiples when zoomed far out so ticks span the full frame
+  function autoScaleFixedStep(span, baseStep, maxLines = 22) {
+    let step = baseStep;
+    if (!Number.isFinite(span) || span <= 0 || !Number.isFinite(step) || step <= 0) return step;
+    const mults = [1, 2, 5];
+    let pow10 = 1;
+    let guard = 0;
+    while (span / step > maxLines && guard < 24) {
+      guard++;
+      let found = false;
+      for (const m of mults) {
+        const cand = baseStep * m * pow10;
+        if (cand > step && span / cand <= maxLines) {
+          step = cand;
+          found = true;
+          break;
+        }
+      }
+      if (found) break;
+      pow10 *= 10;
+      step = baseStep * pow10;
+    }
+    return step;
   }
 
   function lonLatToWebMercator(lon, lat) {
@@ -1261,19 +1305,33 @@
       return lonLatToWebMercator(lon, lat);
     };
 
-    const fmtProjVal = (meters, stepM) => {
+    const fmtProjParts = (meters, stepM, showPrefix = true) => {
       if (grid.coord_unit === "m") {
         const d = userDec !== null ? userDec : (stepM < 1 ? 2 : 0);
-        return meters.toFixed(d);
+        const s = meters.toFixed(d);
+        return { small: "", large: s, full: s };
       }
       const km = meters / 1000;
       const autoDec = stepM >= 1000 ? 0 : (stepM >= 100 ? 1 : 2);
       const d = userDec !== null ? userDec : autoDec;
-      return mode === "kilometer" ? `${km.toFixed(d)} km` : km.toFixed(d);
+      if (mode === "kilometer") {
+        const s = `${km.toFixed(d)} km`;
+        return { small: "", large: s, full: s };
+      }
+      const raw = km.toFixed(d);
+      if (grid.gb_omit_prefix && d === 0 && raw.length >= 4) {
+        const prefix = raw.slice(0, raw.length - 3);
+        const main = raw.slice(raw.length - 3);
+        return showPrefix
+          ? { small: prefix, large: main, full: `<tspan font-size="0.72em" dy="-0.22em">${prefix}</tspan><tspan dy="0.22em">${main}</tspan>` }
+          : { small: "", large: main, full: main };
+      }
+      return { small: "", large: raw, full: raw };
     };
 
+    const useDmsCorner = grid.corner_coord_mode === "dms" || (grid.corner_coord_mode !== "proj" && (mode === "gauss_km" || mode === "gauss6_km") && grid.double_frame);
     const fmtCorner = (lon, lat, isX) => {
-      if (isProj) {
+      if (isProj && !useDmsCorner) {
         const [ex, ny] = projPt(lon, lat);
         const unitDiv = grid.coord_unit === "m" ? 1 : 1000;
         const d = userDec !== null ? userDec : 2;
@@ -1283,24 +1341,95 @@
     };
 
     const fontFam = "'Microsoft YaHei',Consolas,sans-serif";
-    // Corner coordinate labels (4 corners, cleanly outside outer neatline, upright horizontal per PDF A.2.c)
+    const labelPos = grid.label_pos || (grid.double_frame ? "band" : "outside"); // "band" | "outside" | "inside"
+    const cornerLabelPos = grid.corner_label_pos || (grid.double_frame ? "band" : "outside"); // "band" | "outside"
+    const cornerLayout = grid.corner_layout || (useDmsCorner ? "gb_split" : "single_line"); // "gb_split" | "single_line"
+    const labelOffPx = Math.max(0.5, Number(grid.label_offset_mm ?? 1.5)) * PX_PER_MM;
+
+    // Corner coordinate labels:
+    // - "gb_split" (Ztgeo GeographicCornerAnnotationLayout & GB/T B.3): latitude splits vertically across horizontal corner extension line (deg above, MM′SS″ below); longitude splits horizontally across vertical corner extension line (deg left, MM′SS″ right) hugging outer neatline. Zero squishing!
+    // - "single_line": classic single-line corner box style (e.g. projected XX.00 / XX.50).
     if (grid.double_frame && grid.corner_labels !== false) {
-      const cfs = Math.max(6.5, fontSize - 0.8);
-      const swN = fmtCorner(minX, minY, false), swE = fmtCorner(minX, minY, true);
-      const nwN = fmtCorner(minX, maxY, false), nwE = fmtCorner(minX, maxY, true);
-      const neN = fmtCorner(maxX, maxY, false), neE = fmtCorner(maxX, maxY, true);
-      const seN = fmtCorner(maxX, minY, false), seE = fmtCorner(maxX, minY, true);
-      const outPad = 3.5;
-      // NW & NE
-      parts.push(`<text x="${(-gapPx - outPad).toFixed(1)}" y="0" dominant-baseline="central" text-anchor="end" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${nwN}</text>`);
-      parts.push(`<text x="1" y="${(-gapPx - outPad).toFixed(1)}" text-anchor="start" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${nwE}</text>`);
-      parts.push(`<text x="${(wPx + gapPx + outPad).toFixed(1)}" y="0" dominant-baseline="central" text-anchor="start" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${neN}</text>`);
-      parts.push(`<text x="${(wPx - 1).toFixed(1)}" y="${(-gapPx - outPad).toFixed(1)}" text-anchor="end" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${neE}</text>`);
-      // SW & SE
-      parts.push(`<text x="${(-gapPx - outPad).toFixed(1)}" y="${hPx.toFixed(1)}" dominant-baseline="central" text-anchor="end" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${swN}</text>`);
-      parts.push(`<text x="1" y="${(hPx + gapPx + cfs + outPad - 0.5).toFixed(1)}" text-anchor="start" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${swE}</text>`);
-      parts.push(`<text x="${(wPx + gapPx + outPad).toFixed(1)}" y="${hPx.toFixed(1)}" dominant-baseline="central" text-anchor="start" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${seN}</text>`);
-      parts.push(`<text x="${(wPx - 1).toFixed(1)}" y="${(hPx + gapPx + cfs + outPad - 0.5).toFixed(1)}" text-anchor="end" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${seE}</text>`);
+      const cfs = Math.max(6, fontSize - 0.8);
+      if (cornerLabelPos === "band" && useDmsCorner && cornerLayout === "gb_split") {
+        const dmsDec = userDec ?? 0;
+        const nwLat = splitDmsParts(maxY, false, dmsDec), nwLon = splitDmsParts(minX, true, dmsDec);
+        const neLat = splitDmsParts(maxY, false, dmsDec), neLon = splitDmsParts(maxX, true, dmsDec);
+        const swLat = splitDmsParts(minY, false, dmsDec), swLon = splitDmsParts(minX, true, dmsDec);
+        const seLat = splitDmsParts(minY, false, dmsDec), seLon = splitDmsParts(maxX, true, dmsDec);
+        // Scale corner font cleanly to fit 8mm neatline band without any distortion/squishing
+        const latPadX = Math.max(1.2, 0.45 * PX_PER_MM);
+        const latGapY = Math.max(1.2, 0.35 * PX_PER_MM);
+        const lonGapX = Math.max(1.2, 0.45 * PX_PER_MM);
+        const lonOuterPadY = Math.max(1.8, 0.55 * PX_PER_MM);
+        const maxSideW = Math.max(12, gapPx - latPadX - 0.45 * PX_PER_MM);
+        const sampleMsLen = Math.max(nwLat.ms.length, nwLon.ms.length);
+        const maxFitFs = maxSideW / (sampleMsLen * 0.58);
+        const splitFs = Math.max(5.5, Math.min(cfs, 7.8, maxFitFs));
+        const glyphH = splitFs * 0.82;
+        const mkSplit = (x, y, anchor, txt) =>
+          `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="${splitFs.toFixed(2)}" fill="${color}" font-family="${fontFam}">${txt}</text>`;
+        const drawSplitCorner = (isWest, isNorth, latP, lonP) => {
+          const edgeX = isWest ? 0 : wPx;
+          const edgeY = isNorth ? 0 : hPx;
+          // Latitude straddles horizontal corner extension line (deg above, MM′SS″ below)
+          const latX = isWest ? (edgeX - latPadX) : (edgeX + latPadX);
+          const latAnchor = isWest ? "end" : "start";
+          parts.push(mkSplit(latX, edgeY - latGapY, latAnchor, latP.deg));
+          parts.push(mkSplit(latX, edgeY + latGapY + glyphH, latAnchor, latP.ms));
+          // Longitude straddles vertical corner extension line (deg left, MM′SS″ right) near outer neatline
+          const lonY = isNorth ? (-gapPx + lonOuterPadY + glyphH) : (hPx + gapPx - lonOuterPadY);
+          parts.push(mkSplit(edgeX - lonGapX, lonY, "end", lonP.deg));
+          parts.push(mkSplit(edgeX + lonGapX, lonY, "start", lonP.ms));
+        };
+        drawSplitCorner(true, true, nwLat, nwLon);
+        drawSplitCorner(false, true, neLat, neLon);
+        drawSplitCorner(true, false, swLat, swLon);
+        drawSplitCorner(false, false, seLat, seLon);
+      } else {
+        const swN = fmtCorner(minX, minY, false), swE = fmtCorner(minX, minY, true);
+        const nwN = fmtCorner(minX, maxY, false), nwE = fmtCorner(minX, maxY, true);
+        const neN = fmtCorner(maxX, maxY, false), neE = fmtCorner(maxX, maxY, true);
+        const seN = fmtCorner(maxX, minY, false), seE = fmtCorner(maxX, minY, true);
+        if (cornerLabelPos === "band") {
+          const pad = Math.min(2.6, Math.max(1.2, gapPx * 0.1));
+          const maxBoxW = Math.max(14, gapPx - pad * 2);
+          const mkCornerTxt = (x, y, anchor, txt, fitBox = true) => {
+            const estW = String(txt).length * cfs * 0.56;
+            let fsUse = cfs;
+            if (fitBox && estW > maxBoxW) {
+              fsUse = Math.max(5.0, cfs * (maxBoxW / estW));
+            }
+            return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="${fsUse.toFixed(2)}" fill="${color}" font-family="${fontFam}">${txt}</text>`;
+          };
+          const topBandY = -gapPx + Math.min(gapPx * 0.48, cfs + pad);
+          const botBandY = hPx + gapPx - pad;
+          // NW
+          parts.push(mkCornerTxt(-pad, -pad, "end", nwN, true));
+          parts.push(mkCornerTxt(pad, topBandY, "start", nwE, false));
+          // NE
+          parts.push(mkCornerTxt(wPx + pad, -pad, "start", neN, true));
+          parts.push(mkCornerTxt(wPx - pad, topBandY, "end", neE, false));
+          // SW
+          parts.push(mkCornerTxt(-pad, hPx + cfs + pad * 0.6, "end", swN, true));
+          parts.push(mkCornerTxt(pad, botBandY, "start", swE, false));
+          // SE
+          parts.push(mkCornerTxt(wPx + pad, hPx + cfs + pad * 0.6, "start", seN, true));
+          parts.push(mkCornerTxt(wPx - pad, botBandY, "end", seE, false));
+        } else {
+          const outPad = Math.max(2.5, labelOffPx * 0.7);
+          // NW & NE
+          parts.push(`<text x="${(-gapPx - outPad).toFixed(1)}" y="0" dominant-baseline="central" text-anchor="end" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${nwN}</text>`);
+          parts.push(`<text x="1" y="${(-gapPx - outPad).toFixed(1)}" text-anchor="start" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${nwE}</text>`);
+          parts.push(`<text x="${(wPx + gapPx + outPad).toFixed(1)}" y="0" dominant-baseline="central" text-anchor="start" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${neN}</text>`);
+          parts.push(`<text x="${(wPx - 1).toFixed(1)}" y="${(-gapPx - outPad).toFixed(1)}" text-anchor="end" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${neE}</text>`);
+          // SW & SE
+          parts.push(`<text x="${(-gapPx - outPad).toFixed(1)}" y="${hPx.toFixed(1)}" dominant-baseline="central" text-anchor="end" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${swN}</text>`);
+          parts.push(`<text x="1" y="${(hPx + gapPx + cfs + outPad - 0.5).toFixed(1)}" text-anchor="start" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${swE}</text>`);
+          parts.push(`<text x="${(wPx + gapPx + outPad).toFixed(1)}" y="${hPx.toFixed(1)}" dominant-baseline="central" text-anchor="start" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${seN}</text>`);
+          parts.push(`<text x="${(wPx - 1).toFixed(1)}" y="${(hPx + gapPx + cfs + outPad - 0.5).toFixed(1)}" text-anchor="end" font-size="${cfs}" fill="${color}" font-family="${fontFam}">${seE}</text>`);
+        }
+      }
     }
 
     if (grid.enabled) {
@@ -1309,13 +1438,36 @@
       const showLines = grid.style !== "crosshairs" && grid.style !== "ticks";
       const showCross = grid.style === "crosshairs";
       const showLabels = grid.show_labels !== false;
-      // Short collar ticks on inner neatline so they NEVER cut across text labels inside the collar!
-      const tickLen = grid.double_frame ? Math.min(gapPx * 0.28, 2.0 * PX_PER_MM) : 5;
-      const insideCollarTB = grid.double_frame && grid.label_pos !== "outside" && gapPx >= 14;
-      const topLabelY = insideCollarTB ? (-gapPx * 0.56) : (-gapPx - 3.5);
-      const botLabelY = insideCollarTB ? (hPx + gapPx * 0.56) : (hPx + gapPx + fontSize + 2.5);
-      const leftLabelX = -gapPx - 4;
-      const rightLabelX = wPx + gapPx + 4;
+
+      // Neatline-band tick/connection mode (Ztgeo GridSystemPolicy & LargeScaleFrameTickGeometry):
+      // "short_tick" | "connect_both" | "connect_tb" | "connect_lr" | "none"
+      const bandMode = grid.band_line_mode || "short_tick";
+      const shortTickPx = Math.max(1.5, Number(grid.tick_len_mm ?? 1.5) * PX_PER_MM);
+      const tickLenTB = bandMode === "none" ? 0
+        : (bandMode === "connect_both" || bandMode === "connect_tb") ? (grid.double_frame ? gapPx : shortTickPx)
+        : (grid.double_frame ? Math.min(gapPx, shortTickPx) : shortTickPx);
+      const tickLenLR = bandMode === "none" ? 0
+        : (bandMode === "connect_both" || bandMode === "connect_lr") ? (grid.double_frame ? gapPx : shortTickPx)
+        : (grid.double_frame ? Math.min(gapPx, shortTickPx) : shortTickPx);
+
+      // Compute grid label positions for all 4 sides ("band" | "outside" | "inside")
+      const inBand = grid.double_frame && labelPos === "band";
+      const inMap = labelPos === "inside";
+      const topLabelY = inBand ? (-Math.min(gapPx * 0.54, Math.max(fontSize * 0.65, labelOffPx + fontSize * 0.4)))
+        : inMap ? (labelOffPx + fontSize * 0.55)
+        : (-gapPx - Math.max(2.5, labelOffPx));
+      const botLabelY = inBand ? (hPx + Math.min(gapPx * 0.54, Math.max(fontSize * 0.65, labelOffPx + fontSize * 0.4)))
+        : inMap ? (hPx - labelOffPx - fontSize * 0.45)
+        : (hPx + gapPx + fontSize + Math.max(2, labelOffPx * 0.6));
+      const leftLabelX = inBand ? (-gapPx * 0.5)
+        : inMap ? (labelOffPx + 1)
+        : (-gapPx - Math.max(3, labelOffPx));
+      const rightLabelX = inBand ? (wPx + gapPx * 0.5)
+        : inMap ? (wPx - labelOffPx - 1)
+        : (wPx + gapPx + Math.max(3, labelOffPx));
+      const leftAnchor = inBand ? "middle" : (inMap ? "start" : "end");
+      const rightAnchor = inBand ? "middle" : (inMap ? "end" : "start");
+      const bandBgPad = inBand && (bandMode === "connect_both" || bandMode === "connect_tb" || bandMode === "connect_lr");
 
       const xPos = [];
       const yPos = [];
@@ -1326,56 +1478,104 @@
         const minE = Math.min(eSW, eNE), maxE = Math.max(eSW, eNE);
         const minN = Math.min(nSW, nNE), maxN = Math.max(nSW, nNE);
         const niceMeters = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000, 100000, 200000, 500000];
-        const stepE = pickNiceStep(maxE - minE, targetDivsX, niceMeters);
-        const stepN = pickNiceStep(maxN - minN, targetDivsY, niceMeters);
-        // Use unified square grid step when spans are comparable (standard GB square kilometer grid)
-        const sqStep = pickNiceStep(Math.max(maxE - minE, maxN - minN), Math.max(targetDivsX, targetDivsY), niceMeters);
-        const useStepE = (maxE - minE) / sqStep >= 2 ? sqStep : stepE;
-        const useStepN = (maxN - minN) / sqStep >= 2 ? sqStep : stepN;
+        let useStepE, useStepN;
+        if (grid.interval_mode === "fixed" && Number(grid.interval_x) > 0 && Number(grid.interval_y) > 0) {
+          useStepE = autoScaleFixedStep(maxE - minE, Math.max(5, Number(grid.interval_x)), 22);
+          useStepN = autoScaleFixedStep(maxN - minN, Math.max(5, Number(grid.interval_y)), 22);
+        } else {
+          const stepE = pickNiceStep(maxE - minE, targetDivsX, niceMeters);
+          const stepN = pickNiceStep(maxN - minN, targetDivsY, niceMeters);
+          const sqStep = pickNiceStep(Math.max(maxE - minE, maxN - minN), Math.max(targetDivsX, targetDivsY), niceMeters);
+          useStepE = (maxE - minE) / sqStep >= 2 ? sqStep : stepE;
+          useStepN = (maxN - minN) / sqStep >= 2 ? sqStep : stepN;
+        }
 
         const startE = Math.ceil(minE / useStepE) * useStepE;
-        for (let e = startE; e < maxE && xPos.length < 18; e += useStepE) {
+        const rawE = [];
+        for (let e = startE; e < maxE && rawE.length < 28; e += useStepE) {
           const frac = (e - minE) / (maxE - minE);
           if (frac <= 0.02 || frac >= 0.98) continue;
-          xPos.push({ px: frac * wPx, lbl: fmtProjVal(e, useStepE) });
+          rawE.push({ px: frac * wPx, val: e });
         }
+        rawE.forEach((item, idx) => {
+          const p = fmtProjParts(item.val, useStepE, idx === 0 || idx === rawE.length - 1);
+          xPos.push({ px: item.px, lbl: p.full, small: p.small, large: p.large });
+        });
         const startN = Math.ceil(minN / useStepN) * useStepN;
-        for (let n = startN; n < maxN && yPos.length < 18; n += useStepN) {
+        const rawN = [];
+        for (let n = startN; n < maxN && rawN.length < 28; n += useStepN) {
           const frac = (maxN - n) / (maxN - minN);
           if (frac <= 0.02 || frac >= 0.98) continue;
-          yPos.push({ py: frac * hPx, lbl: fmtProjVal(n, useStepN) });
+          rawN.push({ py: frac * hPx, val: n });
         }
+        rawN.forEach((item, idx) => {
+          const p = fmtProjParts(item.val, useStepN, idx === 0 || idx === rawN.length - 1);
+          yPos.push({ py: item.py, lbl: p.full, small: p.small, large: p.large });
+        });
       } else {
         const niceDeg = [5 / 3600, 10 / 3600, 15 / 3600, 30 / 3600, 1 / 60, 2 / 60, 5 / 60, 10 / 60, 15 / 60, 30 / 60, 1, 2, 5, 10, 15, 30];
-        const stepLon = pickNiceStep(maxX - minX, targetDivsX, niceDeg);
-        const stepLat = pickNiceStep(maxY - minY, targetDivsY, niceDeg);
+        const stepLon = (grid.interval_mode === "fixed" && Number(grid.interval_x) > 0)
+          ? autoScaleFixedStep(maxX - minX, Number(grid.interval_x) / 3600, 22)
+          : pickNiceStep(maxX - minX, targetDivsX, niceDeg);
+        const stepLat = (grid.interval_mode === "fixed" && Number(grid.interval_y) > 0)
+          ? autoScaleFixedStep(maxY - minY, Number(grid.interval_y) / 3600, 22)
+          : pickNiceStep(maxY - minY, targetDivsY, niceDeg);
         const startLon = Math.ceil(minX / stepLon) * stepLon;
-        for (let lon = startLon; lon < maxX && xPos.length < 18; lon += stepLon) {
+        for (let lon = startLon; lon < maxX && xPos.length < 28; lon += stepLon) {
           const frac = (lon - minX) / (maxX - minX);
           if (frac <= 0.02 || frac >= 0.98) continue;
-          xPos.push({ px: frac * wPx, lbl: formatLonLat(lon, true, userDec ?? 0) });
+          const s = formatLonLat(lon, true, userDec ?? 0);
+          xPos.push({ px: frac * wPx, lbl: s, small: "", large: s });
         }
         const startLat = Math.ceil(minY / stepLat) * stepLat;
-        for (let lat = startLat; lat < maxY && yPos.length < 18; lat += stepLat) {
+        for (let lat = startLat; lat < maxY && yPos.length < 28; lat += stepLat) {
           const frac = (maxY - lat) / (maxY - minY);
           if (frac <= 0.02 || frac >= 0.98) continue;
-          yPos.push({ py: frac * hPx, lbl: formatLonLat(lat, false, userDec ?? 0) });
+          const s = formatLonLat(lat, false, userDec ?? 0);
+          yPos.push({ py: frac * hPx, lbl: s, small: "", large: s });
         }
       }
+
+      const haloAttr = bandBgPad ? ' paint-order="stroke" stroke="#ffffff" stroke-width="2.0" stroke-linejoin="round"' : "";
+      const cornerAvoidX = cornerLabelPos === "band" ? Math.max(36, fontSize * 4.4) : 42;
+      const cornerAvoidY = cornerLabelPos === "band" ? Math.max(20, fontSize * 2.4) : 22;
+      const inwardTickPx = Math.max(0, Math.min(30, Number(grid.inward_tick_mm || 0) * PX_PER_MM));
+      const lrDir = grid.left_right_label_dir || "auto";
+      const tbConnect = inBand && (bandMode === "connect_both" || bandMode === "connect_tb");
+      const lrConnect = inBand && (bandMode === "connect_both" || bandMode === "connect_lr");
+      const topBandMidY = -gapPx * 0.5;
+      const botBandMidY = hPx + gapPx * 0.5;
+      const tbStraddleGap = Math.max(2.0, 0.7 * PX_PER_MM);
 
       for (const xp of xPos) {
         const px = xp.px;
         if (showLines) {
           parts.push(`<line x1="${px.toFixed(1)}" y1="0" x2="${px.toFixed(1)}" y2="${hPx.toFixed(1)}" stroke="${lineColor}" stroke-width="0.65" stroke-dasharray="${grid.dashed ? "4,3" : ""}"/>`);
         }
-        // Short clean ticks on inner neatline
-        parts.push(`<line x1="${px.toFixed(1)}" y1="${(-tickLen).toFixed(1)}" x2="${px.toFixed(1)}" y2="0" stroke="${color}" stroke-width="0.8"/>`);
-        parts.push(`<line x1="${px.toFixed(1)}" y1="${hPx.toFixed(1)}" x2="${px.toFixed(1)}" y2="${(hPx + tickLen).toFixed(1)}" stroke="${color}" stroke-width="0.8"/>`);
-        // Skip label if too close to corner coordinates
-        if (showLabels && px > 24 && px < wPx - 24) {
-          const bl = insideCollarTB ? ' dominant-baseline="central"' : "";
-          parts.push(`<text x="${px.toFixed(1)}" y="${topLabelY.toFixed(1)}"${bl} text-anchor="middle" font-size="${fontSize}" fill="${color}" font-family="${fontFam}">${xp.lbl}</text>`);
-          parts.push(`<text x="${px.toFixed(1)}" y="${botLabelY.toFixed(1)}"${bl} text-anchor="middle" font-size="${fontSize}" fill="${color}" font-family="${fontFam}">${xp.lbl}</text>`);
+        if (inwardTickPx > 0) {
+          parts.push(`<line x1="${px.toFixed(1)}" y1="0" x2="${px.toFixed(1)}" y2="${inwardTickPx.toFixed(1)}" stroke="${color}" stroke-width="0.8"/>`);
+          parts.push(`<line x1="${px.toFixed(1)}" y1="${(hPx - inwardTickPx).toFixed(1)}" x2="${px.toFixed(1)}" y2="${hPx.toFixed(1)}" stroke="${color}" stroke-width="0.8"/>`);
+        }
+        if (tickLenTB > 0) {
+          parts.push(`<line x1="${px.toFixed(1)}" y1="${(-tickLenTB).toFixed(1)}" x2="${px.toFixed(1)}" y2="0" stroke="${color}" stroke-width="0.8"/>`);
+          parts.push(`<line x1="${px.toFixed(1)}" y1="${hPx.toFixed(1)}" x2="${px.toFixed(1)}" y2="${(hPx + tickLenTB).toFixed(1)}" stroke="${color}" stroke-width="0.8"/>`);
+        }
+        if (showLabels && px > cornerAvoidX && px < wPx - cornerAvoidX) {
+          if (tbConnect) {
+            // Ztgeo AddRectangularXLabel: straddle connecting band line (small prefix left, main digits right, centered in band)
+            const smFs = Math.max(5.2, fontSize * 0.72);
+            const smDy = -fontSize * 0.16;
+            if (xp.small) {
+              parts.push(`<text x="${(px - tbStraddleGap).toFixed(1)}" y="${(topBandMidY + smDy).toFixed(1)}" dominant-baseline="central" text-anchor="end" font-size="${smFs.toFixed(2)}" fill="${color}" font-family="${fontFam}">${xp.small}</text>`);
+              parts.push(`<text x="${(px - tbStraddleGap).toFixed(1)}" y="${(botBandMidY + smDy).toFixed(1)}" dominant-baseline="central" text-anchor="end" font-size="${smFs.toFixed(2)}" fill="${color}" font-family="${fontFam}">${xp.small}</text>`);
+            }
+            parts.push(`<text x="${(px + tbStraddleGap).toFixed(1)}" y="${topBandMidY.toFixed(1)}" dominant-baseline="central" text-anchor="start" font-size="${fontSize}" fill="${color}" font-family="${fontFam}">${xp.large}</text>`);
+            parts.push(`<text x="${(px + tbStraddleGap).toFixed(1)}" y="${botBandMidY.toFixed(1)}" dominant-baseline="central" text-anchor="start" font-size="${fontSize}" fill="${color}" font-family="${fontFam}">${xp.large}</text>`);
+          } else {
+            const bl = (inBand || inMap) ? ' dominant-baseline="central"' : "";
+            parts.push(`<text x="${px.toFixed(1)}" y="${topLabelY.toFixed(1)}"${bl} text-anchor="middle" font-size="${fontSize}" fill="${color}" font-family="${fontFam}"${haloAttr}>${xp.lbl}</text>`);
+            parts.push(`<text x="${px.toFixed(1)}" y="${botLabelY.toFixed(1)}"${bl} text-anchor="middle" font-size="${fontSize}" fill="${color}" font-family="${fontFam}"${haloAttr}>${xp.lbl}</text>`);
+          }
         }
       }
       for (const yp of yPos) {
@@ -1383,12 +1583,39 @@
         if (showLines) {
           parts.push(`<line x1="0" y1="${py.toFixed(1)}" x2="${wPx.toFixed(1)}" y2="${py.toFixed(1)}" stroke="${lineColor}" stroke-width="0.65" stroke-dasharray="${grid.dashed ? "4,3" : ""}"/>`);
         }
-        parts.push(`<line x1="${(-tickLen).toFixed(1)}" y1="${py.toFixed(1)}" x2="0" y2="${py.toFixed(1)}" stroke="${color}" stroke-width="0.8"/>`);
-        parts.push(`<line x1="${wPx.toFixed(1)}" y1="${py.toFixed(1)}" x2="${(wPx + tickLen).toFixed(1)}" y2="${py.toFixed(1)}" stroke="${color}" stroke-width="0.8"/>`);
-        // Upright horizontal (字头向北 per PDF A.2.c), clean clearance outside outer neatline, avoid corner overlap
-        if (showLabels && py > 14 && py < hPx - 14) {
-          parts.push(`<text x="${leftLabelX.toFixed(1)}" y="${py.toFixed(1)}" dominant-baseline="central" text-anchor="end" font-size="${fontSize}" fill="${color}" font-family="${fontFam}">${yp.lbl}</text>`);
-          parts.push(`<text x="${rightLabelX.toFixed(1)}" y="${py.toFixed(1)}" dominant-baseline="central" text-anchor="start" font-size="${fontSize}" fill="${color}" font-family="${fontFam}">${yp.lbl}</text>`);
+        if (inwardTickPx > 0) {
+          parts.push(`<line x1="0" y1="${py.toFixed(1)}" x2="${inwardTickPx.toFixed(1)}" y2="${py.toFixed(1)}" stroke="${color}" stroke-width="0.8"/>`);
+          parts.push(`<line x1="${(wPx - inwardTickPx).toFixed(1)}" y1="${py.toFixed(1)}" x2="${wPx.toFixed(1)}" y2="${py.toFixed(1)}" stroke="${color}" stroke-width="0.8"/>`);
+        }
+        if (tickLenLR > 0) {
+          parts.push(`<line x1="${(-tickLenLR).toFixed(1)}" y1="${py.toFixed(1)}" x2="0" y2="${py.toFixed(1)}" stroke="${color}" stroke-width="0.8"/>`);
+          parts.push(`<line x1="${wPx.toFixed(1)}" y1="${py.toFixed(1)}" x2="${(wPx + tickLenLR).toFixed(1)}" y2="${py.toFixed(1)}" stroke="${color}" stroke-width="0.8"/>`);
+        }
+        // Upright horizontal (字头向北 per PDF A.2.c) or vertical along band per left_right_label_dir
+        if (showLabels && py > cornerAvoidY && py < hPx - cornerAvoidY) {
+          const plainLen = String(yp.lbl).replace(/<[^>]+>/g, "").length;
+          const autoRotate = lrDir === "auto" && inBand && !isProj && (plainLen * fontSize * 0.56 > gapPx - 3);
+          const rotDeg = lrDir === "vertical_ccw" || autoRotate ? -90 : (lrDir === "vertical_cw" ? 90 : 0);
+          if (rotDeg !== 0) {
+            parts.push(`<text x="${leftLabelX.toFixed(1)}" y="${py.toFixed(1)}" dominant-baseline="central" text-anchor="middle" transform="rotate(${rotDeg} ${leftLabelX.toFixed(1)} ${py.toFixed(1)})" font-size="${fontSize}" fill="${color}" font-family="${fontFam}"${haloAttr}>${yp.lbl}</text>`);
+            parts.push(`<text x="${rightLabelX.toFixed(1)}" y="${py.toFixed(1)}" dominant-baseline="central" text-anchor="middle" transform="rotate(${rotDeg} ${rightLabelX.toFixed(1)} ${py.toFixed(1)})" font-size="${fontSize}" fill="${color}" font-family="${fontFam}"${haloAttr}>${yp.lbl}</text>`);
+          } else if (lrConnect) {
+            // Ztgeo AddRectangularHorizontalYLabel: sit strictly ABOVE the horizontal band line (0.6mm clearance, alphabetic baseline) and auto-fit cleanly inside band width (0.5mm margin each side)
+            const yAbove = py - Math.max(2.1, 0.6 * PX_PER_MM);
+            const maxAllowedW = Math.max(12, gapPx - 1.1 * PX_PER_MM);
+            const effChars = (yp.small ? yp.small.length * 0.72 : 0) + String(yp.large || "").length;
+            const estW = effChars * fontSize * 0.60;
+            const fitFs = estW > maxAllowedW ? Math.max(5.2, fontSize * (maxAllowedW / estW)) : fontSize;
+            parts.push(`<text x="${leftLabelX.toFixed(1)}" y="${yAbove.toFixed(1)}" text-anchor="middle" font-size="${fitFs.toFixed(2)}" fill="${color}" font-family="${fontFam}">${yp.lbl}</text>`);
+            parts.push(`<text x="${rightLabelX.toFixed(1)}" y="${yAbove.toFixed(1)}" text-anchor="middle" font-size="${fitFs.toFixed(2)}" fill="${color}" font-family="${fontFam}">${yp.lbl}</text>`);
+          } else {
+            const maxAllowedW = inBand ? Math.max(12, gapPx - 1.1 * PX_PER_MM) : Infinity;
+            const effChars = (yp.small ? yp.small.length * 0.72 : 0) + String(yp.large || "").length;
+            const estW = effChars * fontSize * 0.60;
+            const fitFs = (inBand && estW > maxAllowedW) ? Math.max(5.2, fontSize * (maxAllowedW / estW)) : fontSize;
+            parts.push(`<text x="${leftLabelX.toFixed(1)}" y="${py.toFixed(1)}" dominant-baseline="central" text-anchor="${leftAnchor}" font-size="${fitFs.toFixed(2)}" fill="${color}" font-family="${fontFam}"${haloAttr}>${yp.lbl}</text>`);
+            parts.push(`<text x="${rightLabelX.toFixed(1)}" y="${py.toFixed(1)}" dominant-baseline="central" text-anchor="${rightAnchor}" font-size="${fitFs.toFixed(2)}" fill="${color}" font-family="${fontFam}"${haloAttr}>${yp.lbl}</text>`);
+          }
         }
       }
       if (showCross) {
@@ -1619,48 +1846,100 @@
     return created.length;
   }
 
-  // === Marginalia Anchor Engine (图外整饰锚点自动联动) ===
+  // === Marginalia Anchor Engine (图外整饰锚点自动联动，支持多级锚点链收敛求解) ===
   function syncAnchoredElements(layout) {
     if (!layout || !Array.isArray(layout.elements)) return;
     const byId = new Map(layout.elements.map((e) => [e.id, e]));
-    for (const el of layout.elements) {
-      const anc = el.anchor;
-      if (!anc || !anc.point || anc.point === "none" || !anc.target_id) continue;
-      const target = byId.get(anc.target_id);
-      if (!target || target.id === el.id || target.page_id !== el.page_id) continue;
-      const tg = target.geometry;
-      const eg = el.geometry;
-      const gap = (target.type === "mapFrame" && target.props?.grid?.double_frame)
-        ? Math.max(0, Number(target.props.grid.frame_gap_mm ?? 3.5))
-        : 0;
-      const ox = Number(anc.offset_x_mm || 0);
-      const oy = Number(anc.offset_y_mm || 0);
-      const outerL = tg.x_mm - gap;
-      const outerT = tg.y_mm - gap;
-      const outerR = tg.x_mm + tg.width_mm + gap;
-      const outerB = tg.y_mm + tg.height_mm + gap;
-      const cx = tg.x_mm + tg.width_mm / 2;
-      const cy = tg.y_mm + tg.height_mm / 2;
+    for (let pass = 0; pass < 6; pass++) {
+      let maxDelta = 0;
+      for (const el of layout.elements) {
+        const anc = el.anchor;
+        if (!anc || !anc.point || anc.point === "none" || !anc.target_id) continue;
+        const target = byId.get(anc.target_id);
+        if (!target || target.id === el.id || target.page_id !== el.page_id) continue;
+        const tg = target.geometry;
+        const eg = el.geometry;
+        const gap = (target.type === "mapFrame" && target.props?.grid?.double_frame)
+          ? Math.max(0, Number(target.props.grid.frame_gap_mm ?? 3.5))
+          : 0;
+        const ox = Number(anc.offset_x_mm || 0);
+        const oy = Number(anc.offset_y_mm || 0);
+        const outerL = tg.x_mm - gap;
+        const outerT = tg.y_mm - gap;
+        const outerR = tg.x_mm + tg.width_mm + gap;
+        const outerB = tg.y_mm + tg.height_mm + gap;
+        const cx = tg.x_mm + tg.width_mm / 2;
+        const cy = tg.y_mm + tg.height_mm / 2;
 
-      let nx = eg.x_mm, ny = eg.y_mm;
-      switch (anc.point) {
-        case "top-left":      nx = outerL + ox; ny = outerT - eg.height_mm - oy; break;
-        case "top-center":    nx = cx - eg.width_mm / 2 + ox; ny = outerT - eg.height_mm - oy; break;
-        case "top-right":     nx = outerR - eg.width_mm + ox; ny = outerT - eg.height_mm - oy; break;
-        case "bottom-left":   nx = outerL + ox; ny = outerB + oy; break;
-        case "bottom-center": nx = cx - eg.width_mm / 2 + ox; ny = outerB + oy; break;
-        case "bottom-right":  nx = outerR - eg.width_mm + ox; ny = outerB + oy; break;
-        case "left-center":   nx = outerL - eg.width_mm - ox; ny = cy - eg.height_mm / 2 + oy; break;
-        case "right-center":  nx = outerR + ox; ny = cy - eg.height_mm / 2 + oy; break;
-        case "inside-top-left":     nx = tg.x_mm + ox; ny = tg.y_mm + oy; break;
-        case "inside-top-right":    nx = tg.x_mm + tg.width_mm - eg.width_mm - ox; ny = tg.y_mm + oy; break;
-        case "inside-bottom-left":  nx = tg.x_mm + ox; ny = tg.y_mm + tg.height_mm - eg.height_mm - oy; break;
-        case "inside-bottom-right": nx = tg.x_mm + tg.width_mm - eg.width_mm - ox; ny = tg.y_mm + tg.height_mm - eg.height_mm - oy; break;
-        default: break;
+        let nx = eg.x_mm, ny = eg.y_mm;
+        switch (anc.point) {
+          case "top-left":      nx = outerL + ox; ny = outerT - eg.height_mm - oy; break;
+          case "top-center":    nx = cx - eg.width_mm / 2 + ox; ny = outerT - eg.height_mm - oy; break;
+          case "top-right":     nx = outerR - eg.width_mm + ox; ny = outerT - eg.height_mm - oy; break;
+          case "bottom-left":   nx = outerL + ox; ny = outerB + oy; break;
+          case "bottom-center": nx = cx - eg.width_mm / 2 + ox; ny = outerB + oy; break;
+          case "bottom-right":  nx = outerR - eg.width_mm + ox; ny = outerB + oy; break;
+          case "left-top":      nx = outerL - eg.width_mm - ox; ny = outerT + oy; break;
+          case "left-center":   nx = outerL - eg.width_mm - ox; ny = cy - eg.height_mm / 2 + oy; break;
+          case "left-bottom":   nx = outerL - eg.width_mm - ox; ny = outerB - eg.height_mm + oy; break;
+          case "right-top":     nx = outerR + ox; ny = outerT + oy; break;
+          case "right-center":  nx = outerR + ox; ny = cy - eg.height_mm / 2 + oy; break;
+          case "right-bottom":  nx = outerR + ox; ny = outerB - eg.height_mm + oy; break;
+          case "inside-top-left":     nx = tg.x_mm + ox; ny = tg.y_mm + oy; break;
+          case "inside-top-right":    nx = tg.x_mm + tg.width_mm - eg.width_mm - ox; ny = tg.y_mm + oy; break;
+          case "inside-bottom-left":  nx = tg.x_mm + ox; ny = tg.y_mm + tg.height_mm - eg.height_mm - oy; break;
+          case "inside-bottom-right": nx = tg.x_mm + tg.width_mm - eg.width_mm - ox; ny = tg.y_mm + tg.height_mm - eg.height_mm - oy; break;
+          default: break;
+        }
+        const rx = Number(nx.toFixed(2));
+        const ry = Number(ny.toFixed(2));
+        const d = Math.max(Math.abs(rx - eg.x_mm), Math.abs(ry - eg.y_mm));
+        if (d > maxDelta) maxDelta = d;
+        eg.x_mm = rx;
+        eg.y_mm = ry;
       }
-      eg.x_mm = Number(nx.toFixed(2));
-      eg.y_mm = Number(ny.toFixed(2));
+      if (maxDelta < 0.01) break;
     }
+  }
+
+  // Reverse-resolve anchor offsets after manual drag/resize (mirrors Ztgeo LayoutConstraintReverseResolver)
+  function reverseSyncAnchoredElement(layout, el) {
+    if (!layout || !el || !el.anchor || !el.anchor.point || el.anchor.point === "none" || !el.anchor.target_id) return null;
+    const target = (layout.elements || []).find((e) => e.id === el.anchor.target_id);
+    if (!target || target.id === el.id || target.page_id !== el.page_id) return null;
+    const tg = target.geometry;
+    const eg = el.geometry;
+    const gap = (target.type === "mapFrame" && target.props?.grid?.double_frame)
+      ? Math.max(0, Number(target.props.grid.frame_gap_mm ?? 3.5))
+      : 0;
+    const outerL = tg.x_mm - gap;
+    const outerT = tg.y_mm - gap;
+    const outerR = tg.x_mm + tg.width_mm + gap;
+    const outerB = tg.y_mm + tg.height_mm + gap;
+    const cx = tg.x_mm + tg.width_mm / 2;
+    const cy = tg.y_mm + tg.height_mm / 2;
+    let ox = Number(el.anchor.offset_x_mm || 0);
+    let oy = Number(el.anchor.offset_y_mm || 0);
+    switch (el.anchor.point) {
+      case "top-left":      ox = eg.x_mm - outerL; oy = outerT - eg.height_mm - eg.y_mm; break;
+      case "top-center":    ox = eg.x_mm - (cx - eg.width_mm / 2); oy = outerT - eg.height_mm - eg.y_mm; break;
+      case "top-right":     ox = eg.x_mm - (outerR - eg.width_mm); oy = outerT - eg.height_mm - eg.y_mm; break;
+      case "bottom-left":   ox = eg.x_mm - outerL; oy = eg.y_mm - outerB; break;
+      case "bottom-center": ox = eg.x_mm - (cx - eg.width_mm / 2); oy = eg.y_mm - outerB; break;
+      case "bottom-right":  ox = eg.x_mm - (outerR - eg.width_mm); oy = eg.y_mm - outerB; break;
+      case "left-top":      ox = outerL - eg.width_mm - eg.x_mm; oy = eg.y_mm - outerT; break;
+      case "left-center":   ox = outerL - eg.width_mm - eg.x_mm; oy = eg.y_mm - (cy - eg.height_mm / 2); break;
+      case "left-bottom":   ox = outerL - eg.width_mm - eg.x_mm; oy = eg.y_mm - (outerB - eg.height_mm); break;
+      case "right-top":     ox = eg.x_mm - outerR; oy = eg.y_mm - outerT; break;
+      case "right-center":  ox = eg.x_mm - outerR; oy = eg.y_mm - (cy - eg.height_mm / 2); break;
+      case "right-bottom":  ox = eg.x_mm - outerR; oy = eg.y_mm - (outerB - eg.height_mm); break;
+      case "inside-top-left":     ox = eg.x_mm - tg.x_mm; oy = eg.y_mm - tg.y_mm; break;
+      case "inside-top-right":    ox = tg.x_mm + tg.width_mm - eg.width_mm - eg.x_mm; oy = eg.y_mm - tg.y_mm; break;
+      case "inside-bottom-left":  ox = eg.x_mm - tg.x_mm; oy = tg.y_mm + tg.height_mm - eg.height_mm - eg.y_mm; break;
+      case "inside-bottom-right": ox = tg.x_mm + tg.width_mm - eg.width_mm - eg.x_mm; oy = tg.y_mm + tg.height_mm - eg.height_mm - eg.y_mm; break;
+      default: return null;
+    }
+    return { offset_x_mm: Number(ox.toFixed(2)), offset_y_mm: Number(oy.toFixed(2)) };
   }
 
   function refreshMapFrameOverlays(layout) {
@@ -2128,7 +2407,7 @@
         isPanning = true;
         els.viewport.classList.add("is-panning");
         panStart = { x: ev.clientX, y: ev.clientY, panX: layout.view.panX, panY: layout.view.panY };
-        els.viewport.setPointerCapture?.(ev.pointerId);
+        try { els.viewport.setPointerCapture?.(ev.pointerId); } catch (_) {}
         return;
       }
 
@@ -2148,7 +2427,7 @@
         ghost.className = "gw-layout-place-ghost";
         targetSheet.appendChild(ghost);
         placeOp = { layout, page, sheet: targetSheet, sxMm, syMm, cxMm: sxMm, cyMm: syMm, ghost };
-        els.viewport.setPointerCapture?.(ev.pointerId);
+        try { els.viewport.setPointerCapture?.(ev.pointerId); } catch (_) {}
         return;
       }
 
@@ -2195,7 +2474,7 @@
             captured: true,
             moved: false,
           };
-          els.viewport.setPointerCapture?.(ev.pointerId);
+          try { els.viewport.setPointerCapture?.(ev.pointerId); } catch (_) {}
           return;
         }
       }
@@ -2221,7 +2500,7 @@
             captured: true,
             moved: false,
           };
-          els.viewport.setPointerCapture?.(ev.pointerId);
+          try { els.viewport.setPointerCapture?.(ev.pointerId); } catch (_) {}
           return;
         }
       }
@@ -2319,7 +2598,7 @@
               shiftKey: ev.shiftKey,
               moved: false,
             };
-            els.viewport.setPointerCapture?.(ev.pointerId);
+            try { els.viewport.setPointerCapture?.(ev.pointerId); } catch (_) {}
             return;
           }
         }
@@ -2539,19 +2818,49 @@
             undoFn: () => { op.el.geometry.rotation_deg = beforeRot; },
           });
         } else if (op.moved && op.mode === "move" && Array.isArray(op.items)) {
-          const snaps = op.items.map((it) => ({ el: it.el, before: { ...it.orig }, after: { ...it.orig, ...(it.next || it.orig) } }));
+          const snaps = op.items.map((it) => {
+            const before = { ...it.orig };
+            const after = { ...it.orig, ...(it.next || it.orig) };
+            const prevAnc = it.el.anchor ? { ...it.el.anchor } : null;
+            Object.assign(it.el.geometry, after);
+            const revAnc = reverseSyncAnchoredElement(op.layout, it.el);
+            const nextAnc = (prevAnc && revAnc) ? { ...prevAnc, ...revAnc } : prevAnc;
+            Object.assign(it.el.geometry, before);
+            return { el: it.el, before, after, prevAnc, nextAnc };
+          });
           executeCommand(op.layout, {
             label: snaps.length > 1 ? `移动 ${snaps.length} 个元素` : "移动元素",
-            doFn: () => { snaps.forEach((s) => Object.assign(s.el.geometry, s.after)); },
-            undoFn: () => { snaps.forEach((s) => Object.assign(s.el.geometry, s.before)); },
+            doFn: () => {
+              snaps.forEach((s) => {
+                Object.assign(s.el.geometry, s.after);
+                if (s.nextAnc) s.el.anchor = { ...s.nextAnc };
+              });
+            },
+            undoFn: () => {
+              snaps.forEach((s) => {
+                Object.assign(s.el.geometry, s.before);
+                if (s.prevAnc) s.el.anchor = { ...s.prevAnc };
+              });
+            },
           });
         } else if (op.moved && op.next) {
           const before = { ...op.orig };
           const after = { ...op.orig, ...op.next };
+          const prevAnc = op.el.anchor ? { ...op.el.anchor } : null;
+          Object.assign(op.el.geometry, after);
+          const revAnc = reverseSyncAnchoredElement(op.layout, op.el);
+          const nextAnc = (prevAnc && revAnc) ? { ...prevAnc, ...revAnc } : prevAnc;
+          Object.assign(op.el.geometry, before);
           executeCommand(op.layout, {
             label: "调整元素大小",
-            doFn: () => { Object.assign(op.el.geometry, after); },
-            undoFn: () => { Object.assign(op.el.geometry, before); },
+            doFn: () => {
+              Object.assign(op.el.geometry, after);
+              if (nextAnc) op.el.anchor = { ...nextAnc };
+            },
+            undoFn: () => {
+              Object.assign(op.el.geometry, before);
+              if (prevAnc) op.el.anchor = { ...prevAnc };
+            },
           });
         }
       }
@@ -2648,9 +2957,24 @@
 
   function createLayout(opts = {}) {
     const name = (opts.name || "").trim() || `布局 ${seqLayout++}`;
-    const paper = opts.paper || "A4";
-    const orientation = opts.orientation === "portrait" ? "portrait" : "landscape";
-    const dims = paperDims(paper, orientation, opts.width_mm, opts.height_mm);
+    let paper = opts.paper || "A4";
+    let orientation = opts.orientation === "portrait" ? "portrait" : "landscape";
+    let dims = paperDims(paper, orientation, opts.width_mm, opts.height_mm);
+    const reqW = Number(opts.width_mm);
+    const reqH = Number(opts.height_mm);
+    if (Number.isFinite(reqW) && Number.isFinite(reqH) && reqW >= 50 && reqH >= 50) {
+      if (Math.abs(reqW - dims.width_mm) > 0.5 || Math.abs(reqH - dims.height_mm) > 0.5) {
+        orientation = reqW >= reqH ? "landscape" : "portrait";
+        const matched = Object.entries(PAPER_PRESETS).find(([k, v]) => {
+          if (k === "Custom") return false;
+          const pw = orientation === "landscape" ? Math.max(v.w, v.h) : Math.min(v.w, v.h);
+          const ph = orientation === "landscape" ? Math.min(v.w, v.h) : Math.max(v.w, v.h);
+          return Math.abs(pw - reqW) <= 0.5 && Math.abs(ph - reqH) <= 0.5;
+        });
+        paper = matched ? matched[0] : "Custom";
+        dims = { width_mm: Math.round(reqW), height_mm: Math.round(reqH) };
+      }
+    }
     const margin = Array.isArray(opts.margin_mm) && opts.margin_mm.length === 4 ? opts.margin_mm : [10, 10, 10, 10];
     const layout = makeRuntimeLayout({
       name,
@@ -2660,7 +2984,7 @@
     layouts.push(layout);
     markDirty();
     selectLayout(layout.id);
-    toast(`已新建布局：${layout.name}（${paper} ${orientation === "portrait" ? "纵向" : "横向"}）`);
+    toast(`已新建布局：${layout.name}（${paper} ${dims.width_mm}×${dims.height_mm}mm ${orientation === "portrait" ? "纵向" : "横向"}）`);
     return layout;
   }
 
@@ -2819,7 +3143,6 @@
     document.addEventListener("keydown", onKeyDown);
     backdrop.querySelector(".gw-layout-dialog-close").addEventListener("click", close);
     backdrop.querySelector('[data-act="cancel"]').addEventListener("click", close);
-    backdrop.addEventListener("click", (ev) => { if (ev.target === backdrop) close(); });
     backdrop.querySelector('[data-act="ok"]').addEventListener("click", () => {
       if (onConfirm?.(backdrop) !== false) close();
     });
@@ -2838,20 +3161,36 @@
     const oriSel = root.querySelector('[name="orientation"]');
     const wIn = root.querySelector('[name="width_mm"]');
     const hIn = root.querySelector('[name="height_mm"]');
-    const sync = () => {
+    const syncFromPreset = () => {
       const p = paperSel.value;
-      const custom = p === "Custom";
-      wIn.readOnly = !custom;
-      hIn.readOnly = !custom;
-      if (!custom) {
+      wIn.readOnly = false;
+      hIn.readOnly = false;
+      if (p !== "Custom") {
         const d = paperDims(p, oriSel.value);
         wIn.value = d.width_mm;
         hIn.value = d.height_mm;
       }
     };
-    paperSel.addEventListener("change", sync);
-    oriSel.addEventListener("change", sync);
-    sync();
+    const syncFromDims = () => {
+      const w = Number(wIn.value);
+      const h = Number(hIn.value);
+      if (!Number.isFinite(w) || !Number.isFinite(h) || w < 50 || h < 50) return;
+      oriSel.value = w >= h ? "landscape" : "portrait";
+      const matched = Object.entries(PAPER_PRESETS).find(([k, v]) => {
+        if (k === "Custom") return false;
+        const pw = w >= h ? Math.max(v.w, v.h) : Math.min(v.w, v.h);
+        const ph = w >= h ? Math.min(v.w, v.h) : Math.max(v.w, v.h);
+        return Math.abs(pw - w) <= 0.5 && Math.abs(ph - h) <= 0.5;
+      });
+      paperSel.value = matched ? matched[0] : "Custom";
+    };
+    paperSel.addEventListener("change", syncFromPreset);
+    oriSel.addEventListener("change", syncFromPreset);
+    wIn.addEventListener("input", syncFromDims);
+    wIn.addEventListener("change", syncFromDims);
+    hIn.addEventListener("input", syncFromDims);
+    hIn.addEventListener("change", syncFromDims);
+    syncFromPreset();
   }
 
   function openNewLayoutDialog() {
@@ -3162,7 +3501,12 @@
   function openMapFramePropertiesDialog() {
     const hit = requireSelectedMapFrame();
     if (!hit) return;
-    const { layout, mf } = hit;
+    const { mf } = hit;
+    selectElements([mf.id], { silentPanel: false });
+    if (window.GWLayoutM3?.openElementPropertiesPanel?.()) {
+      return;
+    }
+    const { layout } = hit;
     const docs = window.GWDocuments?.list || [];
     const docOpts = `<option value="">（未绑定源地图）</option>` + docs.map((d) =>
       `<option value="${d.id}"${d.id === mf.props?.map_id ? " selected" : ""}>${d.name}</option>`

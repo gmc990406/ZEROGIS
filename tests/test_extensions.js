@@ -128,4 +128,157 @@ async function verify(base){
 }
 for(const base of (process.argv.length>2?process.argv.slice(2):["web","release/web"]))await verify(path.resolve(ROOT,base));
 }
-run().then(verifyReferenceDispatch).catch(err=>{console.error(err);process.exitCode=1;});
+function verifyNoNativeBlockers(){
+ const path=require("node:path");
+ const ROOT=path.resolve(__dirname,"..");
+ function walk(dir,exts,skip,out=[]){
+  if(!fs.existsSync(dir))return out;
+  for(const ent of fs.readdirSync(dir,{withFileTypes:true})){
+   if(skip.has(ent.name))continue;
+   const full=path.join(dir,ent.name);
+   if(ent.isDirectory())walk(full,exts,skip,out);
+   else if(exts.has(path.extname(ent.name).toLowerCase()))out.push(full);
+  }
+  return out;
+ }
+ const violations=[];
+ const webPats=[
+  ["native_dialog",/(?<![.\w$])(?:window\.)?(?:alert|confirm|prompt)\s*\(/],
+  ["file_picker_api",/\bshow(?:OpenFile|SaveFile|Directory)Picker\s*\(/],
+  ["input_file",/<input\b[^>]*\btype\s*=\s*["']?file["']?/i],
+  ["create_input_file",/\.type\s*=\s*["']file["']/],
+  ["window_open",/\bwindow\.open\s*\(/],
+  ["window_print",/\bwindow\.print\s*\(/]
+ ];
+ const webRoots=process.argv.length>2?process.argv.slice(2):["web","release/web"];
+ for(const rel of webRoots){
+  for(const f of walk(path.resolve(ROOT,rel),new Set([".js",".html"]),new Set(["vendor","node_modules"]))){
+   const lines=fs.readFileSync(f,"utf8").split(/\r?\n/);
+   lines.forEach((line,idx)=>{
+    const s=line.trim();
+    if(s.startsWith("//")||s.startsWith("*"))return;
+    for(const [name,re] of webPats){
+     if(re.test(line))violations.push(`${path.relative(ROOT,f)}:${idx+1} [${name}] ${s.slice(0,120)}`);
+    }
+   });
+  }
+ }
+ for(const f of walk(path.resolve(ROOT,"desktop"),new Set([".cs"]),new Set(["bin","obj"]))){
+  const lines=fs.readFileSync(f,"utf8").split(/\r?\n/);
+  lines.forEach((line,idx)=>{
+   const s=line.trim();
+   if(s.startsWith("//"))return;
+   if(/\b(OpenFileDialog|SaveFileDialog|FolderBrowserDialog)\b/.test(line)){
+    violations.push(`${path.relative(ROOT,f)}:${idx+1} [desktop_native_dialog] ${s.slice(0,120)}`);
+   }
+  });
+ }
+ for(const rel of ["server","release/server"]){
+  for(const f of walk(path.resolve(ROOT,rel),new Set([".py"]),new Set(["__pycache__"]))){
+   const lines=fs.readFileSync(f,"utf8").split(/\r?\n/);
+   lines.forEach((line,idx)=>{
+    const s=line.trim();
+    if(s.startsWith("#"))return;
+    if(/\b(filedialog|QFileDialog|MessageBoxW|MessageBoxA)\b/.test(line)){
+     violations.push(`${path.relative(ROOT,f)}:${idx+1} [server_native_dialog] ${s.slice(0,120)}`);
+    }
+   });
+  }
+ }
+ assert.equal(violations.length,0,"Native blocking UI calls detected:\n"+violations.join("\n"));
+ console.log("NO_NATIVE_BLOCKERS_PASS",JSON.stringify({webRoots}));
+}
+function verifyMcpFullControlContract(){
+ const path=require("node:path");
+ const ROOT=path.resolve(__dirname,"..");
+ const reqTools=[
+  "gis_get_state","gis_list_commands","gis_check_file_access","gis_gw_data_list",
+  "gis_add_local_data","gis_run_command","gis_dialog_action","gis_canvas_action",
+  "gis_audit_get_bundle","gis_audit_submit_review","gis_dev_report_issue",
+  "gis_dev_list_issues","gis_dev_verify_fix"
+ ];
+ for(const rel of ["server/mcp_gateway.py","release/server/mcp_gateway.py"]){
+  const src=fs.readFileSync(path.resolve(ROOT,rel),"utf8");
+  for(const t of reqTools){
+   assert.ok(src.includes(`"name": "${t}"`),`${rel} missing MCP tool ${t}`);
+  }
+  const annCount=(src.match(/"annotations":\s*\{"readOnlyHint":\s*True,\s*"destructiveHint":\s*False,\s*"openWorldHint":\s*False\}/g)||[]).length;
+  assert.equal(annCount,reqTools.length,`${rel} every MCP tool must declare readOnlyHint/destructiveHint annotations (found ${annCount}/${reqTools.length})`);
+ }
+ const reqDialogActs=["inspect","click","dblclick","right_click","hover","drag","fill","fill_prompt","select","press_key","confirm","cancel","scroll","batch"];
+ const reqCanvasActs=["get_viewport","fly_to","set_view","fit_bounds","click","dblclick","right_click","drag","draw_path","wheel"];
+ const reqScopes=["menu","dialog","backstage","right_dock","bottom","layers","ribbon","layout","page"];
+ const webRoots=process.argv.length>2?process.argv.slice(2):["web","release/web"];
+ for(const rel of webRoots){
+  const consoleSrc=fs.readFileSync(path.resolve(ROOT,rel,"gw-ai-console.js"),"utf8");
+  for(const a of reqDialogActs)assert.ok(consoleSrc.includes(`"${a}"`),`${rel}/gw-ai-console.js missing dialog action ${a}`);
+  for(const a of reqCanvasActs)assert.ok(consoleSrc.includes(`"${a}"`),`${rel}/gw-ai-console.js missing canvas action ${a}`);
+  for(const s of reqScopes)assert.ok(consoleSrc.includes(`"${s}"`),`${rel}/gw-ai-console.js missing scope ${s}`);
+  assert.ok(consoleSrc.includes("waitSec"),`${rel}/gw-ai-console.js missing HTTP long-poll waitSec`);
+  const jsFiles=fs.readdirSync(path.resolve(ROOT,rel)).filter(f=>f.endsWith(".js")&&f!=="gw-ai-console.js");
+  const uncovered=[];
+  const clsRe=/className\s*=\s*["'`]([^"'`]+)["'`]/g;
+  for(const jf of jsFiles){
+   const content=fs.readFileSync(path.resolve(ROOT,rel,jf),"utf8");
+   let m;
+   while((m=clsRe.exec(content))!==null){
+    for(const tok of m[1].split(/\s+/)){
+     if(/backdrop$|popover$|context-menu$|context$/.test(tok)){
+      const covered=consoleSrc.includes("."+tok)||
+       (tok.includes("backdrop")&&consoleSrc.includes('[class*="backdrop"]'))||
+       (tok.includes("popover")&&consoleSrc.includes('[class*="popover"]'))||
+       (tok.includes("context-menu")&&consoleSrc.includes('[class*="context-menu"]'));
+      if(!covered)uncovered.push(`${jf}:.${tok}`);
+     }
+    }
+   }
+  }
+  assert.equal(uncovered.length,0,`Uncovered overlay/menu classes in ${rel}:\n`+uncovered.join("\n"));
+ }
+ console.log("MCP_FULL_CONTROL_CONTRACT_PASS",JSON.stringify({tools:reqTools.length,dialogActs:reqDialogActs.length,canvasActs:reqCanvasActs.length,scopes:reqScopes.length}));
+}
+async function verifyTaizhouParams(){
+ const vm=require("node:vm"),fs=require("node:fs"),assert=require("node:assert/strict");
+ const messages=[];
+ const window={GeoWorkspace:{toast:(...args)=>messages.push(args)},GWSystem:{selected:[]},GWDiagnostics:{emit(){}}};
+ const document={dispatchEvent(){}};
+ class CustomEvent{constructor(type,detail){this.type=type;this.detail=detail;}}
+ vm.runInNewContext(fs.readFileSync("web/gw-extensions.js","utf8"),{window,document,CustomEvent,Map,Set,Object,Error,Promise,console});
+ const host=window.GWExtensions,seen=[];
+ let mode="record";
+ host.install({id:"gis.taizhou-warehouse",version:"1.0.0",apiVersion:1,capabilities:["ui.commands","ui.ribbon","gis.readonly"],requires:[],
+  commands:[{id:"gis.taizhou-warehouse.import",title:"泰州入库"}],
+  ribbon:[{tab:"地图",group:"泰州入库",command:"gis.taizhou-warehouse.import",icon:"database"}]},{
+  "gis.taizhou-warehouse.import"(ctx,params){
+   if(mode==="boom")return Promise.reject(Error("boom"));
+   if(mode==="fail")return Promise.resolve({ok:false,error:"nope"});
+   seen.push(params);
+  }
+ });
+ assert.equal(host.prime("gis.taizhou-warehouse.import",{packagePath:"P"}),true);
+ assert.equal(host.execute("gis.missing.command"),false);
+ assert.equal(host.execute("gis.taizhou-warehouse.import"),true);
+ assert.equal(seen.at(-1).packagePath,"P");
+ host.prime("gis.taizhou-warehouse.import",{packagePath:"OLD"});
+ assert.equal(host.execute("gis.taizhou-warehouse.import",{packagePath:"NEW"}),true);
+ assert.equal(seen.at(-1).packagePath,"NEW");
+ assert.equal(host.execute("gis.taizhou-warehouse.import"),true);
+ assert.equal(seen.at(-1),null);
+ mode="fail";
+ assert.equal(host.execute("gis.taizhou-warehouse.import"),true);
+ const failed=host.consumeResult();
+ assert.equal(typeof failed.then,"function");
+ const failedValue=await failed;
+ assert.equal(failedValue.ok,false);
+ assert.equal(failedValue.error,"nope");
+ mode="boom";
+ assert.equal(host.execute("gis.taizhou-warehouse.import"),true);
+ const blown=await host.consumeResult();
+ assert.equal(blown.ok,false);
+ assert.equal(blown.error,"boom");
+ assert.ok(messages.some(item=>String(item[0]||"").includes("boom")));
+ mode="record";
+ assert.equal(host.execute("gis.taizhou-warehouse.import"),true);
+ console.log("TAIZHOU_PARAMS_BRIDGE_PASS");
+}
+run().then(verifyReferenceDispatch).then(verifyNoNativeBlockers).then(verifyMcpFullControlContract).then(verifyTaizhouParams).catch(err=>{console.error(err);process.exitCode=1;});

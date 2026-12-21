@@ -17,7 +17,7 @@ function commandInfo(def,ctx){
    ctx.toast("该按钮的原功能暂不可调用："+def.title,true);
   return;
  }
- ctx.toast("【"+page+" / "+group+"】"+def.title+"：待移植。本轮仅完成按钮注册与界面布局，尚无对应业务执行。",true);
+ ctx.toast("【"+page+" / "+group+"】"+def.title+"：该功能待开发，敬请期待。",true);
 }
 function install(manifest,providedHandlers={}){
  if(!manifest||manifest.apiVersion!==1||!Array.isArray(manifest.commands))
@@ -58,7 +58,7 @@ function createMenu(trigger,title){
  return popup;
 }
 function statusLabel(status){
- return status==="ready"?"可用":status==="limited"?"预研":status==="menu"?"下拉":"待移植";
+ return status==="placeholder"?"待开发":"";
 }
 function applyToggleVisual(button){
  const cmd=button.dataset.command||"";
@@ -71,11 +71,13 @@ function applyToggleVisual(button){
  button.setAttribute("aria-checked",String(val));
  const hint=button.querySelector("small");
  if(hint){
+  hint.hidden=false;
   hint.className="gw-menu-toggle-wrap";
   hint.innerHTML=`<span class="gw-menu-toggle-label">${val?"已开启":"已关闭"}</span><span class="gw-menu-switch${val?" is-on":""}" aria-hidden="true"></span>`;
  }
  const label=button.querySelector("span")?.textContent||"";
- button.title=label+" · "+(val?"已开启（点击关闭）":"已关闭（点击开启）");
+ button.dataset.gwTipTitle=label;
+ button.dataset.gwTipDesc=val?"当前已开启，点击可关闭该状态或面板。":"当前已关闭，点击可立即开启。";
  return true;
 }
 function refreshPopupToggles(){
@@ -89,14 +91,21 @@ function menuButton(label,cmd,status="placeholder",sourceCommand=cmd){
  button.dataset.command=cmd;
  button.dataset.gwSourceCommand=sourceCommand;
  button.dataset.gwRefStatus=status;
- button.title=label+" · "+statusLabel(status);
+ button.dataset.gwTipTitle=label;
+ button.dataset.gwTipCmd=sourceCommand;
  const text=document.createElement("span");
  text.textContent=label;
+ const stText=statusLabel(status);
  const hint=document.createElement("small");
- hint.textContent=statusLabel(status);
+ if(stText){
+  hint.textContent=stText;
+  hint.className="gw-menu-state-dev";
+ }else{
+  hint.hidden=true;
+ }
  // Source ID chooses the pictogram; dispatch still uses the existing target.
- const iconKey=window.ZGIcons?.forCommand(sourceCommand,label,"");
- const pictogramMarkup=iconKey&&window.ZGIcons?.svg(iconKey);
+ const iconKey=window.ZGIcons?.forCommand(sourceCommand,label,"")||"module";
+ const pictogramMarkup=(iconKey&&window.ZGIcons?.svg(iconKey))||window.ZGIcons?.svg("module");
  if(pictogramMarkup){
   const pictogram=document.createElement("i");
   pictogram.dataset.icon=iconKey;
@@ -156,7 +165,8 @@ function openMore(trigger){
     const details=document.createElement("details");
     const summary=document.createElement("summary");
     summary.textContent=label;
-    summary.title=label+" · 展开子菜单";
+    summary.dataset.gwTipTitle=label;
+    summary.dataset.gwTipDesc="点击展开「"+label+"」子菜单，选择对应功能命令。";
     details.append(summary);
     const body=document.createElement("div");
     body.className="gw-overflow-submenu";

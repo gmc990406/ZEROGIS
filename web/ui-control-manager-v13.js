@@ -54,7 +54,6 @@ function close(){if(host.hidden)return;host.hidden=true;focus?.focus?.({preventS
 host.addEventListener("click",e=>{
  const theme=e.target.closest("[data-gw-theme-option]");
  if(theme){window.GWUI?.setTheme(theme.dataset.gwThemeOption);render();}
- if(e.target===host)close();
 });
 host.querySelector("#gw-control-close").addEventListener("click",close);
 host.querySelector("#gw-control-done").addEventListener("click",close);

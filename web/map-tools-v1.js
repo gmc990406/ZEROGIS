@@ -573,15 +573,14 @@ function createGroup(){
  groupsOf(item).push({id:"group-"+(globalThis.crypto?.randomUUID?.()||Date.now()),name,parentId:"",visible:true});
  window.GWProject?.noteEdit?.();renderPanel();
 }
-function renameGroup(id){
+async function renameGroup(id,presetName){
  const group=groupsOf().find(entry=>entry.id===id);if(!group)return;
- const name=promptMarkerName(group.name);if(name==null)return;
+ const name=typeof presetName==="string"?presetName:await promptMarkerName(group.name);if(name==null)return;
  if(!name.trim()||name.trim().length>65){g()?.toast?.("分组名称无效",true);return;}
  group.name=name.trim();window.GWProject?.noteEdit?.();renderPanel();
 }
 function promptMarkerName(current){
- const value=window.prompt?window.prompt("分组名称",current):current;
- return value;
+ return window.GWUI?.promptText?.({title:"重命名分组",message:"分组名称",defaultValue:current})??Promise.resolve(current);
 }
 function toggleGroup(id){const group=groupsOf().find(entry=>entry.id===id);if(!group)return;group.visible=group.visible===false;window.GWDocuments?.refreshMarkers?.();renderPanel();}
 function dissolveGroup(id){
@@ -936,10 +935,11 @@ async function addCompareData(){
   paintPane(compare.active);renderPanel();
  }});
 }
-function renamePane(){
+async function renamePane(presetName){
  const pane=compare?.panes?.[compare.active-1];if(!pane)return;
- const name=window.prompt?window.prompt("分格名称",pane.name):pane.name;
- if(!name||!name.trim()||name.trim().length>65){g()?.toast?.("分格名称无效",true);return;}
+ const name=typeof presetName==="string"?presetName:await window.GWUI?.promptText?.({title:"重命名分格",message:"分格名称",defaultValue:pane.name});
+ if(name==null)return;
+ if(!name.trim()||name.trim().length>65){g()?.toast?.("分格名称无效",true);return;}
  pane.name=name.trim();renderPanel();
 }
 function togglePaneLink(){

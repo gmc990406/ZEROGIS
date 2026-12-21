@@ -230,7 +230,11 @@ def layers(path):
  p=Path(path)
  if p.suffix.lower() not in VECTOR_EXT:raise ValueError("不是可枚举表/图层的数据源")
  # Bounding dataset scan: GDAL-info reports layer names; no raster scanning here.
- data=text_json("ogrinfo.exe","-ro","-so","-al","-json","-nocount","-noextent",str(p),timeout=40)
+ fast_count=p.suffix.lower() in {".gdb",".gpkg",".shp"}
+ args=["ogrinfo.exe","-ro","-so","-al","-json","-noextent"]
+ if not fast_count:args.append("-nocount")
+ args.append(str(p))
+ data=text_json(*args,timeout=40)
  return {"path":str(p),"driver":data.get("driverShortName",""),
          "layers":[{"name":l.get("name",""),"geometry":", ".join(g.get("type","") for g in l.get("geometryFields",[])),
                     "count":l.get("featureCount"),"fidField":l.get("fidColumnName") or "",

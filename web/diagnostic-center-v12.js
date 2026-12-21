@@ -288,7 +288,6 @@ el("gw-diag-day").addEventListener("change",newQuery);
 el("gw-diag-export").addEventListener("click",()=>void exportLogs());
 el("gw-diag-copy-path").addEventListener("click",()=>void copyValue(state.status?.logDirectory||""));
 el("gw-diag-copy-event").addEventListener("click",()=>void copyValue(JSON.stringify(state.selected,null,2)));
-modal.addEventListener("pointerdown",e=>{if(e.target===modal)close();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&state.open){e.stopImmediatePropagation();close();}},true);
 window.GWDiagnosticsPanel=Object.freeze({open,close,refresh,get isOpen(){return state.open;}});
 })();

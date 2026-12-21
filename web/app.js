@@ -387,7 +387,8 @@ const commands=[
   ["新建书签","bookmarkAdd","地图导航"],["管理书签","bookmarkManage","地图导航"],
  ["绘制点","point","编辑"],["绘制线","line","编辑"],["绘制面","polygon","编辑"],["撤销","undo","编辑"],["重做","redo","编辑"],
  ["导出 GeoJSON","export","数据"],["符号编辑","style","图层"],["查看计算引擎","engine","系统"],["打开任务中心","tasks","系统"],
- ["显示属性表","bottom","视图"],["控件与主题管理","uimanager","系统"],["添加栅格数据","addraster","图层"],["添加 TIF","addtif","图层"]
+ ["显示属性表","bottom","视图"],["控件与主题管理","uimanager","系统"],["添加栅格数据","addraster","图层"],["添加 TIF","addtif","图层"],
+ ["插件中心","extensions","拓展"],["热重载插件","pluginsReload","拓展"]
 ];
 // Original command handlers remain registered for mapped real Ribbon actions.
 const existingCommands=new Set(commands.map(item=>item[1]));
@@ -402,18 +403,17 @@ window.GWExtensions?.registerCore(config,id=>legacyCommand(id),commands);
 function ribbonEntry([label,icon,cmd,meta],index=0){
  const status=meta?.status||"ready",menu=Array.isArray(meta?.children)&&meta.children.length>0;
  const mapped=meta?.target||cmd;
- const statusLabel=status==="placeholder"?"待移植":status==="limited"?"预研":menu?"下拉菜单":"已接入";
- const tip=meta?label+" · "+statusLabel:label;
+ const ariaTip=status==="placeholder"?label+"（待开发）":label;
  const attrs=menu?
   ' data-gw-ref-menu="'+escape(cmd)+'" data-gw-menu-targets="'+escape(meta.children.map(child=>child.target||child.command).filter(Boolean).join(" "))+'" aria-expanded="false" aria-haspopup="menu"':
   ' data-command="'+escape(mapped)+'"';
  const iconOnly=Boolean(meta?.iconOnly);
  return '<button type="button" class="ribbon-action'+(meta&&index===0?" is-featured":"")+(iconOnly?" gw-icon-only":"")+'"'+attrs+
-   ' data-gw-ref-status="'+escape(status)+'" title="'+escape(tip)+'" aria-label="'+escape(tip)+'">'+
+   ' data-gw-ref-status="'+escape(status)+'" data-gw-tip-title="'+escape(label)+'" data-gw-tip-cmd="'+escape(cmd)+'" aria-label="'+escape(ariaTip)+'">'+
    '<i data-icon="'+escape(window.ZGIcons?.forCommand(cmd,label,icon)||icon)+'" aria-hidden="true"></i>'+(iconOnly?"":'<span>'+escape(label)+'</span>')+
    (menu?'<i class="gw-ribbon-chevron" data-icon="chevron-down" aria-hidden="true"></i>':
-    !iconOnly&&(status==="placeholder"||status==="limited")?
-    '<small class="gw-ribbon-state" aria-hidden="true">'+(status==="placeholder"?"待":"试")+'</small>':"")+'</button>';
+    !iconOnly&&status==="placeholder"?
+    '<small class="gw-ribbon-state" aria-hidden="true">待</small>':"")+'</button>';
 }
 const analysisReferenceColumns={"提取分析":[["g1-a1"],["g1-a2"],["g1-a3","g1-a4","g1-a5"]],"叠加分析":[["g2-a1"],["g2-a2"],["g2-a3","g2-a4","g2-a5"],["g2-a6","g2-a7","g2-a8"]],"邻近分析":[["g3-a1"],["g3-a2"],["g3-a3","g3-a4","g3-a5"]],"空间统计":[["g4-a1"],["g4-a2"],["g4-a3"],["g4-a4","g4-a5","g4-a6"]],"栅格分析":[["g5-a1"],["g5-a2","g5-a3","g5-a4"],["g5-a5","g5-a6","g5-a7"]],"密度与分布":[["g6-a1"],["g6-a2","g6-a3","g6-a4"]],"包络分析":[["g7-a1"]],"分析前处理":[["g8-a1","g8-a2","g8-a3"]]};
 const qualityReferenceColumns={"质检任务":[["g1-a1"],["g1-a2"],["g1-a3"]],"几何质量":[["g2-a1"],["g2-a2"],["g2-a3"],["g2-a4"]],"面域完整":[["g3-a1"],["g3-a2"]],"线网连通":[["g4-a1"],["g4-a2"],["g4-a3"],["g4-a4"]],"空间关系":[["g5-a1"],["g5-a2"],["g5-a3"],["g5-a4"]],"结果报告":[["g6-a1"],["g6-a2"],["g6-a3"],["g6-a4"]]};
@@ -438,36 +438,56 @@ function editorSelectionControls(item){
  return '<div class="gw-editor-choice-panel" aria-label="选择选项">'+
   '<div class="gw-editor-option-row"><span>选择方式</span><select data-editor-combine aria-label="编辑要素选择方式">'+[["create","替换"],["add","追加"],["remove","去除"],["filter","保留交集"]].map(x=>'<option value="'+x[0]+'"'+(mode===x[0]?' selected':'')+'>'+x[1]+'</option>').join("")+'</select></div>'+
   '<div class="gw-editor-option-row"><span>作用图层</span><span class="gw-editor-scope-hint">按拾取范围</span></div>'+
-  '<button class="gw-editor-layer-placeholder" data-editor-scope-btn data-command="'+escape(item?.[2]||"")+'" type="button" title="点击配置拾取图层范围"><span class="gw-editor-scope-label">'+escape(scopeText)+'</span><span class="gw-editor-scope-action">选择图层</span></button></div>';
+  '<button class="gw-editor-layer-placeholder" data-editor-scope-btn data-command="'+escape(item?.[2]||"")+'" type="button" data-gw-tip-title="选择作用图层" data-gw-tip-desc="配置参与交互拾取的目标图层范围（全部可见图层或指定图层），避免底图或行政区面干扰地块点选。" aria-label="选择作用图层"><span class="gw-editor-scope-label">'+escape(scopeText)+'</span><span class="gw-editor-scope-action">选择图层</span></button></div>';
 }
 function editorSnappingControls(item){
  const cfg=window.GWSnapper?.getConfig?.()||{enabled:true,vertex:true,segment:true,midpoint:false,tolerancePx:10,scope:"editable_layers"};
  return '<div class="ribbon-items gw-editor-snap-panel" aria-label="空间捕捉设置">'+
-  '<button type="button" class="ribbon-action is-featured gw-snap-master'+(cfg.enabled?' active gw-command-active':'')+'" data-gw-snap-toggle title="开启或关闭空间捕捉" aria-pressed="'+Boolean(cfg.enabled)+'">'+
+  '<button type="button" class="ribbon-action is-featured gw-snap-master'+(cfg.enabled?' active gw-command-active':'')+'" data-gw-snap-toggle data-gw-tip-title="启用捕捉" data-gw-tip-desc="总开关：开启或关闭编辑绘制与折点拖拽时的空间自动捕捉辅助。" aria-label="启用捕捉" aria-pressed="'+Boolean(cfg.enabled)+'">'+
    '<span class="gw-snap-dot'+(cfg.enabled?' is-on':'')+'" aria-hidden="true"></span>'+
    '<svg class="gw-snap-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/></svg>'+
    '<span>启用捕捉</span>'+
   '</button>'+
   '<div class="gw-editor-snap-grid">'+
    '<div class="gw-editor-snap-types" role="group" aria-label="捕捉目标类型">'+
-    '<button type="button" class="gw-snap-pill'+(cfg.vertex?' active':'')+'" data-gw-snap-type="vertex"'+(cfg.enabled?'':' disabled')+' title="捕捉顶点与端点">顶点</button>'+
-    '<button type="button" class="gw-snap-pill'+(cfg.segment?' active':'')+'" data-gw-snap-type="segment"'+(cfg.enabled?'':' disabled')+' title="捕捉几何边线">边线</button>'+
-    '<button type="button" class="gw-snap-pill'+(cfg.midpoint?' active':'')+'" data-gw-snap-type="midpoint"'+(cfg.enabled?'':' disabled')+' title="捕捉线段中点">中点</button>'+
+    '<button type="button" class="gw-snap-pill'+(cfg.vertex?' active':'')+'" data-gw-snap-type="vertex"'+(cfg.enabled?'':' disabled')+' data-gw-tip-title="捕捉顶点" data-gw-tip-desc="自动吸附到目标要素的折点、端点与点要素位置。" aria-label="捕捉顶点">顶点</button>'+
+    '<button type="button" class="gw-snap-pill'+(cfg.segment?' active':'')+'" data-gw-snap-type="segment"'+(cfg.enabled?'':' disabled')+' data-gw-tip-title="捕捉边线" data-gw-tip-desc="自动吸附到目标线或面要素边界的最近垂足点。" aria-label="捕捉边线">边线</button>'+
+    '<button type="button" class="gw-snap-pill'+(cfg.midpoint?' active':'')+'" data-gw-snap-type="midpoint"'+(cfg.enabled?'':' disabled')+' data-gw-tip-title="捕捉中点" data-gw-tip-desc="自动吸附到目标线段或边界边的几何中点。" aria-label="捕捉中点">中点</button>'+
    '</div>'+
    '<div class="gw-editor-snap-row">'+
-    '<select data-gw-snap-scope aria-label="捕捉图层范围"'+(cfg.enabled?'':' disabled')+'>'+
+    '<select data-gw-snap-scope aria-label="捕捉图层范围" data-gw-tip-title="捕捉图层范围" data-gw-tip-desc="选择捕捉仅作用于当前可编辑图层，或扩展至地图上全部可见矢量图层。"'+(cfg.enabled?'':' disabled')+'>'+
      '<option value="editable_layers"'+(cfg.scope==='editable_layers'?' selected':'')+'>可编辑层</option>'+
      '<option value="all_visible"'+(cfg.scope==='all_visible'?' selected':'')+'>全部可见</option>'+
     '</select>'+
-    '<label class="gw-snap-tol" title="捕捉像素容差 (1~100 px)"><input type="number" min="1" max="100" step="1" data-gw-snap-tol value="'+escape(cfg.tolerancePx)+'"'+(cfg.enabled?'':' disabled')+'/><span>px</span></label>'+
-    '<button type="button" class="gw-snap-more" data-command="'+escape(item?.[2]||"gis.ref-editor.g6-a1")+'" title="更多捕捉设置">···</button>'+
+    '<label class="gw-snap-tol" data-gw-tip-title="捕捉容差" data-gw-tip-desc="光标距离目标几何在设定像素范围内时触发自动吸附（1~100 px）。"><input type="number" min="1" max="100" step="1" data-gw-snap-tol value="'+escape(cfg.tolerancePx)+'"'+(cfg.enabled?'':' disabled')+'/><span>px</span></label>'+
+    '<button type="button" class="gw-snap-more" data-command="'+escape(item?.[2]||"gis.ref-editor.g6-a1")+'" data-gw-tip-title="更多捕捉设置" data-gw-tip-desc="打开空间捕捉高级设置窗口，配置捕捉优先级、容差滑块与全部捕捉规则。" aria-label="更多捕捉设置">···</button>'+
    '</div>'+
   '</div>'+
  '</div>';
 }
 function renderRibbonItems(tab,title,items){
  const layout=({"地图":mapReferenceColumns,"分析":analysisReferenceColumns,"质检":qualityReferenceColumns,"制图":cartographyReferenceColumns,"编辑":editorReferenceColumns,"视图":viewReferenceColumns}[tab]||{})[title];
- if(!layout)return '<div class="ribbon-items">'+items.map((item,index)=>ribbonEntry(item,index)).join("")+'</div>';
+ if(!layout){
+  if(tab==="拓展"||!["地图","分析","质检","制图","编辑","视图","开始"].includes(tab)){
+   const majorItems=[],compactItems=[];
+   const hasExplicit=items.some(it=>it[3]?.size==="large"||it[3]?.size==="compact");
+   if(items.length<=3&&!hasExplicit){
+    majorItems.push(...items);
+   }else{
+    items.forEach((it,idx)=>{
+     const sz=it[3]?.size;
+     if(sz==="large"||(!hasExplicit&&idx===0))majorItems.push(it);
+     else compactItems.push(it);
+    });
+   }
+   const majorHtml=majorItems.map(item=>'<div class="gw-map-col gw-map-major">'+ribbonEntry(item,0)+'</div>').join("");
+   const compactHtml=Array.from({length:Math.ceil(compactItems.length/3)},(_,i)=>
+    '<div class="gw-map-col gw-map-stack">'+compactItems.slice(i*3,i*3+3).map(item=>ribbonEntry(item,-1)).join("")+'</div>'
+   ).join("");
+   return '<div class="ribbon-items gw-map-cols">'+majorHtml+compactHtml+'</div>';
+  }
+  return '<div class="ribbon-items">'+items.map((item,index)=>ribbonEntry(item,index)).join("")+'</div>';
+ }
   if(tab==="编辑"&&title==="捕捉")return editorSnappingControls(items[0]);
   const entries=new Map(items.map(item=>[item[2].split(".").pop(),item]));
  const used=new Set();
@@ -491,7 +511,7 @@ function renderRibbonItems(tab,title,items){
 /* Scheme B: single-band Ribbon with 54px major buttons and adaptive
    three-row compact columns. Preserve the *original button nodes*, commands,
    menu attributes and delegated listeners when visually rearranging. */
-const gwHybridTabs=new Set(["地图","分析","质检","制图","编辑","视图"]);
+const gwHybridTabs=new Set(["地图","分析","质检","制图","编辑","视图","拓展"]);
 const gwHybridStates=new WeakMap();
 const gwHybridLabelMeasure=document.createElement("canvas").getContext("2d");
 function gwHybridPaint(state,demoted,rows){
@@ -670,22 +690,30 @@ function ribbon(tab){
   const contributions=window.GWExtensions?.layout?.()||config;
   if(!contributions[tab]||HIDDEN_RIBBON_TABS.has(tab))tab="地图";
   currentRibbonTab=tab;
-  if(!["地图","分析","质检","制图","编辑","视图"].includes(tab))document.documentElement.style.removeProperty("--ribbon");
+  if(!gwHybridTabs.has(tab))document.documentElement.style.removeProperty("--ribbon");
   window.GWReferenceRibbon?.close?.();
   const contentEl=$("ribbon-content"),tabsEl=$("ribbon-tabs");
   contentEl.classList.toggle("gw-ref-ribbon",tab!=="开始");
   contentEl.classList.toggle("gw-map-screenshot",tab==="地图");
    contentEl.classList.toggle("gw-analysis-screenshot",tab==="分析");
-   contentEl.classList.toggle("gw-screenshot-ribbon",["地图","分析","质检","制图","编辑","视图"].includes(tab));
+   contentEl.classList.toggle("gw-screenshot-ribbon",gwHybridTabs.has(tab));
    contentEl.classList.toggle("gw-hybrid",gwHybridTabs.has(tab));
    for(const name of ["质检","制图","编辑","视图"])contentEl.classList.toggle({"质检":"gw-quality-screenshot","制图":"gw-cartography-screenshot","编辑":"gw-editor-screenshot","视图":"gw-view-screenshot"}[name],tab===name);
   const tabKeys=Object.keys(contributions).filter(t=>!HIDDEN_RIBBON_TABS.has(t)),nextTabsSig=tabKeys.join("\x1f");
   if(ribbonTabsSignature!==nextTabsSig||!tabsEl.children.length){
    ribbonTabsSignature=nextTabsSig;
    ribbonTrackCache.clear();
-   tabsEl.innerHTML=tabKeys.map(t=>'<button role="tab" type="button" aria-controls="ribbon-content" class="'+(t===tab?'active':'')+'" aria-selected="'+(t===tab)+'" data-tab="'+escape(t)+'">'+escape(t)+'</button>').join("");
+   const coreTabSet=new Set(["地图","分析","制图","编辑","视图","质检","开始"]);
+   let sepInserted=false;
+   tabsEl.innerHTML=tabKeys.map(t=>{
+    const isAddin=!coreTabSet.has(t);
+    const sep=(isAddin&&!sepInserted)?(sepInserted=true,'<span class="gw-ribbon-tab-sep" aria-hidden="true"></span>'):"";
+    const cls=(t===tab?'active':'')+(isAddin?' is-addin-tab':'');
+    return sep+'<button role="tab" type="button" aria-controls="ribbon-content" class="'+cls.trim()+'" aria-selected="'+(t===tab)+'" data-tab="'+escape(t)+'">'+escape(t)+'</button>';
+   }).join("");
   }else{
    for(const btn of tabsEl.children){
+    if(!btn.dataset?.tab)continue;
     const active=btn.dataset.tab===tab;
     btn.classList.toggle("active",active);
     btn.setAttribute("aria-selected",active?"true":"false");
@@ -1099,7 +1127,7 @@ async function quality(){
  }catch(e){toast(e.message,true);}
 }
 async function query(){
- const term=prompt("输入属性关键字（例如 ZD-001、建筑、工业）");
+ const term=await window.GWUI?.promptText?.({title:"属性查询",message:"输入属性关键字（例如 ZD-001、建筑、工业）",placeholder:"例如 ZD-001、建筑、工业"});
  if(!term?.trim())return;
  try{const r=await api("/api/query?term="+encodeURIComponent(term.trim()));
  if(!r.items.length)return modal("查询结果","没有找到包含该关键字的属性记录。");
@@ -1122,6 +1150,7 @@ function filterCommands(){
  $("command-results").innerHTML=(window.GWExtensions?.searchable?.()||commands).filter(c=>(c[0]+c[2]+c[1]).toLowerCase().includes(q)).map(c=>'<button data-command="'+c[1]+'"><span>'+escape(c[0])+'</span><small>'+escape(c[2])+'</small></button>').join("")||'<div class="table-empty">没有匹配的命令</div>';
 }
 function openExtensionManager(){
+ if(window.GWPluginCenter?.open){window.GWPluginCenter.open();return;}
  const plugins=window.GWExtensions?.plugins||[];
  modal("GeoWorkspace 扩展管理","当前只执行可信预装插件；在线下载和第三方原生代码尚未启用。");
  const host=$("modal-content");
@@ -1146,7 +1175,8 @@ function openExtensionManager(){
  }
 }
 function command(c){
-  if(window.GWExtensions?.execute(c))return true;
+  const ran=window.GWExtensions?.execute(c);
+  if(ran)return window.GWExtensions.consumeResult?.()||ran;
   return legacyCommand(c);
 }
 async function legacyCommand(c){
@@ -1159,6 +1189,14 @@ async function legacyCommand(c){
  case"quality":return quality();case"qualityTab":return bottomTab("quality");case"query":window.GWSystem?.route("selectattr");window.GWInteraction?.dialogOpened("query");return;
  case"uimanager":return window.GWUIManager?.open();
   case"extensions":return openExtensionManager();
+  case"pluginsReload":return (async()=>{
+   try{
+    await window.GWPlugins?.reload?.();
+    toast("插件热重载完成");
+   }catch(err){
+    toast("插件热重载失败："+String(err?.message||err),true);
+   }
+  })();
    case"maplibrelab":{
    const params=new URLSearchParams();
    if(S.layer?.sourcePath)params.set("path",S.layer.sourcePath);
@@ -1277,11 +1315,10 @@ function wire(){
  resize("left-resize","left-dock","--left",1);resize("right-resize","right-dock","--right",-1);
  // One map document. Attribute table is a collapsible dock; no empty document tabs.
  $("modal-close").onclick=$("modal-dismiss").onclick=closeModal;
- $("modal-scrim").onclick=e=>{if(e.target.id==="modal-scrim")closeModal();};
  $("global-search-trigger").onclick=()=>palette(true);
  $("command-input").oninput=filterCommands;
  $("command-results").onclick=null; // Registered commands use the common document delegate.
- $("command-scrim").onclick=e=>{if(e.target.id==="command-scrim")palette(false);};
+ $("command-scrim").addEventListener("pointerdown",e=>{if(e.target.id==="command-scrim")palette(false);});
  $("command-input").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();
    const b=$("command-results").querySelector("[data-command]");
    if(b){palette(false);(window.GWUI?.invoke(b.dataset.command)??command(b.dataset.command));}

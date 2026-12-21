@@ -22,7 +22,19 @@ RECENT_LIMIT = 10
 _LOCK = threading.RLock()
 _IS_FILE = re.compile(r"\.(?:zgis|zgproj\.json)$", re.I)
 _DRIVE_ABSOLUTE = re.compile(r"^[A-Za-z]:[\\/]")
-_KINDS = ("加密 GIS 工程", "旧版工程 · 需转换")
+_KINDS = ("标准 GIS 工程", "加密 GIS 工程", "旧版工程 · 需转换")
+_ZGIS_CRYPTO_MAGIC = b"ZGIS\x00\x01\r\n"
+
+
+def _probe_file_state(path: str):
+    try:
+        p = Path(path)
+        if not p.is_file():
+            return False, False
+        with open(p, "rb") as fh:
+            return True, fh.read(len(_ZGIS_CRYPTO_MAGIC)) == _ZGIS_CRYPTO_MAGIC
+    except OSError:
+        return False, False
 
 
 class HistoryError(ValueError):
@@ -56,7 +68,10 @@ def _safe_label(value, fallback):
 
 
 def _kind(path):
-    return _KINDS[0] if path.casefold().endswith(".zgis") else _KINDS[1]
+    if not path.casefold().endswith(".zgis"):
+        return _KINDS[2]
+    exists, enc = _probe_file_state(path)
+    return _KINDS[1] if (exists and enc) else _KINDS[0]
 
 
 def _saved(value):
@@ -96,10 +111,20 @@ def _connect():
 
 
 def _item(row):
+    path = row["path"]
+    exists, enc = _probe_file_state(path)
+    if not path.casefold().endswith(".zgis"):
+        kind = _KINDS[2]
+    elif exists:
+        kind = _KINDS[1] if enc else _KINDS[0]
+    else:
+        kind = row["kind"] or _KINDS[0]
     return {
-        "path": row["path"],
+        "path": path,
         "name": row["name"],
-        "type": row["kind"],
+        "type": kind,
+        "encrypted": bool(enc),
+        "exists": bool(exists),
         "saved": row["saved"],
         "opened": _iso_ms(row["opened_ms"]),
         "pinned": bool(row["pinned"]),

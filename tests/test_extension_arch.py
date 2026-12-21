@@ -21,7 +21,7 @@ class ExtensionArchitectureTests(unittest.TestCase):
         self.assertEqual(registry["bundled"],[
             *[f"/extensions/gis.ref-{slug}/plugin.js" for slug in
               ("map","analysis","quality","cartography","editor","view")],
-            "/extensions/gis.layer-overview/plugin.js"
+            "/extensions/gis.layer-overview/plugin.js",
         ])
         manifest=json.loads((WEB/"extensions"/"gis.layer-overview"/"manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["id"],"gis.layer-overview")

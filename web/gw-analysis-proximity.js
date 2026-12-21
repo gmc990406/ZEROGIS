@@ -1229,9 +1229,6 @@
   runBtn.addEventListener("click", startRun);
   cancelBtn.addEventListener("click", handleCancelOrClose);
   closeBtn.addEventListener("click", () => { stopPolling(); closeActiveDialog(); });
-  backdrop.addEventListener("click", e => {
-   if (e.target === backdrop && !state.running) { stopPolling(); closeActiveDialog(); }
-  });
 
   renderBody();
   refreshInputMeta();

@@ -244,7 +244,23 @@
       const excl = opts.excludeFeature;
       const exclFid = excl?.fid != null ? String(excl.fid) : null;
 
-      for (let fi = 0; fi < Math.min(feats.length, 60); fi++) {
+      // Compute geographic tolerance bbox once so vertices/segments outside cursor box
+      // are rejected in O(1) numeric comparison before calling raw.project().
+      const padTol = tol + 2;
+      const llNW = raw.unproject([px - padTol, py - padTol]);
+      const llSE = raw.unproject([px + padTol, py + padTol]);
+      const minLng = Math.min(llNW.lng, llSE.lng);
+      const maxLng = Math.max(llNW.lng, llSE.lng);
+      const minLat = Math.min(llNW.lat, llSE.lat);
+      const maxLat = Math.max(llNW.lat, llSE.lat);
+
+      const MAX_SCANNED_PTS = 8000;
+      const FRAME_BUDGET_MS = 6;
+      const tStart = performance.now();
+      let scannedPts = 0;
+      let budgetExceeded = false;
+
+      for (let fi = 0; fi < Math.min(feats.length, 60) && !budgetExceeded; fi++) {
         const f = feats[fi];
         if (!f?.geometry) continue;
         if (exclFid !== null) {
@@ -253,34 +269,70 @@
         }
         const rings = extractCoordRings(f.geometry);
         for (const ring of rings) {
+          if (budgetExceeded) break;
           const pts = ring.pts;
           if (!pts || !pts.length) continue;
-          const proj = new Array(pts.length);
-          for (let i = 0; i < pts.length; i++) {
+
+          // Lazy projection cache per ring: only project vertices inside tol bbox or endpoints of intersecting segments
+          let projCache = null;
+          const getProj = (idx) => {
+            if (!projCache) projCache = new Map();
+            let sp = projCache.get(idx);
+            if (sp !== undefined) return sp;
+            const p = pts[idx];
+            if (!Array.isArray(p) || p.length < 2) { projCache.set(idx, null); return null; }
+            const s = raw.project([p[0], p[1]]);
+            sp = { x: s.x, y: s.y, lng: p[0], lat: p[1] };
+            projCache.set(idx, sp);
+            return sp;
+          };
+
+          const checkSeg = !ring.isPoint && (cfg.segment || cfg.midpoint);
+          const nPts = pts.length;
+
+          for (let i = 0; i < nPts; i++) {
+            scannedPts++;
+            if ((scannedPts & 255) === 0 && (scannedPts >= MAX_SCANNED_PTS || performance.now() - tStart >= FRAME_BUDGET_MS)) {
+              budgetExceeded = true;
+              break;
+            }
             const p = pts[i];
             if (!Array.isArray(p) || p.length < 2) continue;
-            const sp = raw.project([p[0], p[1]]);
-            proj[i] = { x: sp.x, y: sp.y, lng: p[0], lat: p[1] };
+            const lng = p[0], lat = p[1];
 
-            if (cfg.vertex) {
-              const d = Math.hypot(px - sp.x, py - sp.y);
-              if (d <= tol && (!bestVertex || d < bestVertex.distPx)) {
-                const isEndpoint = !ring.closed && !ring.isPoint && (i === 0 || i === pts.length - 1);
-                bestVertex = {
-                  hit: true,
-                  latlng: { lat: p[1], lng: p[0] },
-                  screenPt: { x: sp.x, y: sp.y },
-                  type: isEndpoint ? "endpoint" : "vertex",
-                  label: isEndpoint ? "端点" : "顶点",
-                  distPx: d
-                };
+            // 1) Vertex/endpoint check with O(1) geographic bbox early-reject
+            if (cfg.vertex && lng >= minLng && lng <= maxLng && lat >= minLat && lat <= maxLat) {
+              const sp = getProj(i);
+              if (sp) {
+                const d = Math.hypot(px - sp.x, py - sp.y);
+                if (d <= tol && (!bestVertex || d < bestVertex.distPx)) {
+                  const isEndpoint = !ring.closed && !ring.isPoint && (i === 0 || i === nPts - 1);
+                  bestVertex = {
+                    hit: true,
+                    latlng: { lat, lng },
+                    screenPt: { x: sp.x, y: sp.y },
+                    type: isEndpoint ? "endpoint" : "vertex",
+                    label: isEndpoint ? "端点" : "顶点",
+                    distPx: d
+                  };
+                }
               }
             }
-          }
 
-          if (!ring.isPoint && (cfg.segment || cfg.midpoint)) {
-            for (let i = 0; i < proj.length - 1; i++) {
-              const a = proj[i], b = proj[i + 1];
+            // 2) Segment/midpoint check with O(1) segment-bbox early-reject
+            if (checkSeg && i + 1 < nPts) {
+              const q = pts[i + 1];
+              if (!Array.isArray(q) || q.length < 2) continue;
+              const qLng = q[0], qLat = q[1];
+              if (
+                (lng < minLng && qLng < minLng) ||
+                (lng > maxLng && qLng > maxLng) ||
+                (lat < minLat && qLat < minLat) ||
+                (lat > maxLat && qLat > maxLat)
+              ) {
+                continue;
+              }
+              const a = getProj(i), b = getProj(i + 1);
               if (!a || !b) continue;
               if (cfg.midpoint) {
                 const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;

@@ -15,7 +15,7 @@ function drawMenu(label,entries,back=false){
  menu.innerHTML=(back?'<button type="button" data-menu-back>‹ 返回</button>':'')+'<div class="gis-menu-heading">'+safe(label)+'</div>'+
  entries.map((x,i)=>x.separator?'<div class="gis-menu-divider" role="separator"></div>':
  '<button type="button" role="menuitem" data-index="'+i+'" '+(x.disabled?'disabled aria-disabled="true"':'')+
- (x.children?' aria-haspopup="menu"':'')+' title="'+safe(x.reason||'')+'"><span>'+safe(x.name)+'</span><small>'+safe(x.placeholder?'待移植':x.children?'›':x.shortcut||'')+'</small></button>').join("");
+ (x.children?' aria-haspopup="menu"':'')+(x.reason?' data-gw-tooltip="'+safe(x.reason)+'"':'')+'><span>'+safe(x.name)+'</span><small>'+safe(x.placeholder?'待开发':x.children?'›':x.shortcut||'')+'</small></button>').join("");
  menu.hidden=false;
  const w=Math.max(234,menu.offsetWidth),h=menu.offsetHeight;
  menu.style.left=Math.max(8,Math.min(window.innerWidth-w-8,menuOrigin.x))+"px";
@@ -71,9 +71,9 @@ function redraw(){
  G().bringToFront();
 }
 function stats(){return S().layers.reduce((n,l)=>n+l.features.length,0);}
-function rename(l){
- const name=prompt("设置图层名称",l.name);
- if(name===null)return;
+async function rename(l,presetName){
+ const name=typeof presetName==="string"?presetName:await window.GWUI?.promptText?.({title:"重命名图层",message:"设置图层名称",defaultValue:l.name});
+ if(name==null)return;
  const trimmed=name.trim();
  if(!trimmed||trimmed.length>80){G().toast("图层名需要 1–80 个字符",true);return;}
  l.name=trimmed;redraw();G().log("已重命名图层："+trimmed);

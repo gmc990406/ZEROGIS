@@ -1039,7 +1039,7 @@
             const rawVal = f.value === null || f.value === undefined ? "" : String(f.value);
             return `<tr>
               <td class="gw-eattr-field-name" title="${esc(f.name)}">${esc(f.name)}</td>
-              <td><input type="text" class="gw-eattr-inline-input" data-eattr-field="${esc(f.name)}" data-eattr-type="${esc(f.type)}" value="${esc(rawVal)}" placeholder="${f.nullable ? "<空>" : "必填"}"/></td>
+              <td><input type="text" class="gw-eattr-inline-input" data-eattr-field="${esc(f.name)}" data-eattr-type="${esc(f.type)}" aria-label="${esc(f.name)}" value="${esc(rawVal)}" placeholder="${f.nullable ? "<空>" : "必填"}"/></td>
             </tr>`;
           }
           return `<tr>

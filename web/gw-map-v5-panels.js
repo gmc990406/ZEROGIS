@@ -208,7 +208,6 @@ function editBody(type,item){
    '<button type="button" class="gw-btn gw-primary" data-v51-save>保存</button></footer></section>';
   document.body.append(node);
   editor={type,id,docId:doc()?.activeId,icon:item.icon_id||"pin",overlay:node};
-  node.addEventListener("pointerdown",e=>{if(e.target===node)closeEditor();});
   node.addEventListener("click",e=>{
    if(e.target.closest("[data-v51-close]")){closeEditor();return;}
    const icon=e.target.closest("[data-v5-edit-icon]");

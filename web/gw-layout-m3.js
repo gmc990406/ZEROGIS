@@ -97,6 +97,7 @@
       doFn: () => { layout.elements.push(el); layout.selectedIds = [el.id]; },
       undoFn: () => { layout.elements = layout.elements.filter((x) => x.id !== el.id); layout.selectedIds = prevSel; },
     });
+    openElementPropertiesPanel();
     api.toast(`已添加${name}`);
     return el;
   }
@@ -248,40 +249,43 @@
     addElement("text", isDynamic ? "动态文本" : "文本", isDynamic ? 68 : 54, 14, {
       dynamic: Boolean(isDynamic),
       content: isDynamic ? "{{layout_name}} · 比例尺 {{scale}} · 第 {{page_number}}/{{page_count}} 页" : "双击编辑标题文本",
-      font_size_pt: isDynamic ? 10 : 14,
-      font_weight: isDynamic ? "normal" : "bold",
+      font_size_pt: isDynamic ? 10 : 12,
+      font_weight: "normal",
       align: isDynamic ? "left" : "center",
       color: "#0f172a",
+      vertical: false,
     }, { background: "transparent", border_color: "transparent", border_width_mm: 0 });
   }
 
-  function addImage() {
+  async function addImage(presetPath) {
     if (!ensureLayout()) return;
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/png,image/jpeg,image/webp,image/svg+xml,image/gif";
-    input.addEventListener("change", () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const src = String(reader.result || "");
-        const img = new Image();
-        img.onload = () => {
-          const ratio = img.width && img.height ? img.width / img.height : 1.5;
-          const w = 52;
-          const h = Math.max(12, Math.min(90, Number((w / ratio).toFixed(2))));
-          addElement("image", file.name.replace(/\.[^.]+$/, "") || "图片", w, h, {
-            src,
-            fit: "contain",
-            opacity: 1,
-          }, { border_color: "#cbd5e1", border_width_mm: 0.2, background: "transparent" });
-        };
-        img.src = src;
+    try {
+      const picked = await window.GWUI?.pickLocalFile?.({
+        title: "选择图片文件",
+        allowedExtensions: [".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"],
+        as: "dataUrl",
+        presetPath,
+      });
+      if (!picked?.dataUrl) return;
+      const src = String(picked.dataUrl);
+      const img = new Image();
+      img.onload = () => {
+        const ratio = img.width && img.height ? img.width / img.height : 1.5;
+        const w = 52;
+        const h = Math.max(12, Math.min(90, Number((w / ratio).toFixed(2))));
+        addElement("image", String(picked.name || "图片").replace(/\.[^.]+$/, "") || "图片", w, h, {
+          src,
+          fit: "contain",
+          opacity: 1,
+        }, { border_color: "#cbd5e1", border_width_mm: 0.2, background: "transparent" });
       };
-      reader.readAsDataURL(file);
-    });
-    input.click();
+      img.onerror = () => {
+        L()?.toast?.("无法解码所选图片文件，请检查格式是否损坏", true);
+      };
+      img.src = src;
+    } catch (err) {
+      L()?.toast?.("插入图片失败：" + String(err?.message || err), true);
+    }
   }
 
   function addBlankTable() {
@@ -298,31 +302,30 @@
     }, { background: "#ffffff", border_color: "#64748b", border_width_mm: 0.25 });
   }
 
-  function importTableCsv() {
+  async function importTableCsv(presetPath) {
     if (!ensureLayout()) return;
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".csv,.tsv,.txt";
-    input.addEventListener("change", () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = String(reader.result || "").trim();
-        const sep = text.includes("\t") ? "\t" : ",";
-        const rows = text.split(/\r?\n/).slice(0, 30).map((line) => line.split(sep).slice(0, 12).map((c) => c.trim().replace(/^"|"$/g, "")));
-        if (!rows.length) return;
-        addElement("table", file.name.replace(/\.[^.]+$/, "") || "导入表格", 86, Math.max(24, Math.min(110, rows.length * 8.5)), {
-          rows,
-          has_header: true,
-          font_size_pt: 8.5,
-          header_bg: "#e2e8f0",
-          border_color: "#64748b",
-        }, { background: "#ffffff", border_color: "#64748b", border_width_mm: 0.25 });
-      };
-      reader.readAsText(file, "utf-8");
-    });
-    input.click();
+    try {
+      const picked = await window.GWUI?.pickLocalFile?.({
+        title: "导入表格数据 (CSV / TSV / TXT)",
+        allowedExtensions: [".csv", ".tsv", ".txt"],
+        as: "text",
+        presetPath,
+      });
+      if (!picked?.text) return;
+      const text = String(picked.text).trim();
+      const sep = text.includes("\t") ? "\t" : ",";
+      const rows = text.split(/\r?\n/).slice(0, 30).map((line) => line.split(sep).slice(0, 12).map((c) => c.trim().replace(/^"|"$/g, "")));
+      if (!rows.length) return;
+      addElement("table", String(picked.name || "导入表格").replace(/\.[^.]+$/, "") || "导入表格", 86, Math.max(24, Math.min(110, rows.length * 8.5)), {
+        rows,
+        has_header: true,
+        font_size_pt: 8.5,
+        header_bg: "#e2e8f0",
+        border_color: "#64748b",
+      }, { background: "#ffffff", border_color: "#64748b", border_width_mm: 0.25 });
+    } catch (err) {
+      L()?.toast?.("导入表格失败：" + String(err?.message || err), true);
+    }
   }
 
   // ---------- Element Rendering ----------
@@ -483,6 +486,14 @@
         div.style.flexDirection = "column";
         div.style.justifyContent = va === "middle" ? "center" : "flex-end";
       }
+      if (el.props?.vertical) {
+        div.style.writingMode = "vertical-rl";
+        div.style.textOrientation = "upright";
+        div.style.display = "flex";
+        div.style.flexDirection = "row";
+        div.style.alignItems = "center";
+        div.style.justifyContent = va === "middle" ? "center" : (va === "bottom" ? "flex-end" : "flex-start");
+      }
       if (el.props?.halo) {
         div.style.textShadow = "0 0 2px #fff, 0 0 3px #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 1px 0 #fff, 0 -1px 0 #fff";
       }
@@ -500,7 +511,7 @@
         : rawSvg;
     } else if (el.type === "scaleBar") {
       const mf = findBoundMapFrame(layout, el.props?.map_frame_id);
-      const scaleDenom = mf?.props?.scale_denominator || 5000;
+      const scaleDenom = Number(el.props?.scale_override) > 0 ? Number(el.props.scale_override) : (mf?.props?.scale_denominator || 5000);
       const wPx = el.geometry.width_mm * pxPerMm;
       const hPx = el.geometry.height_mm * pxPerMm;
       const availMm = Math.max(18, el.geometry.width_mm - 12);
@@ -573,6 +584,27 @@
             }
           }
           marks += `<line x1="${(startX + totalPx).toFixed(2)}" y1="${barY}" x2="${(startX + totalPx).toFixed(2)}" y2="${barY + 6}" stroke="${color}" stroke-width="1"/>`;
+        } else if (sbStyle === "gb_b3_line") {
+          // 国标 B.3 单线刻度尺（纯单水平基线 + 8等分短刻度 + 0/中/末加高主刻度，无黑白填块）
+          const subTicks = Math.max(4, segs * 2);
+          const subPx = totalPx / subTicks;
+          const baseY = barY + Math.max(4, barH);
+          const majorH = Math.max(5.5, barH * 1.15);
+          const minorH = Math.max(3.0, barH * 0.6);
+          marks += `<line x1="${startX.toFixed(2)}" y1="${baseY.toFixed(2)}" x2="${(startX + totalPx).toFixed(2)}" y2="${baseY.toFixed(2)}" stroke="${color}" stroke-width="1.2" stroke-linecap="square"/>`;
+          for (let i = 0; i <= subTicks; i++) {
+            const x = startX + i * subPx;
+            const isMajor = (i === 0 || i === subTicks || i === Math.floor(subTicks / 2));
+            const topY = baseY - (isMajor ? majorH : minorH);
+            marks += `<line x1="${x.toFixed(2)}" y1="${topY.toFixed(2)}" x2="${x.toFixed(2)}" y2="${baseY.toFixed(2)}" stroke="${color}" stroke-width="${isMajor ? 1.2 : 0.9}"/>`;
+            if (i === 0) {
+              labels += `<text x="${x.toFixed(1)}" y="${(topY - 3).toFixed(1)}" text-anchor="middle" font-size="${tickFs.toFixed(1)}" fill="${color}">0</text>`;
+            } else if (i === Math.floor(subTicks / 2)) {
+              labels += `<text x="${x.toFixed(1)}" y="${(topY - 3).toFixed(1)}" text-anchor="middle" font-size="${tickFs.toFixed(1)}" fill="${color}">${fmtNum(segMeters * segs / 2)}</text>`;
+            } else if (i === subTicks) {
+              labels += `<text x="${x.toFixed(1)}" y="${(topY - 3).toFixed(1)}" text-anchor="middle" font-size="${tickFs.toFixed(1)}" fill="${color}">${fmt(segMeters * segs)}</text>`;
+            }
+          }
         } else if (sbStyle === "line") {
           labels += `<text x="${startX.toFixed(1)}" y="${barY - 3}" text-anchor="middle" font-size="${tickFs.toFixed(1)}" fill="${color}">0</text>`;
           marks += `<line x1="${startX}" y1="${barY + 6}" x2="${startX + totalPx}" y2="${barY + 6}" stroke="${color}" stroke-width="1.6" stroke-linecap="square"/>`;
@@ -637,12 +669,15 @@
       const dashMap = { dashed: "6,4", dotted: "2,3", dashdot: "8,3,2,3" };
       const dashAttr = dashMap[el.props?.line_style] ? ` stroke-dasharray="${dashMap[el.props.line_style]}"` : "";
       const k = el.props?.shape || "rectangle";
-      let shapeMarkup = `<rect x="2" y="2" width="96" height="96" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
-      if (k === "ellipse") shapeMarkup = `<ellipse cx="50" cy="50" rx="48" ry="48" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
-      else if (k === "triangle") shapeMarkup = `<polygon points="50,3 97,97 3,97" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
-      else if (k === "line") shapeMarkup = `<line x1="2" y1="50" x2="98" y2="50" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
-      else if (k === "polyline") shapeMarkup = `<polyline points="4,82 36,24 68,72 96,18" fill="none" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
-      else if (k === "polygon") shapeMarkup = `<polygon points="22,6 84,12 96,62 56,95 8,74" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
+      const isHollow = fill === "transparent" || fill === "none" || k === "line" || k === "polyline";
+      if (isHollow && box) box.classList.add("is-hollow-shape");
+      const hitSw = Math.max(10, sw + 6);
+      let shapeMarkup = `<rect class="gw-shape-hit" x="2" y="2" width="96" height="96" fill="none" stroke="transparent" stroke-width="${hitSw}" vector-effect="non-scaling-stroke"/><rect data-shape-stroke="1" x="2" y="2" width="96" height="96" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
+      if (k === "ellipse") shapeMarkup = `<ellipse class="gw-shape-hit" cx="50" cy="50" rx="48" ry="48" fill="none" stroke="transparent" stroke-width="${hitSw}" vector-effect="non-scaling-stroke"/><ellipse data-shape-stroke="1" cx="50" cy="50" rx="48" ry="48" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
+      else if (k === "triangle") shapeMarkup = `<polygon class="gw-shape-hit" points="50,3 97,97 3,97" fill="none" stroke="transparent" stroke-width="${hitSw}" vector-effect="non-scaling-stroke"/><polygon data-shape-stroke="1" points="50,3 97,97 3,97" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
+      else if (k === "line") shapeMarkup = `<line class="gw-shape-hit" x1="2" y1="50" x2="98" y2="50" stroke="transparent" stroke-width="${hitSw}" vector-effect="non-scaling-stroke"/><line data-shape-stroke="1" x1="2" y1="50" x2="98" y2="50" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
+      else if (k === "polyline") shapeMarkup = `<polyline class="gw-shape-hit" points="4,82 36,24 68,72 96,18" fill="none" stroke="transparent" stroke-width="${hitSw}" vector-effect="non-scaling-stroke"/><polyline data-shape-stroke="1" points="4,82 36,24 68,72 96,18" fill="none" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
+      else if (k === "polygon") shapeMarkup = `<polygon class="gw-shape-hit" points="22,6 84,12 96,62 56,95 8,74" fill="none" stroke="transparent" stroke-width="${hitSw}" vector-effect="non-scaling-stroke"/><polygon data-shape-stroke="1" points="22,6 84,12 96,62 56,95 8,74" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/>`;
       else if (k === "arrow") shapeMarkup = `<line x1="4" y1="50" x2="86" y2="50" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"${dashAttr}/><polygon points="98,50 80,32 80,68" fill="${stroke}"/>`;
       else if (k === "marker") shapeMarkup = `<path d="M50,6 C30,6 16,20 16,38 C16,62 50,96 50,96 C50,96 84,62 84,38 C84,20 70,6 50,6 Z" fill="${stroke}"/><circle cx="50" cy="38" r="13" fill="#ffffff"/>`;
       inner.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="${k === "marker" ? "xMidYMid meet" : "none"}" width="100%" height="100%" style="display:block;opacity:${op};">${shapeMarkup}</svg>`;
@@ -1276,6 +1311,14 @@
             <label class="gw-insp-check"><input type="checkbox" name="txt_italic"${el.props?.font_style === "italic" ? " checked" : ""}/> 斜体</label>
             <label class="gw-insp-check"><input type="checkbox" name="txt_halo"${el.props?.halo ? " checked" : ""}/> 白掩膜</label>
           </div>
+          <label class="gw-insp-check"><input type="checkbox" name="txt_vertical"${el.props?.vertical ? " checked" : ""}/> 竖排单字下行（图幅侧边说明/接边注记）</label>
+          <div class="gw-insp-presets" style="margin-top:4px;margin-bottom:4px;">
+            <button type="button" data-txt-snap="center-h" title="相对主图廓/页面水平居中">水平居中</button>
+            <button type="button" data-txt-snap="left" title="相对主图廓/页面左对齐">左对齐</button>
+            <button type="button" data-txt-snap="right" title="相对主图廓/页面右对齐">右对齐</button>
+            <button type="button" data-txt-snap="top" title="贴近主图廓上外侧">图廓上</button>
+            <button type="button" data-txt-snap="bottom" title="贴近主图廓下外侧">图廓下</button>
+          </div>
           <div class="gw-insp-row3" style="margin-top:4px;">
             <div class="gw-insp-field"><label>边框宽(mm)</label><input type="number" name="txt_bw" value="${el.frame_style?.border_width_mm ?? 0}" min="0" max="5" step="0.1"/></div>
             <div class="gw-insp-field"><label>边框色</label><input type="color" name="txt_bc" value="${el.frame_style?.border_color && el.frame_style.border_color !== "transparent" ? el.frame_style.border_color : "#000000"}" style="height:26px;padding:2px;"/></div>
@@ -1382,6 +1425,7 @@
             <div class="gw-insp-field"><label>样式</label>
               <select name="sb_style">
                 <option value="gb_cadastral"${st === "gb_cadastral" ? " selected" : ""}>国标地籍直线尺</option>
+                <option value="gb_b3_line"${st === "gb_b3_line" ? " selected" : ""}>国标 B.3 单线刻度尺</option>
                 <option value="alternating"${st === "alternating" ? " selected" : ""}>黑白交替条</option>
                 <option value="double_alternating"${st === "double_alternating" ? " selected" : ""}>双排交替条</option>
                 <option value="line"${st === "line" ? " selected" : ""}>细线刻度尺</option>
@@ -1418,8 +1462,11 @@
             <div class="gw-insp-field"><label>边框宽mm</label><input type="number" name="sb_bw" value="${el.frame_style?.border_width_mm ?? 0}" min="0" max="3" step="0.1"/></div>
           </div>
           <div class="gw-insp-field"><label>字体家族</label><select name="sb_font">${fontSelectOptions(el.props?.font_family || "'DengXian','Microsoft YaHei',sans-serif")}</select></div>
+          <div class="gw-insp-row2">
+            <div class="gw-insp-field"><label>绑定地图框</label><select name="map_frame_id">${mfOpts || '<option value="">无地图框</option>'}</select></div>
+            <div class="gw-insp-field"><label>自定义分母(可选)</label><input type="number" name="sb_scale_override" min="100" max="50000000" step="500" value="${el.props?.scale_override || ""}" placeholder="自动随地图框"/></div>
+          </div>
           <label class="gw-insp-check"><input type="checkbox" name="sb_bg_trans"${!el.frame_style?.background || el.frame_style.background === "transparent" ? " checked" : ""}/> 透明背景</label>
-          <div class="gw-insp-field"><label>绑定地图框</label><select name="map_frame_id">${mfOpts || '<option value="">无地图框</option>'}</select></div>
         </div>
       `;
     } else if (el.type === "northArrow") {
@@ -1492,7 +1539,8 @@
     `;
 
     const root = host.querySelector("#gw-rdock-el-props");
-    const mutate = (fn, label = "修改元素属性", mergeKey = "") => {
+    if (root) root.dataset.elId = el.id;
+    const mutate = (fn, label = "修改元素属性", mergeKey = "", opts = null) => {
       const before = api.clone(el);
       const after = api.clone(el);
       fn(after);
@@ -1501,6 +1549,7 @@
         doFn: () => Object.assign(el, api.clone(after)),
         undoFn: () => Object.assign(el, api.clone(before)),
       };
+      if (opts?.keepInspector) suppressInspectorRebuildUntil = Date.now() + 250;
       if (mergeKey && typeof api.executeCoalescedCommand === "function") {
         api.executeCoalescedCommand(layout, mergeKey, cmd);
       } else {
@@ -1512,7 +1561,7 @@
 
     root.querySelector('[name="name"]').addEventListener("change", (e) => {
       const v = e.target.value.trim();
-      if (v && v !== el.name) mutate((x) => { x.name = v; }, "重命名元素");
+      if (v && v !== el.name) mutate((x) => { x.name = v; }, "重命名元素", "", { keepInspector: true });
     });
     ["x_mm", "y_mm", "width_mm", "height_mm", "rotation_deg"].forEach((k) => {
       root.querySelector(`[name="${k}"]`).addEventListener("change", (e) => {
@@ -1521,7 +1570,7 @@
         mutate((x) => {
           if (k === "rotation_deg") x.geometry.rotation_deg = ((Math.round(v) % 360) + 360) % 360;
           else x.geometry[k] = (k === "width_mm" || k === "height_mm") ? Math.max(5, v) : v;
-        }, k === "rotation_deg" ? "旋转元素" : "调整元素几何");
+        }, k === "rotation_deg" ? "旋转元素" : "调整元素几何", "", { keepInspector: true });
       });
     });
 
@@ -1619,6 +1668,25 @@
       root.querySelector('[name="txt_bold"]').addEventListener("change", (e) => mutate((x) => { x.props.font_weight = e.target.checked ? "bold" : "normal"; }, "切换加粗"));
       root.querySelector('[name="txt_italic"]').addEventListener("change", (e) => mutate((x) => { x.props.font_style = e.target.checked ? "italic" : "normal"; }, "切换斜体"));
       root.querySelector('[name="txt_halo"]').addEventListener("change", (e) => mutate((x) => { x.props.halo = e.target.checked; }, "切换文字白色掩膜"));
+      root.querySelector('[name="txt_vertical"]')?.addEventListener("change", (e) => mutate((x) => { x.props.vertical = e.target.checked; }, "切换竖排单字模式"));
+      root.querySelectorAll("[data-txt-snap]").forEach((btn) => btn.addEventListener("click", () => {
+        const mode = btn.dataset.txtSnap;
+        const page = activePage(layout);
+        const mf = layout.elements.find((e) => e.type === "mapFrame" && e.page_id === page.id);
+        const refX = mf ? mf.geometry.x_mm : (page.margin_mm?.[3] ?? 10);
+        const refY = mf ? mf.geometry.y_mm : (page.margin_mm?.[0] ?? 10);
+        const refW = mf ? mf.geometry.width_mm : (page.width_mm - (page.margin_mm?.[3] ?? 10) - (page.margin_mm?.[1] ?? 10));
+        const refH = mf ? mf.geometry.height_mm : (page.height_mm - (page.margin_mm?.[0] ?? 10) - (page.margin_mm?.[2] ?? 10));
+        mutate((x) => {
+          const w = Number(x.geometry.width_mm || 40);
+          const h = Number(x.geometry.height_mm || 12);
+          if (mode === "center-h") x.geometry.x_mm = Number((refX + (refW - w) / 2).toFixed(2));
+          else if (mode === "left") x.geometry.x_mm = Number(refX.toFixed(2));
+          else if (mode === "right") x.geometry.x_mm = Number((refX + refW - w).toFixed(2));
+          else if (mode === "top") x.geometry.y_mm = Number(Math.max(2, refY - h - 3).toFixed(2));
+          else if (mode === "bottom") x.geometry.y_mm = Number(Math.min(page.height_mm - h - 2, refY + refH + 3).toFixed(2));
+        }, "文本图廓快速对齐");
+      }));
       root.querySelector('[name="txt_bw"]').addEventListener("change", (e) => {
         const bw = Math.max(0, Number(e.target.value) || 0);
         mutate((x) => { x.frame_style = { ...(x.frame_style || {}), border_width_mm: bw, border_color: bw > 0 ? (x.frame_style?.border_color && x.frame_style.border_color !== "transparent" ? x.frame_style.border_color : "#000000") : "transparent" }; }, "修改文本框边框");
@@ -1711,6 +1779,10 @@
       root.querySelector('[name="sb_bg_trans"]')?.addEventListener("change", (e) => mutate((x) => { x.frame_style = { ...(x.frame_style || {}), background: e.target.checked ? "transparent" : "#ffffff" }; }, "切换比例尺背景"));
       root.querySelector('[name="sb_ratio_pos"]')?.addEventListener("change", (e) => mutate((x) => { x.props.ratio_pos = e.target.value; }, "修改数字比例尺位置"));
       root.querySelector('[name="map_frame_id"]')?.addEventListener("change", (e) => mutate((x) => { x.props.map_frame_id = e.target.value || null; }, "更改比例尺绑定地图框"));
+      root.querySelector('[name="sb_scale_override"]')?.addEventListener("change", (e) => {
+        const v = Number(e.target.value);
+        mutate((x) => { x.props.scale_override = (Number.isFinite(v) && v >= 100) ? Math.round(v) : null; }, "设置自定义比例尺分母", "", { keepInspector: true });
+      });
     }
     if (el.type === "northArrow") {
       root.querySelectorAll("[data-na-style]").forEach((b) => b.addEventListener("click", () => mutate((x) => { x.props.style = b.dataset.naStyle; }, "切换指北针样式")));
@@ -1806,6 +1878,63 @@
             </select>
           </div>
         </div>
+        <div class="gw-insp-row2" style="${g.enabled ? "" : "opacity:0.5;pointer-events:none;"}">
+          <div class="gw-insp-field"><label>内外图廓连接</label>
+            <select data-mfp="band_line_mode">
+              <option value="short_tick"${(!g.band_line_mode || g.band_line_mode === "short_tick") ? " selected" : ""}>内图廓短刻度</option>
+              <option value="connect_both"${g.band_line_mode === "connect_both" ? " selected" : ""}>四边连接内外图廓</option>
+              <option value="connect_tb"${g.band_line_mode === "connect_tb" ? " selected" : ""}>仅上下连接内外图廓</option>
+              <option value="connect_lr"${g.band_line_mode === "connect_lr" ? " selected" : ""}>仅左右连接内外图廓</option>
+              <option value="none"${g.band_line_mode === "none" ? " selected" : ""}>无图廓刻度线</option>
+            </select>
+          </div>
+          <div class="gw-insp-field"><label>短刻度长(mm)</label><input type="number" data-mfp="tick_len_mm" min="0.5" max="12" step="0.5" value="${g.tick_len_mm ?? 1.5}"/></div>
+        </div>
+        <div class="gw-insp-row2" style="${g.enabled ? "" : "opacity:0.5;pointer-events:none;"}">
+          <div class="gw-insp-field"><label>格网注记位置</label>
+            <select data-mfp="label_pos">
+              <option value="band"${(!g.label_pos && g.double_frame) || g.label_pos === "band" ? " selected" : ""}>内外图廓带内</option>
+              <option value="outside"${g.label_pos === "outside" || (!g.label_pos && !g.double_frame) ? " selected" : ""}>外图廓外侧</option>
+              <option value="inside"${g.label_pos === "inside" ? " selected" : ""}>内图廓内侧</option>
+            </select>
+          </div>
+          <div class="gw-insp-field"><label>注记偏移(mm)</label><input type="number" data-mfp="label_off_mm" min="0.5" max="10" step="0.5" value="${g.label_offset_mm ?? 1.5}"/></div>
+        </div>
+        <div class="gw-insp-row2" style="${g.enabled ? "" : "opacity:0.5;pointer-events:none;"}">
+          <div class="gw-insp-field"><label>左右注记方向</label>
+            <select data-mfp="lr_label_dir">
+              <option value="auto"${(!g.left_right_label_dir || g.left_right_label_dir === "auto") ? " selected" : ""}>自动适配</option>
+              <option value="horizontal"${g.left_right_label_dir === "horizontal" ? " selected" : ""}>水平(字头向北)</option>
+              <option value="vertical_ccw"${g.left_right_label_dir === "vertical_ccw" ? " selected" : ""}>沿框竖排(-90°)</option>
+              <option value="vertical_cw"${g.left_right_label_dir === "vertical_cw" ? " selected" : ""}>沿框竖排(+90°)</option>
+            </select>
+          </div>
+          <div class="gw-insp-field"><label>内延刻度(mm)</label><input type="number" data-mfp="inward_tick_mm" min="0" max="8" step="0.5" value="${g.inward_tick_mm ?? 0}"/></div>
+        </div>
+        <div class="gw-insp-row2" style="${g.enabled ? "" : "opacity:0.5;pointer-events:none;"}">
+          <div class="gw-insp-field"><label>四角注记位置</label>
+            <select data-mfp="corner_label_pos">
+              <option value="band"${(!g.corner_label_pos && g.double_frame) || g.corner_label_pos === "band" ? " selected" : ""}>内外图廓带内(四至)</option>
+              <option value="outside"${g.corner_label_pos === "outside" || (!g.corner_label_pos && !g.double_frame) ? " selected" : ""}>外图廓外侧</option>
+            </select>
+          </div>
+          <div class="gw-insp-field"><label>坐标单位</label>
+            <select data-mfp="coord_unit">
+              <option value="km"${(!g.coord_unit || g.coord_unit === "km") ? " selected" : ""}>公里 (km)</option>
+              <option value="m"${g.coord_unit === "m" ? " selected" : ""}>米 (m)</option>
+            </select>
+          </div>
+        </div>
+        <div class="gw-insp-row3" style="${g.enabled ? "" : "opacity:0.5;pointer-events:none;"}">
+          <div class="gw-insp-field"><label>间隔模式</label>
+            <select data-mfp="interval_mode">
+              <option value="auto"${(!g.interval_mode || g.interval_mode === "auto") ? " selected" : ""}>按分格自动</option>
+              <option value="fixed"${g.interval_mode === "fixed" ? " selected" : ""}>固定间隔</option>
+            </select>
+          </div>
+          <div class="gw-insp-field"><label>X间隔(m/秒)</label><input type="number" data-mfp="interval_x" min="5" step="50" value="${g.interval_x || ""}" placeholder="自动"/></div>
+          <div class="gw-insp-field"><label>Y间隔(m/秒)</label><input type="number" data-mfp="interval_y" min="5" step="50" value="${g.interval_y || ""}" placeholder="自动"/></div>
+        </div>
         <div class="gw-insp-row3" style="${g.double_frame ? "" : "opacity:0.5;pointer-events:none;"}">
           <div class="gw-insp-field"><label>外廓宽mm</label><input type="number" data-mfp="outer_w" min="0.2" max="3" step="0.05" value="${g.outer_width_mm ?? 0.8}"/></div>
           <div class="gw-insp-field"><label>内廓宽mm</label><input type="number" data-mfp="inner_w" min="0.1" max="2" step="0.05" value="${g.inner_width_mm ?? 0.25}"/></div>
@@ -1824,6 +1953,27 @@
         <div class="gw-insp-row2" style="${g.enabled ? "" : "opacity:0.5;pointer-events:none;"}">
           <label class="gw-insp-check"><input type="checkbox" data-mfp="grid_labels"${g.show_labels !== false ? " checked" : ""}/> 刻度坐标注记</label>
           <label class="gw-insp-check"><input type="checkbox" data-mfp="grid_dashed"${g.dashed ? " checked" : ""}/> 虚线网格</label>
+        </div>
+        <div class="gw-insp-row2" style="${g.enabled ? "" : "opacity:0.5;pointer-events:none;"}">
+          <label class="gw-insp-check"><input type="checkbox" data-mfp="gb_omit_prefix"${g.gb_omit_prefix ? " checked" : ""}/> 国标高位小字省略</label>
+          <div class="gw-insp-field"><label>四角坐标制式</label>
+            <select data-mfp="corner_coord_mode">
+              <option value="auto"${(!g.corner_coord_mode || g.corner_coord_mode === "auto") ? " selected" : ""}>自动(国标经纬度)</option>
+              <option value="dms"${g.corner_coord_mode === "dms" ? " selected" : ""}>度分秒经纬度</option>
+              <option value="proj"${g.corner_coord_mode === "proj" ? " selected" : ""}>高斯投影坐标</option>
+            </select>
+          </div>
+        </div>
+        <div class="gw-insp-field" style="${g.double_frame ? "" : "opacity:0.5;pointer-events:none;"}"><label>四角注记排布</label>
+          <select data-mfp="corner_layout">
+            <option value=""${!g.corner_layout ? " selected" : ""}>自动(经纬度跨线分排)</option>
+            <option value="gb_split"${g.corner_layout === "gb_split" ? " selected" : ""}>国标跨线分排(度/分秒)</option>
+            <option value="single_line"${g.corner_layout === "single_line" ? " selected" : ""}>单行紧贴角框</option>
+          </select>
+        </div>
+        <div class="gw-insp-btn-row" style="margin-top:6px;">
+          <button type="button" class="is-primary" data-mfp-preset="gb10000">1:10000 国标公里网</button>
+          <button type="button" data-mfp-preset="gb500">1:500/1000/2000 矩形网</button>
         </div>
         ${otherMfs.length ? `
           <label class="gw-insp-check" style="margin-top:6px;"><input type="checkbox" data-mfp="ext_enabled"${ext.enabled ? " checked" : ""}/> 启用鹰眼范围指示器</label>
@@ -1864,6 +2014,90 @@
       mfProCard.querySelector('[data-mfp="gauss_zone"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.gauss_zone = e.target.value ? Number(e.target.value) : ""; }, "设置高斯投影带号"));
       mfProCard.querySelector('[data-mfp="cross_mm"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.crosshair_mm = Math.max(1, Number(e.target.value) || 3); }, "修改十字丝长度"));
       mfProCard.querySelector('[data-mfp="grid_labels"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.show_labels = e.target.checked; }, "切换格网坐标注记"));
+      mfProCard.querySelector('[data-mfp="band_line_mode"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.band_line_mode = e.target.value; }, "切换内外图廓连接方式"));
+      mfProCard.querySelector('[data-mfp="tick_len_mm"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.tick_len_mm = Math.max(0.5, Math.min(12, Number(e.target.value) || 1.5)); }, "调整图廓短刻度长度"));
+      mfProCard.querySelector('[data-mfp="label_pos"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.label_pos = e.target.value; }, "调整格网注记位置"));
+      mfProCard.querySelector('[data-mfp="label_off_mm"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.label_offset_mm = Math.max(0.5, Math.min(10, Number(e.target.value) || 1.5)); }, "调整格网注记偏移"));
+      mfProCard.querySelector('[data-mfp="lr_label_dir"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.left_right_label_dir = e.target.value; }, "调整左右注记方向"));
+      mfProCard.querySelector('[data-mfp="inward_tick_mm"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.inward_tick_mm = Math.max(0, Math.min(8, Number(e.target.value) || 0)); }, "调整内图廓内延刻度"));
+      mfProCard.querySelector('[data-mfp="corner_label_pos"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.corner_label_pos = e.target.value; }, "调整四角注记位置"));
+      mfProCard.querySelector('[data-mfp="coord_unit"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.coord_unit = e.target.value; }, "切换格网坐标单位"));
+      mfProCard.querySelector('[data-mfp="interval_mode"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.interval_mode = e.target.value; }, "切换格网间隔模式"));
+      mfProCard.querySelector('[data-mfp="interval_x"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.interval_x = e.target.value ? Math.max(5, Number(e.target.value)) : ""; }, "设置横向格网间隔"));
+      mfProCard.querySelector('[data-mfp="interval_y"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.interval_y = e.target.value ? Math.max(5, Number(e.target.value)) : ""; }, "设置纵向格网间隔"));
+      mfProCard.querySelector('[data-mfp="gb_omit_prefix"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.gb_omit_prefix = e.target.checked; }, "切换国标高位小字省略"));
+      mfProCard.querySelector('[data-mfp="corner_coord_mode"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.corner_coord_mode = e.target.value; }, "切换四角坐标制式"));
+      mfProCard.querySelector('[data-mfp="corner_layout"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.corner_layout = e.target.value || undefined; }, "切换四角注记排布"));
+      mfProCard.querySelector('[data-mfp-preset="gb10000"]')?.addEventListener("click", () => {
+        const z = api.zoomFromScale?.(10000, el.props?.center?.[0] || 32);
+        mutate((x) => {
+          x.props.scale_denominator = 10000;
+          if (Number.isFinite(z)) x.props.zoom = z;
+          x.props.grid = {
+            ...(x.props.grid || {}),
+            enabled: true,
+            double_frame: true,
+            frame_gap_mm: 8.0,
+            outer_width_mm: 0.8,
+            inner_width_mm: 0.25,
+            type: "gauss_km",
+            style: "ticks",
+            band_line_mode: "connect_both",
+            tick_len_mm: 8.0,
+            label_pos: "band",
+            label_offset_mm: 1.5,
+            corner_label_pos: "band",
+            interval_mode: "fixed",
+            interval_x: 1000,
+            interval_y: 1000,
+            coord_unit: "km",
+            show_labels: true,
+            corner_labels: true,
+            corner_coord_mode: "dms",
+            corner_layout: "gb_split",
+            gb_omit_prefix: true,
+            coord_decimals: 0,
+            color: "#000000",
+          };
+        }, "应用 1:10000 国标公里网预设");
+        api.toast("已应用 1:10000 国标双线图廓(8mm) + 1km 内外图廓连接刻度 + 四角经纬度跨线分排");
+      });
+      mfProCard.querySelector('[data-mfp-preset="gb500"]')?.addEventListener("click", () => {
+        const sc = Number(el.props?.scale_denominator || 500);
+        const stdSc = sc <= 750 ? 500 : (sc <= 1500 ? 1000 : 2000);
+        const stepM = stdSc === 500 ? 50 : (stdSc === 1000 ? 100 : 200);
+        const z = api.zoomFromScale?.(stdSc, el.props?.center?.[0] || 32);
+        mutate((x) => {
+          x.props.scale_denominator = stdSc;
+          if (Number.isFinite(z)) x.props.zoom = z;
+          x.props.grid = {
+            ...(x.props.grid || {}),
+            enabled: true,
+            double_frame: true,
+            frame_gap_mm: 8.0,
+            outer_width_mm: 0.8,
+            inner_width_mm: 0.25,
+            type: "gauss_km",
+            style: "ticks",
+            band_line_mode: "connect_both",
+            tick_len_mm: 8.0,
+            label_pos: "band",
+            label_offset_mm: 1.5,
+            corner_label_pos: "band",
+            interval_mode: "fixed",
+            interval_x: stepM,
+            interval_y: stepM,
+            coord_unit: "km",
+            show_labels: true,
+            corner_labels: true,
+            corner_coord_mode: "proj",
+            gb_omit_prefix: false,
+            coord_decimals: 2,
+            color: "#000000",
+          };
+        }, `应用 1:${stdSc} 国标矩形方里网预设`);
+        api.toast(`已应用 1:${stdSc} 矩形方里网(${stepM}m) + 内外图廓全连接 + 图廓带内四至注记`);
+      });
       mfProCard.querySelector('[data-mfp="grid_dashed"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.dashed = e.target.checked; }, "切换虚线网格"));
       mfProCard.querySelector('[data-mfp="corner_labels"]')?.addEventListener("change", (e) => mutGrid((gg) => { gg.corner_labels = e.target.checked; }, "切换四角坐标注记"));
       mfProCard.querySelector('[data-mfp="ext_target"]')?.addEventListener("change", (e) => {
@@ -2132,17 +2366,19 @@
           <button type="button" data-na-custom="reset"${el.props?.custom_svg ? "" : " disabled"}>恢复内置</button>
         </div>
       `;
-      naCard.querySelector('[data-na-custom="import"]').addEventListener("click", () => {
-        const inp = document.createElement("input");
-        inp.type = "file";
-        inp.accept = ".svg";
-        inp.addEventListener("change", async () => {
-          const f = inp.files?.[0];
-          if (!f) return;
-          const txt = await f.text();
+      naCard.querySelector('[data-na-custom="import"]').addEventListener("click", async () => {
+        try {
+          const picked = await window.GWUI?.pickLocalFile?.({
+            title: "选择自定义指北针 SVG",
+            allowedExtensions: [".svg"],
+            as: "text",
+          });
+          const txt = String(picked?.text || "");
           if (txt.includes("<svg")) mutate((x) => { x.props.custom_svg = txt; }, "导入自定义指北针 SVG");
-        });
-        inp.click();
+          else if (picked) L()?.toast?.("所选文件不是有效的 SVG 矢量图", true);
+        } catch (err) {
+          L()?.toast?.("导入指北针失败：" + String(err?.message || err), true);
+        }
       });
       naCard.querySelector('[data-na-custom="reset"]').addEventListener("click", () => mutate((x) => { delete x.props.custom_svg; }, "恢复内置指北针"));
       root.appendChild(naCard);
@@ -2217,19 +2453,24 @@
       root.appendChild(tblPro);
     }
 
-    // === Marginalia Anchor Card (图外整饰锚点联动) for all non-MapFrame elements ===
+    // === Marginalia Anchor Card (图外整饰锚点联动，支持拖拽反算偏移) for all non-MapFrame elements ===
     if (el.type !== "mapFrame") {
       const mfs = layout.elements.filter((x) => x.type === "mapFrame" && x.page_id === el.page_id);
-      if (mfs.length) {
-        const anc = el.anchor || { target_id: mfs[0].id, point: "none", offset_x_mm: 0, offset_y_mm: 3 };
+      const refCandidates = [
+        ...mfs,
+        ...layout.elements.filter((x) => x.type !== "mapFrame" && x.id !== el.id && x.page_id === el.page_id),
+      ];
+      if (refCandidates.length) {
+        const defaultRefId = mfs[0]?.id || refCandidates[0].id;
+        const anc = el.anchor || { target_id: defaultRefId, point: "none", offset_x_mm: 0, offset_y_mm: 3 };
         const ancCard = document.createElement("div");
         ancCard.className = "gw-insp-card";
         ancCard.innerHTML = `
           <div class="gw-insp-card-hd"><span class="gw-insp-card-hd-title">图外整饰锚点联动</span></div>
           <div class="gw-insp-row2">
-            <div class="gw-insp-field"><label>锚定地图框</label>
+            <div class="gw-insp-field"><label>锚定参考元素</label>
               <select data-anc="target_id">
-                ${mfs.map((m) => `<option value="${m.id}"${m.id === (anc.target_id || mfs[0].id) ? " selected" : ""}>${esc(m.name)}</option>`).join("")}
+                ${refCandidates.map((m) => `<option value="${m.id}"${m.id === (anc.target_id || defaultRefId) ? " selected" : ""}>${esc(m.name)}</option>`).join("")}
               </select>
             </div>
             <div class="gw-insp-field"><label>锚点位置</label>
@@ -2241,8 +2482,12 @@
                 <option value="bottom-left"${anc.point === "bottom-left" ? " selected" : ""}>图廓外 · 左下</option>
                 <option value="bottom-center"${anc.point === "bottom-center" ? " selected" : ""}>图廓外 · 正下居中</option>
                 <option value="bottom-right"${anc.point === "bottom-right" ? " selected" : ""}>图廓外 · 右下</option>
+                <option value="left-top"${anc.point === "left-top" ? " selected" : ""}>图廓外 · 左上外侧</option>
                 <option value="left-center"${anc.point === "left-center" ? " selected" : ""}>图廓外 · 左侧居中</option>
+                <option value="left-bottom"${anc.point === "left-bottom" ? " selected" : ""}>图廓外 · 左下外侧(竖排)</option>
+                <option value="right-top"${anc.point === "right-top" ? " selected" : ""}>图廓外 · 右上外侧(略图)</option>
                 <option value="right-center"${anc.point === "right-center" ? " selected" : ""}>图廓外 · 右侧居中</option>
+                <option value="right-bottom"${anc.point === "right-bottom" ? " selected" : ""}>图廓外 · 右下外侧(图例)</option>
                 <option value="inside-top-left"${anc.point === "inside-top-left" ? " selected" : ""}>图廓内 · 左上角</option>
                 <option value="inside-top-right"${anc.point === "inside-top-right" ? " selected" : ""}>图廓内 · 右上角</option>
                 <option value="inside-bottom-left"${anc.point === "inside-bottom-left" ? " selected" : ""}>图廓内 · 左下角</option>
@@ -2254,9 +2499,10 @@
             <div class="gw-insp-field"><label>水平偏移 X (mm)</label><input type="number" step="0.5" data-anc="ox" value="${anc.offset_x_mm ?? 0}"/></div>
             <div class="gw-insp-field"><label>垂直间距 Y (mm)</label><input type="number" step="0.5" data-anc="oy" value="${anc.offset_y_mm ?? 3}"/></div>
           </div>
+          <div style="font-size:11px;color:var(--text-muted,#64748b);margin-top:4px;">提示：锚定后仍可在画布自由拖动，松手后自动反算偏移量。</div>
         `;
         const mutAnc = (fn, lbl) => mutate((x) => {
-          x.anchor = { target_id: mfs[0].id, point: "none", offset_x_mm: 0, offset_y_mm: 3, ...(x.anchor || {}) };
+          x.anchor = { target_id: defaultRefId, point: "none", offset_x_mm: 0, offset_y_mm: 3, ...(x.anchor || {}) };
           fn(x.anchor);
         }, lbl);
         ancCard.querySelector('[data-anc="target_id"]').addEventListener("change", (e) => mutAnc((a) => { a.target_id = e.target.value; }, "修改锚定地图框"));
@@ -2302,9 +2548,21 @@
     return true;
   }
 
+  let suppressInspectorRebuildUntil = 0;
+
   function refreshOpenRightPanels() {
-    if (window.GWRightDock?.isPanelVisible?.("layout-page")) renderPagePropertiesPanel();
-    else if (window.GWRightDock?.isPanelVisible?.("layout-element")) renderElementPropertiesPanel();
+    if (window.GWRightDock?.isPanelVisible?.("layout-page")) {
+      renderPagePropertiesPanel();
+    } else if (window.GWRightDock?.isPanelVisible?.("layout-element")) {
+      const layout = L()?.getActiveLayout?.();
+      const selIds = layout?.selectedIds || [];
+      const curRoot = document.getElementById("gw-rdock-el-props");
+      const sameSingleEl = selIds.length === 1 && curRoot && curRoot.dataset.elId === selIds[0];
+      if (sameSingleEl && Date.now() < suppressInspectorRebuildUntil) {
+        return;
+      }
+      renderElementPropertiesPanel();
+    }
   }
 
   document.addEventListener("gw:layout-state-changed", refreshOpenRightPanels);

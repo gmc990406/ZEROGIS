@@ -1,34 +1,27 @@
-"""ZEROGIS v3.6 login-to-splash and theme Blinds transition contract."""
+"""ZEROGIS v3.6+: smooth entrance without startup blinds; theme Blinds preserved."""
 from pathlib import Path
-import re
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
 def read(name):return (ROOT/name).read_text(encoding="utf-8-sig")
 
 class BlindsTransitionV36(unittest.TestCase):
- def test_demo_remains_untouched_and_effect_is_actual_scale(self):
-  demo=read("docs/WPF登录到主页切换动画演示.html")
-  self.assertIn(".ov-blinds{display:flex;flex-direction:column}",demo)
-  self.assertIn("@keyframes kf-blind{from{transform:scaleY(1)}to{transform:scaleY(0)}}",demo)
+ def test_theme_blinds_remain_canvas2d(self):
   css=read("web/zerogis-entrance.css")
   self.assertIn(".zg-entrance-blinds,.zg-theme-blinds{",css)
-  self.assertIn('const BAND_COUNT=8,STAGGER_MS=50,STRIP_DURATION_MS=420',read('web/zerogis-entrance.js'))
+  self.assertIn('const BAND_COUNT=8,STAGGER_MS=38,STRIP_DURATION_MS=320',read('web/zerogis-entrance.js'))
   self.assertIn('ctx.fillRect(0,y,w,height)',read('web/zerogis-entrance.js'))
   self.assertIn('elapsed-i*STAGGER_MS',read('web/zerogis-entrance.js'))
   self.assertIn('p*p*(3-2*p)',read('web/zerogis-entrance.js'))
- def test_startup_opening_blinds_do_not_modify_real_controls(self):
+ def test_startup_entrance_has_no_blinds_and_maximizes_cleanly(self):
   js=read("web/zerogis-entrance.js")
   app=read("web/app.js")
-  self.assertIn('createBlinds("zg-entrance-blinds")',js)
-  self.assertIn("for(let i=0;i<BAND_COUNT;i++)",js)
+  self.assertNotIn('createBlinds("zg-entrance-blinds")',js)
   self.assertIn('root.classList.add("is-playing")',js)
-  self.assertIn('root.classList.add("zg-blinds-opening")',js)
-  self.assertIn('root.classList.add("zg-blinds-done")',js)
   self.assertIn('ZGEntrance?.play()',app)
   self.assertIn('zgAwaitNativeWorkspaceReady()',app)
+  self.assertIn('zg-entrance-painted',app)
   self.assertNotIn('id="zg-entrance-skip"',read("web/index.html"))
-  self.assertIn("introFinished=true",js)
  def test_theme_animation_shared_and_synchronous(self):
   gov=read("web/ui-governance-v13.js")
   js=read("web/zerogis-entrance.js")

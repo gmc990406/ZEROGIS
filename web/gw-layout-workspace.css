@@ -440,6 +440,43 @@ body.theme-night .layout-stage {
   user-select: none;
 }
 
+/* Hollow / transparent shapes: let interior clicks pass through to underlying elements while keeping border strokes clickable */
+.gw-layout-el.is-hollow-shape {
+  pointer-events: none;
+}
+.gw-layout-el.is-hollow-shape .gw-el-handle,
+.gw-layout-el.is-hollow-shape .gw-el-rotate-handle {
+  pointer-events: auto;
+}
+.gw-layout-el.is-hollow-shape .gw-el-inner,
+.gw-layout-el.is-hollow-shape svg {
+  pointer-events: none;
+}
+.gw-layout-el.is-hollow-shape svg .gw-shape-hit,
+.gw-layout-el.is-hollow-shape svg [data-shape-stroke] {
+  pointer-events: stroke;
+  cursor: move;
+}
+
+.gw-pro-outline-name-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  margin: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gw-pro-outline-name-btn:hover {
+  text-decoration: underline;
+}
+
 .gw-layout-el.is-selected {
   outline: 1.5px solid #0284c7;
   outline-offset: 0px;

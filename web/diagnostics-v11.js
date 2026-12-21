@@ -54,10 +54,10 @@ async function flush(){
 }
 async function beat(replace=false,active=document.visibilityState!=="hidden"){
  if(!ready()||heartbeat&&!replace)return;
- heartbeat?.abort();
+ heartbeat?.abort(new DOMException("heartbeat_replaced","AbortError"));
  const current=new AbortController();
  heartbeat=current;
- const timeout=setTimeout(()=>current.abort(),3000);
+ const timeout=setTimeout(()=>current.abort(new DOMException("heartbeat_timeout","AbortError")),8000);
  try{
   const jobs=[request("heartbeat",{component:"web.ui",active},current.signal)];
   if(window.GeoWorkspace?.state?.map)

@@ -49,6 +49,17 @@ import project_runtime
 import project_history
 import gdal_stream
 import gis_core_client
+import gw_data_manager
+import dev_mode_auth
+import tailscale_manager
+import mcp_gateway
+import plugin_host
+import plugin_creator
+import skill_manager
+import mcp_optimizer
+import plugin_creator
+import skill_manager
+import mcp_optimizer
 from edit_sessions import EDITOR, EditError
 from gdal_runtime import GDAL_WORK, GdalCancelled, GdalBusy
 from gdal_bridge import GdalAborted
@@ -323,6 +334,28 @@ def log_edit_save(result):
                               {"driver":info.get("driver","")})
 
 
+_DEV_TUNNEL_SYNC_LOCK = threading.Lock()
+_DEV_TUNNEL_SYNC_GEN = 0
+
+def _schedule_dev_tunnel_sync(enable: bool, port: int) -> None:
+    """Run Tailscale dev-tunnel promotion/teardown asynchronously so unlock/lock UI responds instantly."""
+    global _DEV_TUNNEL_SYNC_GEN
+    with _DEV_TUNNEL_SYNC_LOCK:
+        _DEV_TUNNEL_SYNC_GEN += 1
+        my_gen = _DEV_TUNNEL_SYNC_GEN
+    def _worker() -> None:
+        with _DEV_TUNNEL_SYNC_LOCK:
+            if my_gen != _DEV_TUNNEL_SYNC_GEN:
+                return
+            try:
+                if enable:
+                    tailscale_manager.promote_to_dev_persistent(port)
+                else:
+                    tailscale_manager.demote_from_dev_persistent(port)
+            except Exception:
+                pass
+    threading.Thread(target=_worker, name="gw-dev-tunnel-sync", daemon=True).start()
+
 class App(BaseHTTPRequestHandler):
     server_version = "WebGisStudio/0.3"
     def log_message(self, format, *args):  # noqa: A002
@@ -400,10 +433,49 @@ class App(BaseHTTPRequestHandler):
                           {k:result[k] for k in ("total","opened","fileGdbGroups")})
         emit("result",result)
 
+    def _read_chunked_body(self, max_bytes=1024*1024*8) -> bytes:
+        buf = bytearray()
+        while True:
+            line = self.rfile.readline(65536)
+            if not line:
+                break
+            size_str = line.split(b";", 1)[0].strip()
+            if not size_str:
+                continue
+            try:
+                chunk_size = int(size_str, 16)
+            except ValueError as ex:
+                raise ValueError(f"无效 chunked 长度: {ex}")
+            if chunk_size < 0:
+                raise ValueError("无效 chunked 长度")
+            if chunk_size == 0:
+                # Consume trailer headers until blank line
+                while True:
+                    trailer = self.rfile.readline(65536)
+                    if not trailer or trailer in (b"\r\n", b"\n"):
+                        break
+                break
+            if len(buf) + chunk_size > max_bytes:
+                raise ValueError(f"请求大小超出限制（最大 {max_bytes // (1024*1024)} MB）")
+            chunk = self.rfile.read(chunk_size)
+            if len(chunk) < chunk_size:
+                raise ValueError("chunked 请求体不完整")
+            buf.extend(chunk)
+            # Consume trailing CRLF after chunk payload
+            self.rfile.readline(65536)
+        return bytes(buf)
+
     def _request_data(self, max_bytes=1024*1024*8):
-        if self.headers.get("Content-Type","").split(";")[0].strip()!="application/json":
+        ctype = self.headers.get("Content-Type","").split(";")[0].strip().lower()
+        if ctype != "application/json":
             raise ValueError("仅接受 application/json")
-        length=int(self.headers.get("Content-Length","0"))
+        te = self.headers.get("Transfer-Encoding","").lower()
+        if "chunked" in te:
+            raw = self._read_chunked_body(max_bytes)
+            if not raw:
+                raise ValueError("请求体为空")
+            return json.loads(raw.decode("utf-8"))
+        length=int(self.headers.get("Content-Length","0") or "0")
         if length<1 or length>max_bytes: raise ValueError(f"请求大小超出限制（最大 {max_bytes // (1024*1024)} MB）")
         return json.loads(self.rfile.read(length).decode("utf-8"))
 
@@ -453,9 +525,48 @@ class App(BaseHTTPRequestHandler):
             return self._json(ex.status,{"error":ex.message,"code":ex.code})
         return self._json(status,payload)
 
+    def _mcp_cors_headers(self, extra=None):
+        hdrs = {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, Mcp-Session-Id, MCP-Protocol-Version",
+            "Access-Control-Expose-Headers": "Mcp-Session-Id",
+        }
+        if extra:
+            hdrs.update(extra)
+        return hdrs
+
+    def do_OPTIONS(self):
+        p = unquote(urlsplit(self.path).path)
+        is_mcp, _ = self._is_mcp_request(p)
+        if is_mcp or "/.well-known/" in p:
+            self._headers(204, "text/plain; charset=utf-8", 0, self._mcp_cors_headers())
+            return
+        self._headers(405, "text/plain; charset=utf-8", 0, {"Allow": "GET, POST"})
+
+    def do_HEAD(self):
+        p = unquote(urlsplit(self.path).path)
+        if "/.well-known/" in p:
+            mcp_gateway.record_http_trace("HEAD", p, self.headers.get("Host",""), 404, self.headers.get("User-Agent",""))
+            self._headers(404, "application/json; charset=utf-8", 0, self._mcp_cors_headers())
+            return
+        is_mcp, _ = self._is_mcp_request(p)
+        if is_mcp:
+            mcp_gateway.record_http_trace("HEAD", p, self.headers.get("Host",""), 405, self.headers.get("User-Agent",""))
+            self._headers(405, "application/json; charset=utf-8", 0, self._mcp_cors_headers({"Allow": "POST"}))
+            return
+        self._headers(405, "text/plain; charset=utf-8", 0, {"Allow": "GET, POST"})
+
     def do_GET(self):
-        if not self._trusted():return self._json(403,{"error":"请求来源不受信任"})
         url=urlsplit(self.path); p=unquote(url.path)
+        if "/.well-known/" in p:
+            mcp_gateway.record_http_trace("GET", p, self.headers.get("Host",""), 404, self.headers.get("User-Agent",""))
+            return self._json(404,{"error":"not_found","message":"GeoWorkspaceStudio MCP 不使用 OAuth，请使用带 Token 的接入地址"},self._mcp_cors_headers())
+        is_mcp, _ = self._is_mcp_request(p)
+        if is_mcp:
+            mcp_gateway.record_http_trace("GET", p, self.headers.get("Host",""), 405, self.headers.get("User-Agent",""))
+            return self._json(405,{"error":"请使用 POST 调用 Streamable HTTP MCP 接口"},self._mcp_cors_headers({"Allow":"POST"}))
+        if not self._trusted():return self._json(403,{"error":"请求来源不受信任"})
         if p=="/api/health":
             return self._json(200,{"ok":True,"version":"0.9","uptime":round(time.time()-STARTED),
                                    "diagnostics":{"storageReady":DIAGNOSTICS.storage_ok,
@@ -684,7 +795,80 @@ class App(BaseHTTPRequestHandler):
                 return self._json(200,{"python":sys.version.split()[0],
                    "engine":"本地空间计算服务","qgis":"就绪",
                    "note":"本地空间计算引擎已就绪"})
+            if p=="/api/mcp/kb":
+                import knowledge_base
+                return self._json(200,knowledge_base.query_kb(module=str(q.get("module",[""])[0]),query=str(q.get("query",[""])[0]),kind=str(q.get("kind",[""])[0])))
+            if p=="/api/dev-mode/status":
+                return self._json(200,dev_mode_auth.get_status(self._owner()))
+            if p=="/api/mcp/state":
+                return self._json(200,mcp_gateway.get_console_state(self._owner(),PORT))
+            if p=="/api/gw-data/list":
+                if "autoGc=1" in (url.query or "") or "autoGc=true" in (url.query or ""):
+                    gw_data_manager.ensure_auto_gc(min_interval_sec=180.0)
+                return self._json(200,gw_data_manager.summary_and_list())
+            if p=="/api/tailscale/status":
+                return self._json(200,tailscale_manager.get_status(PORT))
+            if p=="/api/creator/status":
+                st=plugin_creator.get_status()
+                st["safeMode"]=plugin_host.is_safe_mode()
+                return self._json(200,st)
+            if p=="/api/skills/list":
+                q=parse_qs(url.query)
+                return self._json(200,{"ok":True,"skills":skill_manager.list_skills(q.get("category",[""])[0],q.get("q",[""])[0]),"registry":skill_manager.get_registry_config()})
+            if p=="/api/skills/read":
+                q=parse_qs(url.query)
+                try:
+                    return self._json(200,{"ok":True,"skill":skill_manager.read_skill(q.get("id",[""])[0])})
+                except Exception as ex:
+                    return self._json(404,{"ok":False,"error":str(ex)})
+            if p=="/api/mcp/optimizer/summary":
+                return self._json(200,mcp_optimizer.get_optimizer_summary())
+            if p=="/api/creator/status":
+                st=plugin_creator.get_status()
+                st["safeMode"]=plugin_host.is_safe_mode()
+                return self._json(200,st)
+            if p=="/api/skills/list":
+                q=parse_qs(url.query)
+                return self._json(200,{"ok":True,"skills":skill_manager.list_skills(q.get("category",[""])[0],q.get("q",[""])[0]),"registry":skill_manager.get_registry_config()})
+            if p=="/api/skills/read":
+                q=parse_qs(url.query)
+                try:
+                    return self._json(200,{"ok":True,"skill":skill_manager.read_skill(q.get("id",[""])[0])})
+                except Exception as ex:
+                    return self._json(404,{"ok":False,"error":str(ex)})
+            if p=="/api/mcp/optimizer/summary":
+                return self._json(200,mcp_optimizer.get_optimizer_summary())
+            if p=="/api/plugins/registry":
+                q=parse_qs(url.query)
+                inc_disabled=str(q.get("includeDisabled",["0"])[0]).lower() in ("1","true","yes") or str(q.get("all",["0"])[0]).lower() in ("1","true","yes")
+                return self._json(200,{
+                    "ok":True,
+                    "apiVersion":1,
+                    "safeMode":plugin_host.is_safe_mode(),
+                    "userPluginsDir":str(plugin_host.user_plugins_dir()),
+                    "plugins":plugin_host.list_plugins(include_disabled=inc_disabled),
+                })
+            if p.startswith("/api/plugins/"):
+                rest=p[len("/api/plugins/"):]
+                parts=rest.split("/",1)
+                pid=parts[0]
+                sub=parts[1] if len(parts)>1 else ""
+                code,payload=plugin_host.dispatch("GET",pid,sub,parse_qs(url.query),None,s["name"],self._owner())
+                return self._json(code,payload)
             return self._json(404,{"error":"接口不存在"})
+
+        if p=="/plugins/registry.json":
+            return self._json(200,{"apiVersion":1,"plugins":plugin_host.list_plugins()})
+        if p.startswith("/plugins/"):
+            rest=p[len("/plugins/"):]
+            parts=rest.split("/",1)
+            if len(parts)!=2 or not parts[0] or not parts[1]:
+                return self._json(404,{"error":"插件资源不存在"})
+            code,mime,body=plugin_host.serve_static(parts[0],parts[1])
+            self._headers(code,mime,len(body))
+            self.wfile.write(body)
+            return
+
         if p=="/":p="/index.html"
         if p.startswith("/web/"):p=p[4:]
         if ".." in Path(p).parts or "\\" in p or "\x00" in p:
@@ -716,9 +900,61 @@ class App(BaseHTTPRequestHandler):
         except ValueError:
             return self._json(404, {"error": "工具不存在"})
 
+    def _is_mcp_request(self, path: str):
+        """Match /mcp, /<TOKEN>/mcp, /mcp/<TOKEN>/mcp, /mcp/<TOKEN> and return (is_mcp, embedded_token)."""
+        clean = path.rstrip("/")
+        if clean == "/mcp":
+            return True, ""
+        parts = [seg for seg in clean.split("/") if seg]
+        if len(parts) == 2 and parts[1] == "mcp":
+            return True, parts[0]
+        if len(parts) == 2 and parts[0] == "mcp":
+            return True, parts[1]
+        if len(parts) == 3 and parts[0] == "mcp" and parts[2] == "mcp":
+            return True, parts[1]
+        return False, ""
+
+    def do_DELETE(self):
+        p=unquote(urlsplit(self.path).path)
+        is_mcp, _ = self._is_mcp_request(p)
+        if is_mcp:
+            mcp_gateway.record_http_trace("DELETE", p, self.headers.get("Host",""), 200, self.headers.get("User-Agent",""))
+            return self._json(200,{"ok":True},self._mcp_cors_headers())
+        return self._json(405,{"error":"不支持的请求方法"})
+
     def do_POST(self):
+        url=urlsplit(self.path)
+        p=url.path
+        if "/.well-known/" in p:
+            return self._json(404,{"error":"not_found"})
+        is_mcp, path_tok = self._is_mcp_request(p)
+        if is_mcp:
+            host_hdr = self.headers.get("Host","")
+            ua_hdr = self.headers.get("User-Agent","")
+            auth_hdr=self.headers.get("Authorization","")
+            if not auth_hdr and path_tok:
+                auth_hdr=f"Bearer {path_tok}"
+            if not auth_hdr:
+                q_tok=(parse_qs(url.query).get("token") or [""])[0].strip()
+                if q_tok:auth_hdr=f"Bearer {q_tok}"
+            if not mcp_gateway.verify_bearer(auth_hdr):
+                mcp_gateway.record_http_trace("POST", p, host_hdr, 401, ua_hdr, "unauth")
+                return self._json(401,{"jsonrpc":"2.0","id":None,"error":{"code":-32001,"message":"未授权：请提供有效的 GeoWorkspaceStudio MCP Token"}},self._mcp_cors_headers())
+            try:
+                mcp_body=self._request_data(1024*1024*8)
+            except (ValueError,json.JSONDecodeError) as ex:
+                mcp_gateway.record_http_trace("POST", p, host_hdr, 400, ua_hdr, "parse_error")
+                return self._json(400,{"jsonrpc":"2.0","id":None,"error":{"code":-32700,"message":f"无效 JSON: {ex}"}},self._mcp_cors_headers())
+            rpc_m = str(mcp_body.get("method") or "") if isinstance(mcp_body, dict) else ""
+            sid = self.headers.get("Mcp-Session-Id") or f"gw_{secrets.token_hex(12)}"
+            extra_hdrs = self._mcp_cors_headers({"Mcp-Session-Id": sid})
+            status_code,resp_payload=mcp_gateway.handle_mcp_jsonrpc(mcp_body)
+            mcp_gateway.record_http_trace("POST", p, host_hdr, status_code, ua_hdr, rpc_m)
+            if status_code in (202, 204) or resp_payload is None:
+                self._headers(202,"application/json; charset=utf-8",0,extra_hdrs)
+                return
+            return self._json(status_code,resp_payload,extra_hdrs)
         if not self._trusted():return self._json(403,{"error":"请求来源不受信任"})
-        p=urlsplit(self.path).path
         try:data=self._request_data(1024*1024*128 if p=="/api/layout/export" else 1024*1024*8)
         except (ValueError,json.JSONDecodeError) as ex:
             return self._json(400,{"error":str(ex)})
@@ -748,6 +984,28 @@ class App(BaseHTTPRequestHandler):
         if p=="/api/login/remember-clear":
             _clear_remembered_login()
             return self._json(200,{"ok":True})
+        if p=="/api/session/relogin-remembered":
+            rem=_load_remembered_login()
+            if not rem:
+                return self._json(400,{"ok":False,"error":"本机未保存记住密码凭据，请先在登录页勾选「记住密码」完成一次手动登录"})
+            if not (hmac.compare_digest(str(rem.get("username","")),USER) and hmac.compare_digest(str(rem.get("password","")),PASSWORD)):
+                return self._json(401,{"ok":False,"error":"本机已保存的凭据已失效，请重新手动登录"})
+            sid=secrets.token_urlsafe(32)
+            token=secrets.token_urlsafe(24)
+            with LOCK:SESSIONS[sid]={"name":USER,"csrf":token,"expires":time.time()+8*3600}
+            return self._json(200,{"ok":True,"username":USER,"csrf":token,"reloggedIn":True,"startup":TASKS.startup_status()},
+                  {"Set-Cookie":f"GIS_SESSION={sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800"})
+        if p=="/api/session/relogin-remembered":
+            rem=_load_remembered_login()
+            if not rem:
+                return self._json(400,{"ok":False,"error":"本机未保存记住密码凭据，请先在登录页勾选「记住密码」完成一次手动登录"})
+            if not (hmac.compare_digest(str(rem.get("username","")),USER) and hmac.compare_digest(str(rem.get("password","")),PASSWORD)):
+                return self._json(401,{"ok":False,"error":"本机已保存的凭据已失效，请重新手动登录"})
+            sid=secrets.token_urlsafe(32)
+            token=secrets.token_urlsafe(24)
+            with LOCK:SESSIONS[sid]={"name":USER,"csrf":token,"expires":time.time()+8*3600}
+            return self._json(200,{"ok":True,"username":USER,"csrf":token,"reloggedIn":True,"startup":TASKS.startup_status()},
+                  {"Set-Cookie":f"GIS_SESSION={sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800"})
         if p=="/api/login":
             username=str(data.get("username","")).strip()
             password=str(data.get("password",""))
@@ -1266,14 +1524,38 @@ class App(BaseHTTPRequestHandler):
                 size=target.stat().st_size
                 return self._json(201,{"path":str(target),"name":target.name,"directory":str(target.parent),"bytes":size})
             except (OSError,ValueError) as ex:return self._json(400,{"error":str(ex)})
+        if p=="/api/fs/read-local":
+            try:
+                import base64, mimetypes
+                raw_path=str(data.get("path") or "").strip()
+                mode=str(data.get("encoding") or "text").strip().lower()
+                max_bytes=int(data.get("maxBytes") or 26214400)
+                if max_bytes<=0 or max_bytes>26214400:max_bytes=26214400
+                if not raw_path or not re.match(r"^[A-Za-z]:[\\/]", raw_path) or any(ord(c)<32 for c in raw_path):raise ValueError("请指定有效的本机绝对文件路径")
+                target=Path(raw_path).resolve()
+                if not target.exists() or not target.is_file():raise ValueError("文件不存在")
+                size=target.stat().st_size
+                if size>max_bytes:raise ValueError(f"文件大小超过限制（上限 {max_bytes} 字节）")
+                raw=target.read_bytes()
+                mime=mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+                if target.suffix.lower()==".svg":mime="image/svg+xml"
+                if mode in ("base64","dataurl"):
+                    b64=base64.b64encode(raw).decode("ascii")
+                    return self._json(200,{"path":str(target),"name":target.name,"size":size,"mime":mime,"dataUrl":f"data:{mime};base64,{b64}"})
+                try:text=raw.decode("utf-8-sig")
+                except UnicodeDecodeError:text=raw.decode("gb18030",errors="replace")
+                return self._json(200,{"path":str(target),"name":target.name,"size":size,"mime":mime,"text":text})
+            except (OSError,ValueError) as ex:return self._json(400,{"error":str(ex)})
         if p=="/api/fs/reveal":
             try:
                 import subprocess
                 raw_path=str(data.get("path") or "").strip()
                 action=str(data.get("action") or "folder").strip().lower()
-                if not raw_path:raise ValueError("缺少文件路径")
+                if not raw_path or not re.match(r"^[A-Za-z]:[\\/]", raw_path) or any(ord(c)<32 for c in raw_path):raise ValueError("请指定有效的本机绝对文件路径")
                 target=Path(raw_path).resolve()
                 if not target.exists():raise ValueError("文件或目录不存在")
+                open_explorer=bool(data.get("open_explorer",True)) and not bool(data.get("silent",False))
+                if not open_explorer:return self._json(200,{"ok":True,"path":str(target),"revealed":False})
                 if action=="open":
                     os.startfile(str(target))
                 else:
@@ -1563,6 +1845,416 @@ class App(BaseHTTPRequestHandler):
                 if sid:SESSIONS.pop(sid.value,None)
             return self._json(200,{"ok":True},
                     {"Set-Cookie":"GIS_SESSION=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
+        if p=="/api/dev-mode/unlock":
+            try:
+                st=dev_mode_auth.unlock(self._owner(),str(data.get("username") or ""),str(data.get("password") or ""))
+                cur_pacing=mcp_gateway.restore_dev_pacing()
+                _schedule_dev_tunnel_sync(True, PORT)
+                return self._json(200,{"ok":True,"mode":st,"pacing":cur_pacing})
+            except PermissionError as ex:
+                msg=str(ex)
+                return self._json(429 if "锁定" in msg else 401,{"ok":False,"error":msg})
+            except ValueError as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/dev-mode/lock":
+            mode_res=dev_mode_auth.lock(self._owner())
+            if not dev_mode_auth.any_dev_mode_active():
+                mcp_gateway.fallback_optimize_pacing()
+                _schedule_dev_tunnel_sync(False, PORT)
+            return self._json(200,{"ok":True,"mode":mode_res})
+        if p=="/api/dev-mode/rotate":
+            try:
+                res=dev_mode_auth.rotate_password(self._owner(),str(data.get("currentPassword") or ""),str(data.get("newUsername") or ""),str(data.get("newPassword") or ""))
+                return self._json(200,{"ok":True,**(res if isinstance(res,dict) else {})})
+            except (PermissionError,ValueError) as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/mcp/approve":
+            try:
+                res=mcp_gateway.decide_approval(str(data.get("id") or ""),bool(data.get("approve")),str(data.get("reason") or ""))
+                return self._json(200 if res.get("ok",True) else 404,res)
+            except ValueError as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/mcp/emergency-stop":
+            return self._json(200,mcp_gateway.emergency_stop(str(data.get("reason") or "用户紧急停止")))
+        if p=="/api/mcp/pacing":
+            try:
+                return self._json(200,{"ok":True,"pacing":mcp_gateway.set_pacing(str(data.get("pacing") or "demo"),dev_active=dev_mode_auth.is_dev_mode(self._owner()))})
+            except ValueError as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/mcp/token/rotate":
+            return self._json(200,{"ok":True,"token":mcp_gateway.rotate_token()})
+        if p=="/api/mcp/bridge/poll":
+            snap=data.get("snapshot") if isinstance(data.get("snapshot"),dict) else None
+            if snap and isinstance(snap.get("activePaths"),list):
+                try:gw_data_manager.set_active_locks(snap.get("activePaths"))
+                except Exception:pass
+            try:wait_sec=min(15.0,max(0.0,float(data.get("waitSec") or 0.0)))
+            except Exception:wait_sec=0.0
+            return self._json(200,mcp_gateway.bridge_poll(snap,wait_sec=wait_sec))
+        if p=="/api/mcp/bridge/result":
+            res_obj=data.get("result") if isinstance(data.get("result"),dict) else {"ok":False,"error":"无效执行结果"}
+            return self._json(200,mcp_gateway.bridge_submit_result(str(data.get("jobId") or ""),res_obj))
+        if p=="/api/mcp/dev-issue/report":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许上报自检异常"})
+            iss=mcp_gateway.report_dev_issue(data)
+            return self._json(200,{"ok":True,"issue":iss})
+        if p=="/api/mcp/dev-issue/auto-fix":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许切换 AI 自行修复策略"})
+            try:
+                if "policy" in data:
+                    return self._json(200,mcp_gateway.set_dev_auto_fix_policy(str(data.get("policy") or "approved_only")))
+                return self._json(200,mcp_gateway.set_dev_ai_auto_fix(bool(data.get("enabled"))))
+            except ValueError as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/mcp/kb/save":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许写入避坑知识库"})
+            try:
+                import knowledge_base
+                return self._json(200,knowledge_base.save_kb_entry(
+                    str(data.get("module") or "general"),str(data.get("title") or ""),str(data.get("rule") or ""),
+                    kind=str(data.get("kind") or "pitfall"),symptom=str(data.get("symptom") or ""),
+                    root_cause=str(data.get("rootCause") or ""),source_issue_id=str(data.get("sourceIssueId") or ""),
+                    scope=str(data.get("scope") or "local"),
+                ))
+            except ValueError as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/mcp/dev-issue/decide":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许裁决自检提案"})
+            try:
+                iss=mcp_gateway.decide_dev_issue(str(data.get("id") or ""),str(data.get("decision") or ""),str(data.get("note") or ""))
+                return self._json(200,{"ok":True,"issue":iss})
+            except ValueError as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/gw-data/trust/add":
+            try:
+                dirs=gw_data_manager.add_trust_dir(str(data.get("path") or ""))
+                return self._json(200,{"ok":True,"trustDirs":dirs})
+            except ValueError as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/gw-data/trust/remove":
+            dirs=gw_data_manager.remove_trust_dir(str(data.get("path") or ""))
+            return self._json(200,{"ok":True,"trustDirs":dirs})
+        if p=="/api/gw-data/retain":
+            try:
+                it=gw_data_manager.set_retain(str(data.get("id") or ""),bool(data.get("retain")))
+                return self._json(200,{"ok":True,"item":it})
+            except ValueError as ex:
+                return self._json(404,{"ok":False,"error":str(ex)})
+        if p=="/api/gw-data/recycle":
+            try:
+                it=gw_data_manager.recycle_item(str(data.get("id") or ""))
+                return self._json(200,{"ok":True,"item":it})
+            except ValueError as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/gw-data/restore":
+            try:
+                it=gw_data_manager.restore_item(str(data.get("id") or ""))
+                return self._json(200,{"ok":True,"item":it})
+            except ValueError as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/gw-data/purge":
+            try:
+                res=gw_data_manager.purge_item(str(data.get("id") or ""))
+                return self._json(200,{"ok":True,**(res if isinstance(res,dict) else {})})
+            except ValueError as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/gw-data/cleanup":
+            res=gw_data_manager.run_cleanup(bool(data.get("forceAllDisposable")))
+            return self._json(200,{"ok":True,**(res if isinstance(res,dict) else {})})
+        if p=="/api/tailscale/install":
+            try:
+                res=tailscale_manager.install_bundled()
+                return self._json(200,{"ok":True,**(res if isinstance(res,dict) else {})})
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/tailscale/login":
+            try:
+                res=tailscale_manager.trigger_login()
+                return self._json(200,{"ok":True,**(res if isinstance(res,dict) else {})})
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/tailscale/serve":
+            try:
+                dev_on=dev_mode_auth.any_dev_mode_active()
+                res=tailscale_manager.enable_serve(PORT, dev_persist=dev_on) if data.get("enabled") else tailscale_manager.disable_serve(PORT)
+                return self._json(200,{"ok":True,**(res if isinstance(res,dict) else {})})
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/tailscale/check-update":
+            try:
+                res=tailscale_manager.check_update(PORT)
+                return self._json(200,{"ok":True,**(res if isinstance(res,dict) else {})})
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/tailscale/apply-update":
+            try:
+                res=tailscale_manager.apply_update(PORT)
+                return self._json(200,{"ok":True,**(res if isinstance(res,dict) else {})})
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/plugins/reload":
+            return self._json(200,{"ok":True,"apiVersion":1,"plugins":plugin_host.reload_plugins()})
+        if p=="/api/plugins/toggle":
+            try:
+                return self._json(200,plugin_host.toggle_plugin(str(data.get("pluginId") or ""),bool(data.get("enabled"))))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/plugins/reset-circuit":
+            return self._json(200,plugin_host.reset_circuit(str(data.get("pluginId") or "")))
+        if p=="/api/plugins/safe-mode":
+            return self._json(200,{"ok":True,"safeMode":plugin_host.set_safe_mode(bool(data.get("enabled")))})
+        if p=="/api/plugins/import":
+            try:
+                return self._json(200,plugin_host.import_plugin_archive(
+                    str(data.get("contentBase64") or ""),
+                    str(data.get("filename") or ""),
+                    bool(data.get("overwrite",True)),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/plugins/uninstall":
+            try:
+                return self._json(200,plugin_host.uninstall_user_plugin(str(data.get("pluginId") or "")))
+            except PermissionError as ex:
+                return self._json(403,{"ok":False,"error":str(ex)})
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/mode":
+            try:
+                return self._json(200,plugin_creator.set_creator_mode(bool(data.get("enabled"))))
+            except Exception as ex:
+                return self._json(403,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/plan":
+            try:
+                return self._json(200,plugin_creator.create_plan(
+                    str(data.get("pluginId") or ""), str(data.get("name") or ""),
+                    str(data.get("category") or "扩展工具"), str(data.get("uiSlot") or "dialog.modal"),
+                    str(data.get("description") or ""), data.get("coreApis"), data.get("thirdPartyDeps"),
+                    str(data.get("derivedFrom") or ""),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/scaffold":
+            try:
+                return self._json(200,plugin_creator.scaffold_plugin(
+                    str(data.get("pluginId") or ""), str(data.get("name") or ""),
+                    str(data.get("category") or "扩展工具"), str(data.get("description") or ""),
+                    str(data.get("author") or "Developer"), str(data.get("uiSlot") or "dialog.modal"),
+                    bool(data.get("withBackend", True)),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/fork":
+            try:
+                return self._json(200,plugin_creator.fork_plugin(
+                    str(data.get("sourceId") or ""), str(data.get("targetId") or ""),
+                    str(data.get("newName") or ""), str(data.get("description") or ""),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/validate":
+            try:
+                return self._json(200,plugin_creator.validate_plugin(str(data.get("pluginId") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/export":
+            try:
+                return self._json(200,plugin_creator.export_plugin(str(data.get("pluginId") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/dep-check":
+            return self._json(200,{"ok":True,"result":plugin_creator.check_dep_compliance(str(data.get("package") or ""))})
+        if p=="/api/creator/dep-install":
+            try:
+                return self._json(200,plugin_creator.install_plugin_dep(
+                    str(data.get("pluginId") or ""), str(data.get("package") or ""), str(data.get("license") or ""),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/skills/save":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许编辑 Skill"})
+            try:
+                return self._json(200,skill_manager.save_user_skill(
+                    str(data.get("id") or ""), str(data.get("name") or ""),
+                    str(data.get("category") or "自定义"), str(data.get("description") or ""),
+                    data.get("triggers") if isinstance(data.get("triggers"), list) else str(data.get("triggers") or "").split(","),
+                    str(data.get("content") or ""), str(data.get("version") or "1.0.0"),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/skills/delete":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许删除 Skill"})
+            try:
+                return self._json(200,skill_manager.delete_user_skill(str(data.get("id") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/skills/export":
+            try:
+                return self._json(200,skill_manager.export_skill_zip(str(data.get("id") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/skills/import":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许导入 Skill"})
+            try:
+                return self._json(200,skill_manager.import_skill_zip(str(data.get("zipPath") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/skills/registry":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许配置 Skill 仓库"})
+            return self._json(200,skill_manager.set_registry_config(str(data.get("registryUrl") or ""), data.get("token")))
+        if p=="/api/skills/sync":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许同步 Skill"})
+            return self._json(200,skill_manager.sync_from_registry())
+        if p=="/api/mcp/recipes/save":
+            try:
+                return self._json(200,mcp_optimizer.save_recipe(
+                    str(data.get("id") or ""), str(data.get("name") or ""),
+                    str(data.get("description") or ""), data.get("steps") or [],
+                    data.get("params") or [], str(data.get("risk") or "L1"),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/plugins/toggle":
+            try:
+                return self._json(200,plugin_host.toggle_plugin(str(data.get("pluginId") or ""),bool(data.get("enabled"))))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/plugins/reset-circuit":
+            return self._json(200,plugin_host.reset_circuit(str(data.get("pluginId") or "")))
+        if p=="/api/plugins/safe-mode":
+            return self._json(200,{"ok":True,"safeMode":plugin_host.set_safe_mode(bool(data.get("enabled")))})
+        if p=="/api/plugins/import":
+            try:
+                return self._json(200,plugin_host.import_plugin_archive(
+                    str(data.get("contentBase64") or ""),
+                    str(data.get("filename") or ""),
+                    bool(data.get("overwrite",True)),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/plugins/uninstall":
+            try:
+                return self._json(200,plugin_host.uninstall_user_plugin(str(data.get("pluginId") or "")))
+            except PermissionError as ex:
+                return self._json(403,{"ok":False,"error":str(ex)})
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/mode":
+            try:
+                return self._json(200,plugin_creator.set_creator_mode(bool(data.get("enabled"))))
+            except Exception as ex:
+                return self._json(403,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/plan":
+            try:
+                return self._json(200,plugin_creator.create_plan(
+                    str(data.get("pluginId") or ""), str(data.get("name") or ""),
+                    str(data.get("category") or "扩展工具"), str(data.get("uiSlot") or "dialog.modal"),
+                    str(data.get("description") or ""), data.get("coreApis"), data.get("thirdPartyDeps"),
+                    str(data.get("derivedFrom") or ""),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/scaffold":
+            try:
+                return self._json(200,plugin_creator.scaffold_plugin(
+                    str(data.get("pluginId") or ""), str(data.get("name") or ""),
+                    str(data.get("category") or "扩展工具"), str(data.get("description") or ""),
+                    str(data.get("author") or "Developer"), str(data.get("uiSlot") or "dialog.modal"),
+                    bool(data.get("withBackend", True)),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/fork":
+            try:
+                return self._json(200,plugin_creator.fork_plugin(
+                    str(data.get("sourceId") or ""), str(data.get("targetId") or ""),
+                    str(data.get("newName") or ""), str(data.get("description") or ""),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/validate":
+            try:
+                return self._json(200,plugin_creator.validate_plugin(str(data.get("pluginId") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/export":
+            try:
+                return self._json(200,plugin_creator.export_plugin(str(data.get("pluginId") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/creator/dep-check":
+            return self._json(200,{"ok":True,"result":plugin_creator.check_dep_compliance(str(data.get("package") or ""))})
+        if p=="/api/creator/dep-install":
+            try:
+                return self._json(200,plugin_creator.install_plugin_dep(
+                    str(data.get("pluginId") or ""), str(data.get("package") or ""), str(data.get("license") or ""),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/skills/save":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许编辑 Skill"})
+            try:
+                return self._json(200,skill_manager.save_user_skill(
+                    str(data.get("id") or ""), str(data.get("name") or ""),
+                    str(data.get("category") or "自定义"), str(data.get("description") or ""),
+                    data.get("triggers") if isinstance(data.get("triggers"), list) else str(data.get("triggers") or "").split(","),
+                    str(data.get("content") or ""), str(data.get("version") or "1.0.0"),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/skills/delete":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许删除 Skill"})
+            try:
+                return self._json(200,skill_manager.delete_user_skill(str(data.get("id") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/skills/export":
+            try:
+                return self._json(200,skill_manager.export_skill_zip(str(data.get("id") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/skills/import":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许导入 Skill"})
+            try:
+                return self._json(200,skill_manager.import_skill_zip(str(data.get("zipPath") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/skills/registry":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许配置 Skill 仓库"})
+            return self._json(200,skill_manager.set_registry_config(str(data.get("registryUrl") or ""), data.get("token")))
+        if p=="/api/skills/sync":
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许同步 Skill"})
+            return self._json(200,skill_manager.sync_from_registry())
+        if p=="/api/mcp/recipes/save":
+            try:
+                return self._json(200,mcp_optimizer.save_recipe(
+                    str(data.get("id") or ""), str(data.get("name") or ""),
+                    str(data.get("description") or ""), data.get("steps") or [],
+                    data.get("params") or [], str(data.get("risk") or "L1"),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p.startswith("/api/plugins/"):
+            rest=p[len("/api/plugins/"):]
+            parts=rest.split("/",1)
+            pid=parts[0]
+            sub=parts[1] if len(parts)>1 else ""
+            code,payload=plugin_host.dispatch("POST",pid,sub,parse_qs(url.query),data,s["name"],self._owner())
+            return self._json(code,payload)
         return self._json(404,{"error":"接口不存在"})
 
 _SHUTDOWN_LOCK=threading.Lock()
@@ -1606,6 +2298,29 @@ def graceful_shutdown(reason="desktop_close"):
         gis_core_client.shutdown()
     except Exception:
         pass
+    keep_dev_tunnel = False
+    try:
+        if dev_mode_auth.any_dev_mode_active():
+            dev_mode_auth.create_restart_resume_token_for_active(ttl_sec=60)
+        keep_dev_tunnel = bool(dev_mode_auth.any_dev_mode_active() or tailscale_manager.is_dev_persist_enabled())
+    except Exception:
+        keep_dev_tunnel = False
+    try:
+        tailscale_manager.shutdown(PORT, keep_alive_for_dev=keep_dev_tunnel)
+    except Exception:
+        pass
+    try:
+        mcp_gateway.emergency_stop("软件正在关闭")
+    except Exception:
+        pass
+    try:
+        gw_data_manager.stop_housekeeping()
+    except Exception:
+        pass
+    try:
+        dev_mode_auth.clear_all_sessions()
+    except Exception:
+        pass
     try:
         with LOCK:
             SESSIONS.clear()
@@ -1627,6 +2342,11 @@ def run(port=PORT):
     # Windows Task Scheduler independently checks the same 72-hour policy.
     import gis_index_housekeeping
     gis_index_housekeeping.start(TASKS,gis_core_client)
+    gw_data_manager.start_housekeeping()
+    try:
+        tailscale_manager.notify_daemon_register(PORT)
+    except Exception:
+        pass
     address=("127.0.0.1",PORT)
     with DiagnosticHTTPServer(address,App) as server:
         _ACTIVE_SERVER=server

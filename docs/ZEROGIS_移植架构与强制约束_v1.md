@@ -23,6 +23,8 @@
 6. **UI 默认冻结：2026-11-06 用户明确确认 ZEROGIS 现有视觉不需要整体修改**。移植所有 `python_code` 功能但绝不复制 Qt/Qtitan 视觉/控件。所有新页面、Form、面板、Ribbon控件遵循 `docs/统一UI设计规范.md` 最新 v1.8 条款，优先复用已有UI；U2新复杂Form沿用现有风格先做日夜原型确认；U3全局视觉改版需单独得到用户明确批准。保持 Scheme B、两主题几何、无边框工作区、Canvas2D Blinds、地图白底、插件生命周期、安全策略及GIS Core行为。
 7. **2026-11-16 用户铁律：任何修改最终都要回到 `release`。** 用户实际启动、测试并认可的版本是 `release\GeoWorkspaceStudio.exe` 及其同级 `web`、`server`、`native`、`runtime`。只改仓库根目录的 `web\`、`server\` 或 `desktop\bin` 不算完成。以 `release` 里的现有文件为基线合入，禁止用根目录源码整树覆盖 `release`，也禁止把较旧或试验中的源码树实现盖掉 `release` 里用户已经满意的功能。保留 `release\workspace`、`output`、`logs`、`geoworkspace.local.json`；未经用户明确要求，不替换自包含 EXE。此条取代 2026-11-06 看板中“生产 release 无改动”的旧说明。
 
+8. **2026-12-17 硬性约定（仅限 GeoWorkspaceStudio 本项目）：软件所有功能与全部能力必须 100% 受接入 AI 操控。** 所有现有及后续新增/移植的命令、表单、弹窗、右键菜单、浮层、侧边/底部面板、MapLibre 地图画布与制图布局画布，均须 100% 可通过 `GeoWorkspaceStudio MCP`（`gis_get_state` / `gis_list_commands` / `gis_run_command` / `gis_dialog_action` / `gis_canvas_action` 等）被 AI 发现、观测与完整操作，严禁引入原生阻塞弹窗或脱离 AI 操控的界面盲区；交付前必须通过 `node tests/test_extensions.js` 中的 `NO_NATIVE_BLOCKERS_PASS` 与 `MCP_FULL_CONTROL_CONTRACT_PASS` 双门禁并同步 `release/`。
+
 ## C. 每个功能的标准处理流程（必须从左到右）
 **源码只读取证 → 参数/算法/误差契约 → 选后端归属 → 拟定API/任务和取消 → 新增GEP入口 → C++/后端单测 → UI/主题实机 → 真实大GDB压测 → 台账更新 → 发布回滚。**
 - 源码取证必须记录参考文件和具体类、函数、调用者、默认值、失败分支、副作用、异常文本、输出结构；不要仅看按钮名字。

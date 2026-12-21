@@ -629,7 +629,59 @@ class EditorService:
                     return core.edit_call(command,schemaVersion=3,requestId=uuid.uuid4().hex,
                                          cancel=signal or cancel,**source,**inputs)
         except core.CoreError as exc:
-            raise EditError(exc.code or "QUERY_READ_FAILED",str(exc)) from None
+            msg=str(exc)
+            if source and command=="editcore_select_source_attribute" and action in ("apply","preview") and ("源记录错误" in msg or "TRUNCATED" in str(exc.code or "").upper()):
+                return self._select_where_ogr_tolerant(source,where,action,target_ids,cancel)
+            raise EditError(exc.code or "QUERY_READ_FAILED",msg) from None
+    def _select_where_ogr_tolerant(self,source,where,action,target_ids,cancel):
+        """Tolerant OGR attribute filter fallback when a real-world FileGDB has damaged/deleted slots."""
+        import ctypes,attribute_table_ops
+        lib=attribute_table_ops._bind_ogr_attr()
+        if lib is None:
+            raise EditError("QUERY_READ_FAILED","GDAL 运行时不可用，无法执行容错属性查询")
+        path=str(source.get("path") or "");layer_name=str(source.get("layer") or "")
+        lib.CPLSetConfigOption.argtypes=[ctypes.c_char_p,ctypes.c_char_p]
+        lib.CPLSetConfigOption(b"CPL_LOG",b"NUL")
+        ds=lib.GDALOpenEx(path.encode("utf-8"),0x04|0x00,None,None,None)
+        if not ds:
+            raise EditError("QUERY_READ_FAILED","无法以只读模式打开数据源进行容错查询")
+        try:
+            lyr=lib.GDALDatasetGetLayerByName(ds,layer_name.encode("utf-8"))
+            if not lyr:
+                raise EditError("QUERY_READ_FAILED",f"数据源中未找到图层 {layer_name}")
+            defn=lib.OGR_L_GetLayerDefn(lyr)
+            where_up=where.upper()
+            ign_list=[b"OGR_GEOMETRY"]
+            for i in range(lib.OGR_FD_GetFieldCount(defn)):
+                fn=lib.OGR_Fld_GetNameRef(lib.OGR_FD_GetFieldDefn(defn,i)).decode("utf-8","ignore")
+                if fn and fn.upper() not in where_up:
+                    ign_list.append(fn.encode("utf-8"))
+            ign=(ctypes.c_char_p*(len(ign_list)+1))(*ign_list,None)
+            lib.OGR_L_SetIgnoredFields(lyr,ign)
+            rc=lib.OGR_L_SetAttributeFilter(lyr,where.encode("utf-8"))
+            if rc!=0:
+                raise EditError("INVALID_WHERE","WHERE 条件语法无效或字段不存在")
+            lib.OGR_L_ResetReading(lyr)
+            cand=set(int(x) for x in target_ids) if target_ids is not None else None
+            fids=[]
+            seen=0
+            while True:
+                if (seen&2047)==0 and cancel and cancel.is_set():
+                    raise GdalCancelled()
+                feat=lib.OGR_L_GetNextFeature(lyr)
+                if not feat:
+                    break
+                seen+=1
+                fid=int(lib.OGR_F_GetFID(feat))
+                lib.OGR_F_Destroy(feat)
+                if cand is not None and fid not in cand:
+                    continue
+                fids.append(str(fid))
+            if action=="preview":
+                return {"matched":len(fids),"previewFids":fids[:8],"tolerantFallback":True}
+            return {"fids":fids,"matched":len(fids),"tolerantFallback":True}
+        finally:
+            lib.GDALClose(ds)
     def _opening_target(self,owner,principal,payload,local_paths=None):
         descriptor=payload.get("descriptor");name=safe_text(payload.get("layer"));doc=safe_text(payload.get("documentId"))
         native_path=None;native_layer=None

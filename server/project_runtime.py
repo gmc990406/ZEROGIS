@@ -46,7 +46,7 @@ _MESSAGES = {
     "PROJECT_VALID": "工程内容通过只读校验",
     "PROJECT_CLOSED": "工程已关闭",
     "PROJECT_SOURCE_MISSING": "图层源缺失，文档仍按工程文件恢复",
-    "PROJECT_PASSWORD_REQUIRED": "请提供至少12字符的工程密码；密码不会存入工程文件",
+    "PROJECT_PASSWORD_REQUIRED": "该工程已启用加密保护，请提供至少 12 字符的工程密码",
     "PROJECT_DECRYPT_FAILED": "工程密码不正确或工程文件已被修改",
     "PROJECT_ENCRYPTED_INVALID": "不是有效的 ZEROGIS 加密工程文件",
     "PROJECT_KEY_UNAVAILABLE": "当前工程没有可用加密密钥，请重新打开工程",
@@ -332,7 +332,8 @@ class ProjectRuntime:
         target = directory / f"{name}{project_store.PROJECT_SUFFIX}"
         document = _blank(name)
         _call_store(lambda: project_store.validate_project(document))
-        secret = _call_store(lambda: project_crypto.new_secret(data.get("password")))
+        raw_pwd = data.get("password")
+        secret = _call_store(lambda: project_crypto.new_secret(raw_pwd)) if isinstance(raw_pwd, str) and raw_pwd else None
         with self._lock:
             previous = self._by_owner.get(owner)
             if previous is not None and not previous.detached:
@@ -618,6 +619,7 @@ class ProjectRuntime:
                 "session_id": slot.session_id,
                 "is_new": bool(slot.is_new),
                 "is_dirty": bool(slot.is_dirty),
+                "encrypted": isinstance(slot.secret, project_crypto.ZgisSecret),
                 "file_path": slot.file_path or "",
                 "project": copy.deepcopy(slot.project) if slot.project is not None else None,
             }
@@ -651,14 +653,15 @@ class ProjectRuntime:
         _reject_gdb_write(target)
         key = _normkey(target)
         reserved_new = False
-        encrypted = str(target).lower().endswith(project_store.PROJECT_SUFFIX)
-        if encrypted:
-            if isinstance(data.get("password"), str):
-                pending_secret = _call_store(lambda: project_crypto.new_secret(data["password"]))
+        is_zgis = str(target).lower().endswith(project_store.PROJECT_SUFFIX)
+        if is_zgis:
+            raw_pwd = data.get("password")
+            if data.get("remove_password") is True or data.get("encrypt") is False:
+                pending_secret = None
+            elif isinstance(raw_pwd, str) and raw_pwd:
+                pending_secret = _call_store(lambda: project_crypto.new_secret(raw_pwd))
             else:
                 pending_secret = slot.secret
-            if not isinstance(pending_secret, project_crypto.ZgisSecret):
-                _fail("PROJECT_PASSWORD_REQUIRED")
         else:
             # Legacy JSON remains readable for conversion, never writable via API.
             _fail("PROJECT_LEGACY_READONLY")

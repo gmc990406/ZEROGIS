@@ -58,6 +58,7 @@
    state.status="ready";
    state.activeId=null;
    announce();
+   await loadDropInPlugins();
    return window.GWExtensions.plugins;
   }catch(error){
    state.status="error";
@@ -70,6 +71,78 @@
    throw error;
   }
  }
+ const loadedDropIn=new Map();
+ async function loadDropInPlugins(){
+  try{
+   const resp=await fetch("/plugins/registry.json",{credentials:"same-origin",cache:"no-store"});
+   if(!resp.ok)return [];
+   const doc=await resp.json();
+   const list=Array.isArray(doc?.plugins)?doc.plugins:[];
+   for(const meta of list){
+    if(!meta?.id||!meta?.entry)continue;
+    if(loadedDropIn.has(meta.id))continue;
+    loadedDropIn.set(meta.id,meta);
+    const v="?v="+(meta.mtime||0)+"_"+Date.now();
+    for(const href of (meta.styles||[])){
+     if(!document.querySelector('link[data-gw-plugin-style="'+meta.id+'"][href^="'+href+'"]')){
+      const link=document.createElement("link");
+      link.rel="stylesheet";link.href=href+v;
+      link.dataset.gwPluginStyle=meta.id;
+      document.head.append(link);
+     }
+    }
+    await new Promise(resolve=>{
+     const script=document.createElement("script");
+     script.src=meta.entry+v;script.async=true;
+     script.dataset.gwPluginEntry=meta.id;
+     script.onload=()=>resolve();
+     script.onerror=()=>{
+      window.GWDiagnostics?.emit("web.ui","WARN","UI_PLUGIN_LOAD_FAILED","外置插件加载失败："+meta.id);
+      resolve();
+     };
+     document.head.append(script);
+    });
+   }
+   return list;
+  }catch(_){
+   return [];
+  }
+ }
+ async function pluginApi(pluginId,subpath,options={}){
+  const cleanId=encodeURIComponent(String(pluginId||"").trim());
+  const cleanSub=String(subpath||"").replace(/^\/+/,"");
+  const url="/api/plugins/"+cleanId+"/"+cleanSub;
+  if(window.GWSystem?.api){
+   const payload=options.data!==undefined?options.data:options.body;
+   return window.GWSystem.api(url,{...options,data:payload});
+  }
+  const method=(options.method||"GET").toUpperCase();
+  const headers={...(options.headers||{})};
+  const init={method,credentials:"same-origin",headers};
+  if(options.body!==undefined){
+   headers["Content-Type"]="application/json";
+   init.body=typeof options.body==="string"?options.body:JSON.stringify(options.body);
+  }
+  const resp=await fetch(url,init);
+  const data=await resp.json().catch(()=>({}));
+  if(!resp.ok)throw Error(data.error||("HTTP "+resp.status));
+  return data;
+ }
+ window.GWPlugins=Object.freeze({
+  list:()=>[...loadedDropIn.values()],
+  loadDropInPlugins,
+  api:pluginApi,
+  async reload(){
+   for(const pid of [...loadedDropIn.keys()]){
+     try{window.GWExtensions?.uninstall?.(pid);}catch(_){}
+     document.querySelectorAll('script[data-gw-plugin-entry="'+pid+'"],link[data-gw-plugin-style="'+pid+'"]').forEach(n=>n.remove());
+    }
+    loadedDropIn.clear();
+   const res=await (window.GWSystem?.api?window.GWSystem.api("/api/plugins/reload",{method:"POST",data:{}}):fetch("/api/plugins/reload",{method:"POST",credentials:"same-origin"}));
+   await loadDropInPlugins();
+   return res;
+  }
+ });
  window.GWExtensionLoader=Object.freeze({
   boot,
   get progress(){return {...state};},

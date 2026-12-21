@@ -1610,9 +1610,6 @@
     shell.querySelector('[data-lp-action="cancel"]').onclick = closeModal;
     shell.querySelector('[data-lp-action="apply"]').onclick = () => applyDraft({ closeAfter: false });
     shell.querySelector('[data-lp-action="ok"]').onclick = () => applyDraft({ closeAfter: true });
-    shell.addEventListener("pointerdown", (e) => {
-      if (e.target === shell) closeModal();
-    });
 
     const onKeyDown = (e) => {
       if (e.key === "Escape") {

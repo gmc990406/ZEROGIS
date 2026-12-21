@@ -17,7 +17,6 @@ function overlay(title,body,buttons=[]){
  const shell=document.createElement("div");shell.className="gw-backdrop";shell.innerHTML='<section class="gw-dialog" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header class="gw-dialog-head"><div><span class="gw-mini-label">GEOWORKSPACE / PROFESSIONAL GIS</span><h3>'+esc(title)+'</h3></div><button class="gw-x" data-dlg-close aria-label="关闭">✕</button></header><div class="gw-dialog-body">'+body+'</div><footer class="gw-dialog-foot" id="gw-actions"></footer></section>';
  root.append(shell);activeDialog=shell;
  shell.querySelector("[data-dlg-close]").onclick=closeDialog;
- shell.addEventListener("pointerdown",e=>{if(e.target===shell)closeDialog();});
  const foot=shell.querySelector("#gw-actions");
  buttons.forEach(b=>{const el=document.createElement("button");el.className=b.primary?"gw-btn gw-primary":"gw-btn";el.textContent=b.text;el.onclick=b.run;foot.append(el);});
  return shell;
@@ -284,10 +283,6 @@ async function chooseLocal({create=false,callback=null,type="",allowedExtensions
     }catch(error){g()?.toast?.(error.message,true);}
    };
    shell.querySelector("[data-dlg-close]").onclick=()=>finish(null);
-   shell.addEventListener("pointerdown",event=>{
-    if(event.target!==shell)return;
-    event.preventDefault();event.stopImmediatePropagation();finish(null);
-   },true);
    async function convert(){
     const xField=shell.querySelector("#gw-xy-x").value,yField=shell.querySelector("#gw-xy-y").value;
     const sourceCrs=shell.querySelector("#gw-xy-crs").value.trim();
@@ -482,12 +477,15 @@ async function loadNativeGIS(path,selectedLayer,{deferViewUpdate=false,wait:oute
 async function loadFiles(tasks,{callback=null,prepare=null,wait:outerWait=null}={}){
  if(!ensure())throw Error("请登录后再添加数据");
  const activeDocument=window.GWDocuments?.activeId;
- const runBatch=async w=>{
+ const batchStartMs=performance.now();
+  const runBatch=async w=>{
   if(typeof prepare==="function"){
    const ok=await prepare(w);
    if(ok===false)return {successes:[],failures:[],aborted:true};
   }
-  const successes=[],failures=[],nativeBatch={status:null,catalogues:new Map()};
+  const successes=[],skipped=[],failures=[],nativeBatch={status:null,catalogues:new Map()};
+  const normSrcPath=p=>String(p||"").trim().replace(/[\\/]+/g,"\\").toLowerCase();
+  const findDuplicateLayer=(path,layerName)=>{const np=normSrcPath(path),nl=String(layerName||"").trim().toLowerCase();if(!np)return null;return (s()?.layers||[]).find(l=>{const lp=normSrcPath(l.sourcePath||l.source?.path);if(!lp||lp!==np)return false;const ll=String(l.sourceLayer||"").trim().toLowerCase();return nl?ll===nl:true;})||null;};
   for(let i=0;i<tasks.length;i+=1){
    const task=tasks[i];
    // Do not accidentally add a late result to a different map document.
@@ -495,6 +493,7 @@ async function loadFiles(tasks,{callback=null,prepare=null,wait:outerWait=null}=
     failures.push("加载期间切换了地图文档，后续文件已停止导入");break;
    }
    const sub=phaseWait(w,i,tasks.length);
+   if(!callback){const dup=findDuplicateLayer(task.path,task.layer);if(dup){sub?.step("已在地图中，跳过重复导入",100);skipped.push({task,existing:dup});continue;}}
    try{
     sub?.step("正在读取数据",0);
     const result=callback?await callback(task.path,task.layer,sub):
@@ -522,9 +521,13 @@ async function loadFiles(tasks,{callback=null,prepare=null,wait:outerWait=null}=
    if(loadedResults.some(result=>result.stream))window.GWViewport?.schedule?.();
   }
   w.step("完成",100);
-  if(failures.length)g()?.toast?.("成功 "+successes.length+" 项，失败 "+failures.length+" 项："+failures.slice(0,2).join("；"),true);
-  else if(successes.length>1)g()?.toast?.("已添加 "+successes.length+" 个数据图层，地图已统一更新");
-  return {successes,failures};
+  if(!loadedResults.length&&skipped.length&&!failures.length){const lastDup=skipped[skipped.length-1].existing;if(lastDup){g().activate(lastDup);g().refresh();}}
+  const loadDurationMs=Math.max(1,Math.round(performance.now()-batchStartMs));
+   window.GWLastLoadPerf={count:successes.length,skipped:skipped.length,failures:failures.length,durationMs:loadDurationMs,ts:Date.now()};
+   const secStr=(loadDurationMs/1000).toFixed(loadDurationMs<1000?2:1)+"s";
+   if(failures.length){const p=[];if(successes.length)p.push("成功 "+successes.length+" 项");if(skipped.length)p.push("跳过重复 "+skipped.length+" 项");p.push("失败 "+failures.length+" 项");g()?.toast?.(p.join("，")+"（耗时 "+secStr+"）："+failures.slice(0,2).join("；"),true);}else if(successes.length&&skipped.length)g()?.toast?.("已添加 "+successes.length+" 个数据图层，跳过 "+skipped.length+" 个重复图层，地图已统一更新（耗时 "+secStr+"）");else if(!successes.length&&skipped.length)g()?.toast?.("所选 "+skipped.length+" 个图层已在当前地图中，已自动跳过重复导入（耗时 "+secStr+"）");else if(successes.length>1)g()?.toast?.("已添加 "+successes.length+" 个数据图层，地图已统一更新（耗时 "+secStr+"）");
+   else if(!failures.length&&successes.length===1)g()?.toast?.("已添加数据图层，地图已更新（耗时 "+secStr+"）");
+  return {successes,skipped,failures};
  };
  return await mapImport("正在添加数据",activeDocument,runBatch,outerWait);
 }

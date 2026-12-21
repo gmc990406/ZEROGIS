@@ -36,15 +36,14 @@ class ZgV342Login(unittest.TestCase):
   self.assertIn('loaded+" / "+total+" 已注册"',screen)
   self.assertIn('document.addEventListener("zg:plugin-progress"',screen)
   self.assertIn("readyForWorkspace",screen)
-  self.assertIn("introFinished",screen)
- def test_startup_waits_for_runtime_and_real_map_before_unlock(self):
+ def test_startup_waits_for_map_before_unlock(self):
   app=read("web/app.js")
   flow=app.split("async function showApp(",1)[1].split('$("login-form").addEventListener',1)[0]
   self.assertLess(flow.index("shell.inert=true"),flow.index('$("app-shell").hidden=false'))
-  self.assertLess(flow.index("Promise.all([preparing,frame])"),flow.index("await window.ZGEntrance?.ready()"))
+  self.assertLess(flow.index("await zgAwaitMapFrame(run.signal)"),flow.index("await window.ZGEntrance?.ready()"))
   self.assertLess(flow.index("await window.ZGEntrance?.ready()"),flow.index("shell.inert=false"))
   self.assertIn('map.once("load",loaded)',app)
-  self.assertIn('fetch("/api/startup/status"',app)
+  self.assertIn('zgPrepareBackground(csrf)',flow)
  def test_native_dpi_independent_maximize_confirmation(self):
   cs=read("desktop/MainWindow.xaml.cs")
   self.assertIn("GetWindowRect",cs)

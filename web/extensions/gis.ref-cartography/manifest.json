@@ -1276,7 +1276,7 @@
       "group": "地图整饰",
       "command": "gis.ref-cartography.g4-a1",
       "icon": "list-check",
-      "status": "placeholder",
+      "status": "ready",
       "target": null,
       "source": "src/zeros/gis/cartography/cartography_group_builders.py",
       "referenceKey": "legend",
@@ -1287,7 +1287,7 @@
       "group": "地图整饰",
       "command": "gis.ref-cartography.g4-a2",
       "icon": "ruler",
-      "status": "placeholder",
+      "status": "ready",
       "target": null,
       "source": "src/zeros/gis/cartography/cartography_group_builders.py",
       "referenceKey": "scale-bar",
@@ -1307,7 +1307,7 @@
           "label": "选择指北针样式",
           "icon": "palette",
           "command": "gis.ref-cartography.g4-a3.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ]
@@ -1370,56 +1370,56 @@
           "label": "矩形",
           "icon": "square",
           "command": "gis.ref-cartography.g5-a3.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "椭圆",
           "icon": "circle",
           "command": "gis.ref-cartography.g5-a3.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "三角形",
           "icon": "triangle",
           "command": "gis.ref-cartography.g5-a3.item6",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "直线",
           "icon": "minus",
           "command": "gis.ref-cartography.g5-a3.item7",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "折线",
           "icon": "git-branch",
           "command": "gis.ref-cartography.g5-a3.item3",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "多边形",
           "icon": "pentagon",
           "command": "gis.ref-cartography.g5-a3.item4",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "箭头",
           "icon": "arrow-right",
           "command": "gis.ref-cartography.g5-a3.item5",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "标记",
           "icon": "map-pin",
           "command": "gis.ref-cartography.g5-a3.item8",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ]
@@ -1438,14 +1438,14 @@
           "label": "普通文本",
           "icon": "type",
           "command": "gis.ref-cartography.g5-a1.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "动态文本",
           "icon": "sparkles",
           "command": "gis.ref-cartography.g5-a1.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ]
@@ -1455,7 +1455,7 @@
       "group": "内容元素",
       "command": "gis.ref-cartography.g5-a2",
       "icon": "image",
-      "status": "placeholder",
+      "status": "ready",
       "target": null,
       "source": "src/zeros/gis/cartography/cartography_group_builders.py",
       "referenceKey": "add-image",
@@ -1475,14 +1475,14 @@
           "label": "新建空白表格",
           "icon": "table-2",
           "command": "gis.ref-cartography.g5-a4.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "从 Excel 导入",
           "icon": "file-spreadsheet",
           "command": "gis.ref-cartography.g5-a4.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ]
@@ -1501,49 +1501,49 @@
           "label": "左对齐",
           "icon": "align-start-vertical",
           "command": "gis.ref-cartography.g6-a2.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "水平居中",
           "icon": "align-center-vertical",
           "command": "gis.ref-cartography.g6-a2.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "右对齐",
           "icon": "align-end-vertical",
           "command": "gis.ref-cartography.g6-a2.item3",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "顶端对齐",
           "icon": "align-start-horizontal",
           "command": "gis.ref-cartography.g6-a2.item4",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "垂直居中",
           "icon": "align-center-horizontal",
           "command": "gis.ref-cartography.g6-a2.item5",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "底端对齐",
           "icon": "align-end-horizontal",
           "command": "gis.ref-cartography.g6-a2.item6",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "中心对齐",
           "icon": "crosshair",
           "command": "gis.ref-cartography.g6-a2.item7",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ]
@@ -1562,14 +1562,14 @@
           "label": "水平分布",
           "icon": "sliders-horizontal",
           "command": "gis.ref-cartography.g6-a3.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "垂直分布",
           "icon": "sliders-horizontal",
           "command": "gis.ref-cartography.g6-a3.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ]
@@ -1588,21 +1588,21 @@
           "label": "全选",
           "icon": "check-square",
           "command": "gis.ref-cartography.g6-a8.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "取消选择",
           "icon": "square",
           "command": "gis.ref-cartography.g6-a8.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "反选",
           "icon": "refresh-cw",
           "command": "gis.ref-cartography.g6-a8.item3",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ],
@@ -1622,21 +1622,21 @@
           "label": "等宽",
           "icon": "sliders-horizontal",
           "command": "gis.ref-cartography.g6-a4.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "等高",
           "icon": "sliders-horizontal",
           "command": "gis.ref-cartography.g6-a4.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "等大",
           "icon": "maximize",
           "command": "gis.ref-cartography.g6-a4.item3",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ],
@@ -1656,28 +1656,28 @@
           "label": "置顶",
           "icon": "arrow-up-to-line",
           "command": "gis.ref-cartography.g6-a5.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "上移一层",
           "icon": "arrow-up",
           "command": "gis.ref-cartography.g6-a5.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "下移一层",
           "icon": "arrow-down",
           "command": "gis.ref-cartography.g6-a5.item3",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "置底",
           "icon": "arrow-down-to-line",
           "command": "gis.ref-cartography.g6-a5.item4",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ],
@@ -1770,14 +1770,14 @@
           "label": "锁定",
           "icon": "lock-keyhole",
           "command": "gis.ref-cartography.g6-a7.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "解除锁定",
           "icon": "unlock",
           "command": "gis.ref-cartography.g6-a7.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ],
@@ -1797,14 +1797,14 @@
           "label": "组合",
           "icon": "boxes",
           "command": "gis.ref-cartography.g6-a6.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "取消组合",
           "icon": "box",
           "command": "gis.ref-cartography.g6-a6.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ],
@@ -1815,7 +1815,7 @@
       "group": "系列制图",
       "command": "gis.ref-cartography.g7-a1",
       "icon": "settings-2",
-      "status": "placeholder",
+      "status": "ready",
       "target": null,
       "source": "src/zeros/gis/cartography/cartography_group_builders.py",
       "referenceKey": "map-series-settings",
@@ -1826,7 +1826,7 @@
       "group": "系列制图",
       "command": "gis.ref-cartography.g7-a2",
       "icon": "map",
-      "status": "placeholder",
+      "status": "ready",
       "target": null,
       "source": "src/zeros/gis/cartography/cartography_group_builders.py",
       "referenceKey": "map-series-preview",
@@ -1846,21 +1846,21 @@
           "label": "导出 PDF 地图册",
           "icon": "file-down",
           "command": "gis.ref-cartography.g7-a3.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "导出图片地图册",
           "icon": "image",
           "command": "gis.ref-cartography.g7-a3.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "导出 SVG 地图册",
           "icon": "file-down",
           "command": "gis.ref-cartography.g7-a3.item3",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ]
@@ -1879,21 +1879,21 @@
           "label": "导出PDF",
           "icon": "file-down",
           "command": "gis.ref-cartography.g8-a1.item1",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "导出图片",
           "icon": "image",
           "command": "gis.ref-cartography.g8-a1.item2",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         },
         {
           "label": "导出SVG",
           "icon": "file-down",
           "command": "gis.ref-cartography.g8-a1.item3",
-          "status": "placeholder",
+          "status": "ready",
           "target": null
         }
       ]
@@ -1903,7 +1903,7 @@
       "group": "输出",
       "command": "gis.ref-cartography.g8-a2",
       "icon": "printer",
-      "status": "placeholder",
+      "status": "ready",
       "target": null,
       "source": "src/zeros/gis/cartography/cartography_group_builders.py",
       "referenceKey": "print",

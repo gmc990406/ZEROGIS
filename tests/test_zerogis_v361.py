@@ -1,4 +1,4 @@
-"""ZEROGIS v3.6.1: single Canvas2D Blinds prevent persistent WebView2 scanlines."""
+"""ZEROGIS v3.6.1+: single Canvas2D Theme Blinds; smooth entrance without startup blinds."""
 from pathlib import Path
 import unittest
 ROOT=Path(__file__).resolve().parents[1]
@@ -7,7 +7,7 @@ class CanvasBlindsRegression(unittest.TestCase):
  def test_eight_slats_drawn_to_one_canvas_not_eight_gpu_layers(self):
   js=read("web/zerogis-entrance.js")
   self.assertIn('document.createElement("canvas")',js)
-  self.assertIn("const BAND_COUNT=8,STAGGER_MS=50,STRIP_DURATION_MS=420",js)
+  self.assertIn("const BAND_COUNT=8,STAGGER_MS=38,STRIP_DURATION_MS=320",js)
   self.assertIn("for(let i=0;i<BAND_COUNT;i++)",js)
   self.assertIn('canvas.getContext("2d",{alpha:true})',js)
   self.assertIn("ctx.fillRect(",js)
@@ -32,12 +32,9 @@ class CanvasBlindsRegression(unittest.TestCase):
   self.assertIn("themeBlinds?.remove();themeBlinds=null",js)
   self.assertIn("token===themeSequence&&themeBlinds===overlay",js)
   self.assertIn("get active(){return Boolean(themeBlinds?.isConnected);}",js)
- def test_login_blinds_release_before_plugin_startup_finishes(self):
+ def test_entrance_has_no_startup_blinds_and_tracks_plugins(self):
   js=read("web/zerogis-entrance.js")
-  self.assertIn('startupBlinds=createBlinds("zg-entrance-blinds")',js)
-  self.assertIn("startupStop=runBlinds(startupBlinds,",js)
-  self.assertIn("startupBlinds?.remove();startupBlinds=null",js)
-  self.assertIn("introFinished=true",js)
+  self.assertNotIn('startupBlinds=createBlinds("zg-entrance-blinds")',js)
   self.assertIn("syncPlugins(window.GWExtensionLoader?.progress",js)
   self.assertNotIn("zg-entrance-skip",read("web/index.html"))
  def test_themes_geometry_and_gis_core_preserved(self):

@@ -14,7 +14,7 @@
       "title": "综合质检",
       "category": "质检任务",
       "icon": "shield-check",
-      "status": "limited",
+      "status": "ready",
       "target": "quality",
       "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
       "referenceKey": "comprehensive",
@@ -918,7 +918,7 @@
       "group": "质检任务",
       "command": "gis.ref-quality.g1-a1",
       "icon": "shield-check",
-      "status": "limited",
+      "status": "ready",
       "target": "quality",
       "source": "src/zeros/gis/spatial_quality/spatial_quality_group_builders.py",
       "referenceKey": "comprehensive",
@@ -1590,9 +1590,9 @@
     "mainButtons": 21,
     "subItems": 61,
     "commandCount": 82,
-    "real": 0,
+    "real": 1,
     "limited": 0,
-    "placeholder": 68,
+    "placeholder": 67,
     "menus": 14
   }
 }

@@ -22,8 +22,15 @@ def _normalize_exts(exts):
   raw=[str(part).strip() for part in exts]
  out=frozenset(("."+s.lstrip(".")).casefold() for s in raw if s and s.lstrip("."))
  return out or None
+_HIDDEN_NAMES=frozenset(("system volume information","__pycache__","thumbs.db","desktop.ini"))
+def _is_hidden_entry(item):
+ name=str(getattr(item,"name","") or "")
+ if not name:return True
+ if name.startswith((".", "$", "~$")):return True
+ return name.casefold() in _HIDDEN_NAMES
 def _browse_visible(item,mode,allowed_exts=None):
  try:
+  if _is_hidden_entry(item):return False
   suffix=item.suffix.casefold()
   dataset=item.is_dir() and suffix==".gdb"
   if item.is_dir():
@@ -93,8 +100,11 @@ def browse(path=None,mode="data",exts=None):
   project_allowed=os.access(p,os.W_OK)
  except (ValueError,OSError):
   project_allowed=False
+ desktop_dir=Path.home()/"Desktop"
  return {"path":str(p),"parent":str(p.parent) if p!=p.parent else "",
-         "drives":drives(),"workspace":str(wr),"items":items,
+         "drives":drives(),"workspace":str(wr),
+         "desktop":str(desktop_dir) if desktop_dir.is_dir() else "",
+         "items":items,
          "truncated":len(filtered)>350,"mode":mode,
          "createAllowed":p==wr or wr in p.parents,"projectCreateAllowed":project_allowed}
 

@@ -271,7 +271,6 @@ function open(){
  field.onchange=()=>{void updateCoverage();};
  function close(){shell.remove();window.GWInteraction?.dialogClosed?.();}
  shell.querySelectorAll("[data-close]").forEach(btn=>btn.onclick=close);
- shell.addEventListener("pointerdown",event=>{if(event.target===shell)close();});
  let applying=false;
  $("b07-apply").onclick=async()=>{
   if(applying)return;

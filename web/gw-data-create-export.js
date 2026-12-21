@@ -494,7 +494,6 @@
     });
 
     backdrop.querySelectorAll("[data-dce-close]").forEach(b => b.addEventListener("click", close));
-    backdrop.addEventListener("pointerdown", e => { if (e.target === backdrop) close(); });
     backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
 
     renderFieldsTable();
@@ -578,7 +577,6 @@
     });
 
     backdrop.querySelectorAll("[data-dce-close]").forEach(b => b.addEventListener("click", close));
-    backdrop.addEventListener("pointerdown", e => { if (e.target === backdrop) close(); });
     backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
     window.GWUI?.bind?.(backdrop);
     q("#gw-dce-fd-name").focus();
@@ -635,7 +633,6 @@
     });
 
     backdrop.querySelectorAll("[data-dce-close]").forEach(b => b.addEventListener("click", close));
-    backdrop.addEventListener("pointerdown", e => { if (e.target === backdrop) close(); });
     backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
     q("#gw-dce-dir-name").focus();
     q("#gw-dce-dir-name").select();
@@ -829,7 +826,6 @@
     });
 
     backdrop.querySelectorAll("[data-dce-close]").forEach(b => b.addEventListener("click", close));
-    backdrop.addEventListener("pointerdown", e => { if (e.target === backdrop) close(); });
     backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); close(); } });
 
     syncExportUi();

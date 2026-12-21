@@ -801,7 +801,6 @@ function open(initialOptions={}){
     '</div>'+
    '</footer>'+
   '</div>'+
-  '<input id="b07x-preset-file" type="file" accept=".json,.qml,.sld,.xml" hidden>'+
  '</section>';
  document.body.append(div);
  window.GWInteraction?.dialogOpened?.("symbolLibrary");
@@ -1063,7 +1062,6 @@ function open(initialOptions={}){
   div.append(scrim);
   const closeSub=()=>scrim.remove();
   scrim.querySelectorAll("[data-sub-close]").forEach(b=>b.onclick=closeSub);
-  scrim.addEventListener("pointerdown",e=>{if(e.target===scrim)closeSub();});
   scrim.querySelector("[data-sub-ok]").onclick=()=>{
    try{
     if(onConfirm(scrim)!==false)closeSub();
@@ -1242,7 +1240,7 @@ function open(initialOptions={}){
  };
  $("gw-sym-db-add").onclick=()=>{
   if(tagEditActive)return;
-  $("b07x-preset-file").click();
+  void importStylePresetFile();
  };
  $("gw-sym-db-new").onclick=()=>{
   if(tagEditActive)return;
@@ -1354,7 +1352,7 @@ function open(initialOptions={}){
  $("gw-sym-share-btn").onclick=ev=>{
   ev.stopPropagation();
   openPopupMenu($("gw-sym-share-btn"),[
-   {label:"导入样式文件 (JSON / QML / SLD)...",run:()=>$("b07x-preset-file").click()},
+   {label:"导入样式文件 (JSON / QML / SLD)...",run:()=>void importStylePresetFile()},
    {sep:true},
    {label:"导出选中符号 (JSON)...",run:()=>exportSelectedFromLibrary("json")},
    {label:"导出选中符号 (QGIS QML)...",run:()=>exportSelectedFromLibrary("qml")},
@@ -1991,15 +1989,22 @@ function open(initialOptions={}){
  }
  $("b07x-export-qml").onclick=()=>exportXML("qml");
  $("b07x-export-sld").onclick=()=>exportXML("sld");
- $("b07x-import").onclick=()=>$("b07x-preset-file").click();
- $("b07x-preset-file").onchange=async event=>{
+ async function importStylePresetFile(presetPath){
   try{
-   const f=event.target.files?.[0];if(!f)return;
-   if(f.size>131072)throw Error("配置文件不能超过128KiB");
-   const ext=String(f.name||"").split(".").at(-1).toLowerCase();
-   const baseName=String(f.name||"导入样式").replace(/\.[^.]+$/,"").slice(0,40)||"导入样式";
+   const f=await window.GWUI?.pickLocalFile?.({
+    title:"导入样式文件 (JSON / QML / SLD / XML)",
+    allowedExtensions:[".json",".qml",".sld",".xml"],
+    as:"text",
+    maxBytes:131072,
+    presetPath
+   });
+   if(!f)return;
+   if((f.size||0)>131072)throw Error("配置文件不能超过128KiB");
+   const fileName=String(f.name||f.path||"").split(/[\\/]/).pop()||"导入样式";
+   const ext=fileName.split(".").at(-1).toLowerCase();
+   const baseName=fileName.replace(/\.[^.]+$/,"").slice(0,40)||"导入样式";
    if(!["json","qml","sld","xml"].includes(ext))throw Error("仅允许 JSON、QML、SLD 或 XML 样式文件");
-   const value=await f.text();
+   const value=String(f.text||"");
    if(ext==="json"){
     const parsed=JSON.parse(value);
     if(parsed?.schema==="zerogis.symbol-library"&&window.GWB07Library?.importLibrary){
@@ -2028,12 +2033,11 @@ function open(initialOptions={}){
     ?"已导入 ZEROGIS 样式至符号库："+baseName
     :"已导入 "+ext.toUpperCase()+" 符号至符号库："+baseName);
   }catch(e){window.GeoWorkspace?.toast?.("导入样式失败："+e.message,true);}
-  finally{event.target.value="";}
- };
+ }
+ $("b07x-import").onclick=()=>void importStylePresetFile();
 
  div.addEventListener("click",()=>closePopMenu());
  div.querySelectorAll("[data-close]").forEach(btn=>btn.onclick=close);
- div.addEventListener("pointerdown",event=>{if(event.target===div)close();});
 
  renderDbSelect();
  renderTargetLayerSelect();

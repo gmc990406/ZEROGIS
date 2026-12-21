@@ -386,7 +386,10 @@ class ImageLayer extends Base{
  setStyle(o){super.setStyle(o);if(o.opacity!=null&&this.map?.raw?.getLayer(this.id+"-raster"))this.map.raw.setPaintProperty(this.id+"-raster","raster-opacity",o.opacity);return this;}
 }
 class Map{constructor(id,opts={}){this._items=new Set();this._ready=false;this._wait=[];this._identifySerial=0;this.tileFailures=new Set();this.raw=new GL.Map({container:id,style:{version:8,sources:{},layers:[]},center:[118.7735,32.05372],zoom:15,attributionControl:false,maxZoom:22,dragRotate:false,doubleClickZoom:opts.doubleClickZoom!==false,preserveDrawingBuffer:false,fadeDuration:0});
+// Desktop GIS responsive wheel zoom (~0.55 zoom/notch vs MapLibre default 1/450 ~0.18/notch).
+try{this.raw.scrollZoom?.setWheelZoomRate?.(1/180);this.raw.scrollZoom?.setZoomRate?.(1/90);}catch(_){}
 this.dragging={enable:()=>this.raw.dragPan.enable(),disable:()=>this.raw.dragPan.disable()};
+this._installDesktopPan();
 this.raw.on("load",()=>{this._ready=true;this._wait.splice(0).forEach(fn=>fn());scheduleLoadStatus();});
 const failureKey=e=>(e.sourceId||"map")+"|"+(e.tile?.tileID?.key??"source");
 this.raw.on("error",e=>{
@@ -409,6 +412,43 @@ for(const event of ["sourcedataloading","sourcedata","idle","zoomend","moveend"]
  this.raw.on(event,scheduleLoadStatus);
 this.raw.on("click",e=>this.pick(e));
 this.clearHeldFrame=installFrameHold(this.raw);}
+_installDesktopPan(){
+ const container=this.raw?.getContainer?.();if(!container)return;
+ let midDrag=null,spaceActive=false,spaceRestoredDrag=false;
+ container.addEventListener("mousedown",e=>{
+  if(e.button!==1)return;
+  e.preventDefault();
+  midDrag={x:e.clientX,y:e.clientY,prevCursor:container.style.cursor};
+  container.style.cursor="grabbing";
+ });
+ window.addEventListener("mousemove",e=>{
+  if(!midDrag)return;
+  const dx=midDrag.x-e.clientX,dy=midDrag.y-e.clientY;
+  midDrag.x=e.clientX;midDrag.y=e.clientY;
+  if(dx||dy)this.raw.panBy([dx,dy],{animate:false});
+ });
+ const endMid=()=>{if(!midDrag)return;container.style.cursor=midDrag.prevCursor||"";midDrag=null;};
+ window.addEventListener("mouseup",e=>{if(e.button===1)endMid();});
+ window.addEventListener("blur",endMid);
+ const isTyping=t=>Boolean(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable));
+ window.addEventListener("keydown",e=>{
+  if(e.code!=="Space"||e.repeat||spaceActive||isTyping(e.target))return;
+  if(document.querySelector(".gw-modal:not([hidden]),.gw-dialog:not([hidden])"))return;
+  spaceActive=true;
+  const wasEnabled=Boolean(this.raw.dragPan?.isEnabled?.());
+  spaceRestoredDrag=!wasEnabled;
+  if(!wasEnabled)this.raw.dragPan?.enable?.();
+  container.classList.add("gw-space-pan");
+ });
+ const endSpace=()=>{
+  if(!spaceActive)return;
+  spaceActive=false;
+  container.classList.remove("gw-space-pan");
+  if(spaceRestoredDrag){this.raw.dragPan?.disable?.();spaceRestoredDrag=false;}
+ };
+ window.addEventListener("keyup",e=>{if(e.code==="Space")endSpace();});
+ window.addEventListener("blur",endSpace);
+}
 clearTileFailures(source){
  if(source){for(const key of this.tileFailures)if(key.startsWith(source+"|"))this.tileFailures.delete(key);}
  else this.tileFailures.clear();

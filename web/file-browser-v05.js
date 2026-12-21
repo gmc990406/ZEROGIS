@@ -6,7 +6,28 @@
 const $=id=>document.getElementById(id), esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&quot;"}[c]));
 const g=()=>window.GeoWorkspace, api=(path,opts)=>window.GWSystem.api(path,opts);
 let dialog=null,requestSequence=0,current=null,selected=[],selectionLayer=null,history=[],index=-1,create=false,save=false,callback=null,lastFileIndex=-1,opening=false,importAttempt=0,allowedExtensions=null,maxFiles=0,partialBatch=false;
- const metadataCache=new Map();let metadataTicket=0,cancelLayerChoice=null,pathInputMode=false,pathOwnerDocument=null,pathSelectionApplied=false;
+ const metadataCache=new Map();
+const LAST_DIR_KEY="zerogis.filebrowser.lastDir";
+let lastBrowseDir=(()=>{try{return sessionStorage.getItem(LAST_DIR_KEY)||"";}catch(_){return "";}})();
+function rememberBrowseDir(dir){
+ const v=String(dir||"").trim();
+ if(!v)return;
+ lastBrowseDir=v;
+ try{sessionStorage.setItem(LAST_DIR_KEY,v);}catch(_){}
+}
+function sortTreeFolders(items){
+ const PRIORITY=new Map([["desktop",0],["桌面",0],["documents",1],["downloads",2],["users",3]]);
+ return [...items].sort((a,b)=>{
+  const an=String(a.name||""),bn=String(b.name||"");
+  const aDot=an.startsWith(".")||an.startsWith("$")?1:0;
+  const bDot=bn.startsWith(".")||bn.startsWith("$")?1:0;
+  if(aDot!==bDot)return aDot-bDot;
+  const ap=PRIORITY.has(an.toLowerCase())?PRIORITY.get(an.toLowerCase()):99;
+  const bp=PRIORITY.has(bn.toLowerCase())?PRIORITY.get(bn.toLowerCase()):99;
+  if(ap!==bp)return ap-bp;
+  return an.localeCompare(bn,"zh-CN",{sensitivity:"base"});
+ });
+}let metadataTicket=0,cancelLayerChoice=null,pathInputMode=false,pathOwnerDocument=null,pathSelectionApplied=false;
 function normalizeExtensions(values){
  if(!Array.isArray(values)||!values.length)return null;
  const normalized=new Set(values.map(value=>String(value).trim().toLowerCase().replace(/^\./,"")).filter(Boolean));
@@ -59,7 +80,7 @@ function row(item){
  const typ=item.folder?"目录":item.dataset?"GDB":item.type==="raster"?"栅格影像":(item.name.split(".").at(-1)||"数据").toUpperCase();
  el.innerHTML='<span class="gw-check" aria-hidden="true"></span><span class="gw-exp-icon">'+(item.folder?"📁":item.dataset?"▤":item.type==="raster"?"▧":"▤")+'</span><span class="gw-exp-name"></span><span class="gw-exp-type"></span><span class="gw-exp-size"></span>';
  el.querySelector(".gw-exp-name").textContent=item.name;el.querySelector(".gw-exp-type").textContent=typ;
- el.querySelector(".gw-exp-size").textContent=item.size==null?"":item.size<1024?item.size+" B":(item.size/1024).toFixed(1)+" KB";
+ el.querySelector(".gw-exp-size").textContent=(v=>{if(v==null||!Number.isFinite(Number(v)))return "";const n=Number(v);return n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":n<1073741824?(n/1048576).toFixed(1)+" MB":(n/1073741824).toFixed(2)+" GB";})(item.size);
  el.onclick=e=>{pathSelectionApplied=false;
   if(item.folder){selected=[];lastFileIndex=-1;refreshFileSelection();return;}
   if(!selectable)return;
@@ -81,7 +102,15 @@ function row(item){
  };
  el.dataset.folder=String(item.folder);
   el.setAttribute("aria-pressed","false");
- el.ondblclick=()=>item.folder?navigate(item.path):(!create&&selectable&&openSelected());
+ el.ondblclick=()=>{
+  if(item.folder){navigate(item.path);return;}
+  if(!create&&selectable){
+   pathSelectionApplied=false;
+   selected=[item.path];
+   refreshFileSelection();
+   void openSelected();
+  }
+ };
 
  return el;
 }
@@ -131,7 +160,7 @@ function refreshFileSelection(){
  const btn=dialog.querySelector("#gw-select");if(btn&&!create)btn.disabled=!selected.length;
  const all=dialog.querySelector("#gw-all-files");
  if(all){
-  const rows=[...dialog.querySelectorAll(".gw-explorer-row[data-folder='false']:not(:disabled)")];
+  const rows=[...dialog.querySelectorAll(".gw-explorer-row[data-folder='false']:not(:disabled)")].filter(n=>!n.hidden);
   all.textContent=rows.length>0&&rows.every(n=>selected.includes(n.dataset.file))?"取消全选":"全选";
   all.disabled=!rows.length||create;
  }
@@ -141,14 +170,33 @@ function render(list,updateHistory=true){
  current=list;const path=list.path;
  $("gw-address").value=path;breadcrumb(path);
  const nav=$("gw-tree");nav.replaceChildren();
+ rememberBrowseDir(path);
  const top=document.createElement("div");top.className="gw-tree-title";top.textContent="此电脑";nav.append(top);
- list.drives.forEach(d=>nav.append(node(d,d,0,d.toLowerCase()===path.slice(0,3).toLowerCase())));
- nav.append(node("本地示例数据目录",list.workspace,0,path.toLowerCase().startsWith(list.workspace.toLowerCase())));
- const sep=document.createElement("div");sep.className="gw-tree-title";sep.textContent="当前目录";nav.append(sep);
- const fragments=path.split(/[\\/]/).filter(Boolean);let accumulated=fragments[0]?.includes(":")?fragments[0]+"\\":"/";
- for(let i=1;i<fragments.length;i++){accumulated+=fragments[i]+"\\";nav.append(node(fragments[i],accumulated,Math.min(i-1,4),i===fragments.length-1));}
- for(const x of list.items.filter(x=>x.folder).slice(0,35))nav.append(node(x.name,x.path,Math.min(4,fragments.length),false));
- const body=$("gw-entries");body.replaceChildren();
+ const fragments=path.split(/[\\/]/).filter(Boolean);
+ const activeDrive=(fragments[0]&&fragments[0].includes(":"))?(fragments[0]+"\\").toLowerCase():"";
+ const subFolders=sortTreeFolders(list.items.filter(x=>x.folder)).slice(0,500);
+ const appendExpandedHierarchy=(baseDepth)=>{
+  let accumulated=fragments[0]?.includes(":")?fragments[0]+"\\":"/";
+  for(let i=1;i<fragments.length;i++){
+   accumulated+=fragments[i]+"\\";
+   nav.append(node(fragments[i],accumulated,Math.min(baseDepth+i-1,4),i===fragments.length-1));
+  }
+  const childDepth=Math.min(4,baseDepth+Math.max(0,fragments.length-1));
+  for(const x of subFolders)nav.append(node(x.name,x.path,childDepth,false));
+ };
+ let expandedInDrive=false;
+ list.drives.forEach(d=>{
+  const isActiveDrive=d.toLowerCase()===activeDrive;
+  nav.append(node(d,d,0,isActiveDrive&&fragments.length<=1));
+  if(isActiveDrive){expandedInDrive=true;appendExpandedHierarchy(1);}
+ });
+ nav.append(node("本地示例数据目录",list.workspace,0,path.toLowerCase()===list.workspace.toLowerCase()));
+ if(list.desktop)nav.append(node("桌面",list.desktop,0,path.toLowerCase()===list.desktop.toLowerCase()));
+ if(!expandedInDrive){
+  const sep=document.createElement("div");sep.className="gw-tree-title";sep.textContent="当前目录";nav.append(sep);
+  appendExpandedHierarchy(0);
+ }
+ const body=$("gw-entries");body.replaceChildren();const flt=$("gw-exp-filter-input");if(flt)flt.value="";
  const files=list.items;
  if(!files.length)body.innerHTML='<div class="gw-empty-state">'+(allowedExtensions?'这个目录没有匹配格式（'+esc(allowedLabel())+'）的文件':'这个目录没有匹配的空间数据文件')+'</div>';
  files.forEach(it=>body.append(row(it)));
@@ -166,8 +214,8 @@ function render(list,updateHistory=true){
  }
  $("gw-back").disabled=index<=0;$("gw-next").disabled=index>=history.length-1;
 }
-async function navigate(path,update=true){
- if(!dialog)return;
+async function navigate(path,update=true,silent=false){
+ if(!dialog)return false;
  cancelLayerChoice?.();
  importAttempt++;opening=false;
  const request=++requestSequence;
@@ -178,53 +226,123 @@ async function navigate(path,update=true){
  try{
   const extParam=allowedExtensions&&!create?"&exts="+encodeURIComponent([...allowedExtensions].map(e=>"."+e).join(",")):"";
   const result=await api("/api/fs/list?path="+encodeURIComponent(path||"")+extParam);
-  if(request!==requestSequence||!dialog)return;
+  if(request!==requestSequence||!dialog)return false;
   render(result,update);
- }catch(ex){g()?.toast?.("目录浏览失败："+ex.message,true);}
+  return true;
+ }catch(ex){if(!silent)g()?.toast?.("目录浏览失败："+ex.message,true);return false;}
 }
 async function pickLayer(path,stale){
  const r=await api("/api/fs/layers?path="+encodeURIComponent(path));
  if(stale())return [];
- const names=r.layers||[];
- if(!names.length)throw Error("数据源没有可导入的图层");
- if(names.length===1)return [names[0].name];
+ const rawNames=r.layers||[];
+ if(!rawNames.length)throw Error("数据源没有可导入的图层");
+ if(rawNames.length===1)return [rawNames[0].name];
+ const isSpatial=it=>{const gm=String(it?.geometry||"").trim().toLowerCase();return Boolean(gm&&gm!=="none"&&gm!=="null"&&gm!=="unknown"&&!gm.includes("属性"));};
+ const iconFor=it=>{
+  if(!isSpatial(it))return {glyph:"▦",cls:"is-table",label:"属性表"};
+  const gm=String(it.geometry||"").toLowerCase();
+  if(gm.includes("point"))return {glyph:"●",cls:"is-point",label:"点"};
+  if(gm.includes("line"))return {glyph:"╱",cls:"is-line",label:"线"};
+  return {glyph:"▰",cls:"is-poly",label:"面"};
+ };
+ const normSrc=p=>String(p||"").trim().replace(/[\\/]+/g,"\\").toLowerCase();
+ const curPathNorm=normSrc(path);
+ const loadedSet=new Set((window.GeoWorkspace?.state?.layers||[]).filter(l=>normSrc(l.sourcePath||l.source?.path)===curPathNorm).map(l=>String(l.sourceLayer||l.name||"").trim().toLowerCase()));
+ const spatialItems=rawNames.filter(isSpatial);
+ const tableItems=rawNames.filter(it=>!isSpatial(it));
+ const ordered=[...spatialItems,...tableItems];
  return await new Promise((resolve,reject)=>{
-  const dlg=document.createElement("div");dlg.className="gw-layer-chooser";
-  dlg.innerHTML='<div class="gw-layer-inner"><header><strong>选择数据源中的图层或表（勾选多个图层）</strong><small>驱动 '+esc(r.driver)+'</small></header><div id="gw-layer-rows"></div><footer><span id="gw-layer-counter">已选 0 项</span><button id="gw-layer-all" class="gw-btn" type="button">全选</button><button id="gw-layer-cancel" class="gw-btn">取消</button><button id="gw-layer-ok" class="gw-btn gw-primary" disabled>导入选中图层</button></footer></div>';
+  const srcName=String(path||"").replace(/[\\/]+$/,"").split(/[\\/]/).pop()||"数据源";const dlg=document.createElement("div");dlg.className="gw-layer-chooser";
+  const summaryMeta=srcName+' · 驱动 '+r.driver+' · 空间 '+spatialItems.length+' / 表 '+tableItems.length;
+  dlg.innerHTML='<div class="gw-layer-inner"><header><div><strong>选择数据源中的图层或表</strong><small title="'+esc(path)+'">'+esc(summaryMeta)+'</small></div></header><div class="gw-layer-toolbar"><input id="gw-layer-filter" type="search" placeholder="筛选图层名或几何类型..." aria-label="筛选图层"><div class="gw-layer-quick">'+(spatialItems.length?'<button id="gw-layer-only-spatial" class="gw-layer-chip" type="button">仅选空间 ('+spatialItems.length+')</button>':'')+(tableItems.length?'<button id="gw-layer-only-table" class="gw-layer-chip" type="button">仅选属性表 ('+tableItems.length+')</button>':'')+'</div></div><div id="gw-layer-rows"></div><footer><span id="gw-layer-counter">已选 0 项</span><div class="gw-layer-footer-btns"><button id="gw-layer-all" class="gw-btn" type="button">全选</button><button id="gw-layer-cancel" class="gw-btn" type="button">取消</button><button id="gw-layer-ok" class="gw-btn gw-primary" type="button" disabled>导入选中图层</button></div></footer></div>';
   dialog.querySelector(".gw-explorer").append(dlg);
   const wrap=dlg.querySelector("#gw-layer-rows");
-  let chosen=new Set(),anchor=0;
+  let chosen=new Set(),anchor=-1;
+  const visibleRowEls=()=>[...wrap.querySelectorAll(".gw-layer-row")].filter(el=>!el.hidden);
   function update(){
    wrap.querySelectorAll(".gw-layer-row").forEach(el=>{
     const active=chosen.has(el.dataset.layerName);
     el.classList.toggle("selected",active);
     el.setAttribute("aria-pressed",String(active));el.setAttribute("aria-selected",String(active));
    });
-   dlg.querySelector("#gw-layer-counter").textContent="已选 "+chosen.size+" 项";
-   dlg.querySelector("#gw-layer-all").textContent=chosen.size===names.length?"取消全选":"全选";
+   let spCount=0,tbCount=0;
+   ordered.forEach(it=>{if(chosen.has(it.name)){if(isSpatial(it))spCount++;else tbCount++;}});
+   const parts=[];if(spCount)parts.push("空间 "+spCount);if(tbCount)parts.push("表 "+tbCount);
+   dlg.querySelector("#gw-layer-counter").textContent="已选 "+chosen.size+" 项"+(parts.length?"（"+parts.join("，")+"）":"");
+   const vis=visibleRowEls();
+   const allVis=vis.length>0&&vis.every(el=>chosen.has(el.dataset.layerName));
+   dlg.querySelector("#gw-layer-all").textContent=allVis?"取消全选":"全选";
    dlg.querySelector("#gw-layer-ok").disabled=!chosen.size;
   }
-  names.forEach((it,i)=>{
-   const b=document.createElement("button");b.type="button";b.className="gw-layer-row";
-   b.dataset.layerName=it.name;b.setAttribute("aria-pressed","false");
-   b.innerHTML='<span class="gw-check" aria-hidden="true"></span><span class="gw-layer-icon">▦</span><span class="gw-layer-name"></span><small></small>';
-   b.querySelector(".gw-layer-name").textContent=it.name;
-   b.querySelector("small").textContent=it.geometry||"属性数据表";
-   b.onclick=e=>{
-    if(e.shiftKey){const a=Math.min(anchor,i),z=Math.max(anchor,i);for(let j=a;j<=z;j++)chosen.add(names[j].name);}
-    else{if(chosen.has(it.name))chosen.delete(it.name);else chosen.add(it.name);anchor=i;}
+  function appendGroup(title,items,startIdx){
+   if(!items.length)return;
+   const head=document.createElement("div");head.className="gw-layer-group-head";
+   head.textContent=title+" ("+items.length+")";
+   wrap.append(head);
+   items.forEach((it,offset)=>{
+    const idx=startIdx+offset;
+    const b=document.createElement("button");b.type="button";b.className="gw-layer-row";
+    b.dataset.layerName=it.name;b.dataset.layerKind=isSpatial(it)?"spatial":"table";b.dataset.orderIndex=String(idx);
+    b.setAttribute("aria-pressed","false");
+    const ic=iconFor(it);
+    const already=loadedSet.has(String(it.name||"").trim().toLowerCase());
+    b.innerHTML='<span class="gw-check" aria-hidden="true"></span><span class="gw-layer-icon '+ic.cls+'" title="'+ic.label+'">'+ic.glyph+'</span><span class="gw-layer-name"></span>'+(already?'<span class="gw-layer-loaded-tag">已在地图</span>':'')+'<small></small>';
+    b.querySelector(".gw-layer-name").textContent=it.name;
+    b.querySelector("small").textContent=(it.geometry||"属性数据表")+(Number.isFinite(it.count)?" · "+it.count.toLocaleString()+" 条":"");
+    b.onclick=e=>{
+     const vis=visibleRowEls();
+     const curVisIdx=vis.indexOf(b);
+     if(e.shiftKey&&anchor>=0&&curVisIdx>=0){
+      const a=Math.min(anchor,curVisIdx),z=Math.max(anchor,curVisIdx);
+      for(let j=a;j<=z;j++)chosen.add(vis[j].dataset.layerName);
+     }else{
+      if(chosen.has(it.name))chosen.delete(it.name);else chosen.add(it.name);
+      anchor=curVisIdx;
+     }
+     update();
+    };
+    wrap.append(b);
+   });
+  }
+  appendGroup("矢量空间图层",spatialItems,0);
+  appendGroup("属性数据表",tableItems,spatialItems.length);
+  const lflt=dlg.querySelector("#gw-layer-filter");
+  if(lflt){
+   lflt.oninput=()=>{
+    const q=(lflt.value||"").trim().toLowerCase();
+    wrap.querySelectorAll(".gw-layer-row").forEach(rowEl=>{
+     const nm=(rowEl.dataset.layerName||"").toLowerCase();
+     const gm=(rowEl.querySelector("small")?.textContent||"").toLowerCase();
+     rowEl.hidden=Boolean(q&&!nm.includes(q)&&!gm.includes(q));
+    });
+    wrap.querySelectorAll(".gw-layer-group-head").forEach(h=>{
+     let next=h.nextElementSibling,anyVis=false;
+     while(next&&!next.classList.contains("gw-layer-group-head")){
+      if(next.classList.contains("gw-layer-row")&&!next.hidden){anyVis=true;break;}
+      next=next.nextElementSibling;
+     }
+     h.hidden=!anyVis;
+    });
     update();
    };
-   wrap.append(b);
-  });
-  dlg.querySelector("#gw-layer-all").onclick=()=>{chosen=chosen.size===names.length?new Set():new Set(names.map(n=>n.name));update();};
+  }
+  const btnSpatial=dlg.querySelector("#gw-layer-only-spatial");
+  if(btnSpatial)btnSpatial.onclick=()=>{chosen=new Set(spatialItems.map(x=>x.name));update();};
+  const btnTable=dlg.querySelector("#gw-layer-only-table");
+  if(btnTable)btnTable.onclick=()=>{chosen=new Set(tableItems.map(x=>x.name));update();};
+  dlg.querySelector("#gw-layer-all").onclick=()=>{
+   const vis=visibleRowEls().map(x=>x.dataset.layerName);
+   const allVis=vis.length>0&&vis.every(n=>chosen.has(n));
+   if(allVis)vis.forEach(n=>chosen.delete(n)); else vis.forEach(n=>chosen.add(n));
+   update();
+  };
   const cancel=()=>{if(cancelLayerChoice===cancel)cancelLayerChoice=null;dlg.remove();reject(Error("取消图层选择"));};
   cancelLayerChoice=cancel;
   dlg.querySelector("#gw-layer-cancel").onclick=cancel;
   dlg.querySelector("#gw-layer-ok").onclick=()=>{
    if(stale())return cancel();
    if(!chosen.size)return g().toast("至少选择一个图层",true);
-   const arr=names.map(x=>x.name).filter(x=>chosen.has(x));
+   const arr=ordered.map(x=>x.name).filter(x=>chosen.has(x));
    if(cancelLayerChoice===cancel)cancelLayerChoice=null;
    dlg.remove();resolve(arr);
   };
@@ -257,7 +375,8 @@ async function openSelected(){
    if(tasks.length>64)throw Error("每批最多添加 64 个内部图层，请减少选择");
    ownerDialog.hidden=true;
    await window.GWSystem.loadFiles(tasks,{callback,prepare:async w=>{
-    if(tasks.length>1||pathInputMode){
+    const singleVerifiedContainer=!pathInputMode&&tasks.length>1&&new Set(tasks.map(t=>t.path)).size===1&&tasks.every(t=>Boolean(t.layer));
+    if((tasks.length>1&&!singleVerifiedContainer)||pathInputMode){
      w.step("正在校验文件路径、格式与内部图层");
      const preview=await api("/api/fs/inspect-batch",{method:"POST",data:{sources:tasks}});
      if(stale())return false;
@@ -338,14 +457,13 @@ function open(opts={}){
  '<section class="gw-exp-content"><div class="gw-exp-toolbar"><button id="gw-back" title="后退">‹</button><button id="gw-next" title="前进">›</button><button id="gw-up" title="上级">↑</button>'+
  '<div id="gw-breadcrumb" class="gw-breadcrumb"></div></div><div class="gw-exp-address"><span>路径</span><input id="gw-address" aria-label="当前目录路径，回车导航" placeholder="输入本机目录路径后按 Enter"></div>'+
  (pathInputMode?'<div class="gw-path-controls"><div class="gw-path-head"><div class="gw-path-title-group"><label for="gw-path-input">批量添加路径</label><span class="gw-path-badge">每行一个 · 最多 64 条</span></div><div class="gw-path-actions"><button id="gw-path-clear" class="gw-btn" type="button">清空</button><button id="gw-path-apply" class="gw-btn gw-primary" type="button">确认路径</button></div></div><textarea id="gw-path-input" rows="3" aria-label="本机数据路径" placeholder="每行粘贴一个本机完整路径，例如：&#10;D:\\data\\roads.shp&#10;D:\\data\\demo.gdb"></textarea><small class="gw-path-hint">支持 GeoJSON / SHP / TIF 及 .gdb / .gpkg 容器，确认后可继续选择内部图层。</small></div>':'')+
- '<div class="gw-exp-filter"><div class="gw-filter-name"><button id="gw-all-files" class="gw-btn gw-select-all" type="button">全选</button><strong>名称</strong></div><span>数据类型</span><span>大小</span></div><div id="gw-entries" class="gw-exp-entries"></div>'+
+ '<div class="gw-exp-filter"><div class="gw-filter-name"><button id="gw-all-files" class="gw-btn gw-select-all" type="button">全选</button><strong>名称</strong><input id="gw-exp-filter-input" type="search" placeholder="筛选当前目录..." aria-label="筛选当前目录" style="margin-left:8px;max-width:190px;height:24px;padding:0 8px;border-radius:6px;border:1px solid var(--gw-line,#cbd8e4);background:var(--gw-input,#f8fafc);color:var(--gw-text,#24394e);font-size:12px;"></div><span>数据类型</span><span>大小</span></div><div id="gw-entries" class="gw-exp-entries"></div>'+
  '<div class="gw-exp-status"><span id="gw-count"></span><span id="gw-new-parent"></span></div>'+
  '<div class="gw-selected"><span id="gw-file-name">未选择文件</span><span id="gw-file-kind">—</span></div>'+
  '<div id="gw-save-form" class="gw-create-controls" hidden><label>创建类型 <select id="gw-kind"><option value="geojson">GeoJSON 空空间数据</option><option value="folder">文件夹</option></select></label><label>文件名 <input id="gw-filename" maxlength="100" placeholder="例如：项目.geojson"></label></div></section></main>'+
  '<footer class="gw-dialog-foot"><button id="gw-cancel" class="gw-btn">取消</button><button id="gw-select" class="gw-btn gw-primary">'+(save?"保存数据":create?"创建":"打开所选数据")+'</button></footer></section>';
  document.body.append(el);dialog=el;
  el.querySelector("#gw-close").onclick=el.querySelector("#gw-cancel").onclick=close;
- el.addEventListener("pointerdown",e=>{if(e.target===el)close();});
  // Explicit scroll routing: embedded WebView2 must scroll the hovered explorer pane.
  el.addEventListener("wheel",e=>{
   const pane=e.target.closest("#gw-tree,#gw-entries,.gw-layer-inner");
@@ -374,22 +492,43 @@ function open(opts={}){
    }catch(error){selected=[];refreshFileSelection();g().toast(error.message,true);}
   };
  }
+ const expFilter=$("gw-exp-filter-input");
+ if(expFilter){
+  expFilter.oninput=()=>{
+   const q=(expFilter.value||"").trim().toLowerCase();
+   let shown=0;
+   dialog.querySelectorAll(".gw-explorer-row").forEach(r=>{
+    const name=(r.querySelector(".gw-exp-name")?.textContent||"").toLowerCase();
+    const typ=(r.querySelector(".gw-exp-type")?.textContent||"").toLowerCase();
+    const ok=!q||name.includes(q)||typ.includes(q);
+    r.hidden=!ok;
+    if(ok)shown++;
+   });
+   if(current)$("gw-count").textContent=(q?"匹配 "+shown+" / ":"")+current.items.length+" 项"+(current.truncated?"（仅显示前 350 项）":"");
+   refreshFileSelection();
+  };
+ }
  $("gw-select").onclick=submit;
  $("gw-all-files").onclick=()=>{pathSelectionApplied=false;
-  const rows=[...dialog.querySelectorAll(".gw-explorer-row[data-folder='false']:not(:disabled)")];
+  const rows=[...dialog.querySelectorAll(".gw-explorer-row[data-folder='false']:not(:disabled)")].filter(n=>!n.hidden);
   const all=rows.length>0&&rows.every(n=>selected.includes(n.dataset.file));
   selected=all?[]:rows.map(n=>n.dataset.file);
   lastFileIndex=rows.length-1;refreshFileSelection();
  };
  if(save){$("gw-kind").value="geojson";$("gw-filename").value="空间成果.geojson";$("gw-kind").disabled=true;}
  window.GWInteraction?.dialogOpened(owner);
- navigate("");
+ const startDir=(!create&&!save)?(opts?.initialPath||lastBrowseDir||""):(opts?.initialPath||"");
+ if(startDir){
+  void navigate(startDir,true,true).then(ok=>{
+   if(!ok&&dialog){lastBrowseDir="";try{sessionStorage.removeItem(LAST_DIR_KEY);}catch(_){}void navigate("",true);}
+  });
+ }else{void navigate("",true);}
 }
 document.addEventListener("keydown",e=>{
  if(!dialog||dialog.hidden)return;
  if(!create&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="a"&&!["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)){
   e.preventDefault();
-  const rows=[...dialog.querySelectorAll(".gw-explorer-row[data-folder='false']:not(:disabled)")];
+  const rows=[...dialog.querySelectorAll(".gw-explorer-row[data-folder='false']:not(:disabled)")].filter(n=>!n.hidden);
   pathSelectionApplied=false;selected=rows.map(n=>n.dataset.file);lastFileIndex=rows.length-1;
   refreshFileSelection();return;
  }

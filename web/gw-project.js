@@ -197,7 +197,6 @@ function openDialog(title,command){
  function close(){if(closed)return;closed=true;backdrop.remove();window.GWInteraction?.dialogClosed?.();}
  const dismiss=()=>{backdrop._gwDismiss?.();close();};
  closer.onclick=dismiss;
- backdrop.addEventListener("pointerdown",event=>{if(event.target===backdrop)dismiss();});
  backdrop.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();dismiss();}});
  return {backdrop,body,foot,close,section};
 }
@@ -282,8 +281,8 @@ function chooseProjectPath(mode){
   const finish=value=>{if(settled)return;settled=true;dlg.close();resolve(value);};
   dlg.backdrop._gwDismiss=()=>finish(null);
   dlg.body.append(el("p","gw-hint",save
-   ?"另存为 .zgis 加密工程。同盘数据按工程位置保存相对路径；不会自动复制数据。"
-   :"支持 .zgis 加密工程和旧版 .zgproj.json 只读导入。"));
+   ?"另存为 .zgis 便携工程（默认无需密码）。同盘数据按工程位置保存相对路径；不会自动复制数据。"
+   :"支持 .zgis 便携/加密工程及旧版 .zgproj.json 只读导入。"));
   const pathRow=document.createElement("div");pathRow.className="gw-path-row";
   const up=el("button","gw-btn","↑ 上级");up.type="button";
   const pathInput=document.createElement("input");pathInput.setAttribute("aria-label","当前目录");
@@ -380,8 +379,8 @@ async function doSaveAs(preselected=null){
   if(!/\.zgis$/i.test(String(picked||""))){
    toast("只能另存为 .zgis",true);return {ok:false,code:"PROJECT_PATH_UNSAFE"};
   }
-  const password=preselected?.password||await askProjectPassword(true);
-  if(!password)return {ok:false,code:"PROJECT_SAVE_AS_CANCELLED"};
+  const password=typeof preselected?.password==="string"&&preselected.password?preselected.password:"";
+  const removePwd=preselected?.remove_password===true||preselected?.encrypt===false;
   const built=buildEnvelope();
   showWarnings(built.warnings);
   const frozen=session.generation;
@@ -389,7 +388,10 @@ async function doSaveAs(preselected=null){
   built.envelope.generation=frozen;
   const saved=await window.GWSystem.blocking("正在另存工程","bar",async wait=>{
    wait.step("校验",0);wait.step("写临时文件");
-   const response=await post("/api/project/save-as",{path:picked,project:built.envelope,overwrite,password});
+   const reqBody={path:picked,project:built.envelope,overwrite};
+   if(password)reqBody.password=password;
+   else if(removePwd)reqBody.remove_password=true;
+   const response=await post("/api/project/save-as",reqBody);
    wait.step("重验");wait.step("替换",100);return response;
   });
   return acceptSave(saved,frozen,picked);
@@ -472,15 +474,16 @@ async function ensureMapSession(){
    return {ok:false,code:"PROJECT_PATH_UNSAFE"};
   }
   if(spec?.parent){
-   const password=spec.password||await askProjectPassword(true);
-   if(!password)return {ok:false,code:"PROJECT_PASSWORD_REQUIRED"};
+   const password=typeof spec.password==="string"&&spec.password?spec.password:"";
    // The server creates one dedicated folder and file transactionally.
    const result=await window.GWSystem.blocking("正在新建工程目录","bar",async wait=>{
     wait.step("检查目录和名称",0);
-    const reply=await post("/api/project/create-in-folder",{name,parent:String(spec.parent),decision:"discard",password});
+    const reqBody={name,parent:String(spec.parent),decision:"discard"};
+    if(password)reqBody.password=password;
+    const reply=await post("/api/project/create-in-folder",reqBody);
     const newProject=reply.project||{};
     bindSession({project_id:newProject.project_id,name:newProject.name||name,
-     file_path:reply.file_path||"",is_new:false,is_dirty:false,
+     file_path:reply.file_path||"",is_new:false,is_dirty:false,encrypted:Boolean(reply.encrypted),
      generation:Number.isInteger(newProject.generation)?newProject.generation:1,
      savedGeneration:Number.isInteger(newProject.generation)?newProject.generation:1,saved_at:newProject.saved_at||""});
     wait.step("已创建工程文件");
@@ -521,29 +524,36 @@ async function open(selectedPath=null){
   if(!/\.(?:zgis|zgproj\.json)$/i.test(String(picked))){
    toast("请选择 .zgis 或旧版工程文件",true);return {ok:false,code:"PROJECT_SCHEMA_INVALID"};
   }
-  const encrypted=/\.zgis$/i.test(String(picked));
-  const password=encrypted?(typeof selectedPath==="object"&&selectedPath?.password?selectedPath.password:await askProjectPassword(false)):null;
-  if(encrypted&&!password)return {ok:false,code:"PROJECT_PASSWORD_REQUIRED"};
-  // The server validates and opens a replacement before retiring the old project.
-  // Never discard the old session first: a missing recent file must not lose it.
-  // Validation and every restored layer stay on this one bar. Closing it
-  // before restore made each layer open its own "正在添加数据" dialog.
-  const opened=await window.GWSystem.blocking("正在打开工程","bar",async wait=>{
+  const isZgis=/\.zgis$/i.test(String(picked));
+  let password=(typeof selectedPath==="object"&&typeof selectedPath?.password==="string"&&selectedPath.password)?selectedPath.password:"";
+  const runOpen=async pwd=>window.GWSystem.blocking("正在打开工程","bar",async wait=>{
    wait.step("正在校验工程文件",0);
-   const response=await post("/api/project/open",{path:picked,decision:"discard",...(encrypted?{password}:{})});
+   const reqBody={path:picked,decision:"discard"};
+   if(pwd)reqBody.password=pwd;
+   const response=await post("/api/project/open",reqBody);
    const project=response.project||{};
    bindSession({project_id:project.project_id,name:project.name||"",file_path:response.file_path||picked,
-    is_new:false,is_dirty:Boolean(response.is_dirty),
+    is_new:false,is_dirty:Boolean(response.is_dirty),encrypted:Boolean(response.encrypted),
     generation:Number.isInteger(project.generation)?project.generation:1,
     savedGeneration:Number.isInteger(project.generation)?project.generation:1,saved_at:project.saved_at||""});
    wait.step("正在恢复地图");
    const warnings=await restoreServerProject(project,picked,wait);
    const missing=(warnings||[]).some(item=>item?.code==="PROJECT_SOURCE_MISSING");
    wait.step(missing?"已打开，部分图层未载入":"工程已打开",100);
-   return {project,warnings};
+   return {project,warnings,encrypted:Boolean(response.encrypted)};
   });
+  let opened;
+  try{
+   opened=await runOpen(password);
+  }catch(err){
+   if(isZgis&&!password&&codeOf(err)==="PROJECT_PASSWORD_REQUIRED"){
+    password=await askProjectPassword(false);
+    if(!password)return {ok:false,code:"PROJECT_CLOSE_CANCELLED"};
+    opened=await runOpen(password);
+   }else{throw err;}
+  }
   showWarnings(opened.warnings);
-  toast(encrypted?"加密工程已解密打开":"已只读导入旧版工程，请另存为 .zgis");
+  toast(opened.encrypted?"加密工程已解密打开":(isZgis?"工程已打开":"已只读导入旧版工程，请另存为 .zgis"));
   return {ok:true,project:opened.project,warnings:opened.warnings};
  });
 }
@@ -615,7 +625,7 @@ async function requestHostClose(){
    backdrop.addEventListener("click",ev=>{
     const act=ev.target.closest("[data-act]")?.dataset.act;
     if(act==="confirm")done(true);
-    else if(act==="cancel"||ev.target===backdrop)done(false);
+    else if(act==="cancel")done(false);
    });
    document.body.append(backdrop);
   });

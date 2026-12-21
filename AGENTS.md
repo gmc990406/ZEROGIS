@@ -1,5 +1,7 @@
 # GeoWorkspace Studio: mandatory development rules (UI Design System v1.0)
 - **Single Authoritative Version (`release\GeoWorkspaceStudio.exe`)**: Regardless of which AI or workflow performs development, there is only ONE final, authoritative version for use and testing: `C:\Users\Administrator\Desktop\test\Web+WebGIS+WPF+QGIS+MVVM+Python\release\GeoWorkspaceStudio.exe` (backed by `release\web\`, `release\server\`, `release\extensions\`, `release\native\`). Every change MUST be delivered and verified in `release\` and kept 100% in sync with source (`web\`, `server\`, `extensions\`) — never leave divergent versions or ship unmerged edits in `web\` only.
+- **Hard Rule — 100% AI Full-Operability (GeoWorkspaceStudio ONLY, 2026-12-17)**: Exclusively within this project (GeoWorkspaceStudio), ALL software capabilities and ALL features (every Ribbon/Backstage command, modal, context menu, popover, dock panel, attribute table, MapLibre canvas, and layout canvas) MUST be 100% discoverable, observable, and operable by AI via `GeoWorkspaceStudio MCP`. Every future addition or modification MUST strictly obey this rule and pass `MCP_FULL_CONTROL_CONTRACT_PASS` + `NO_NATIVE_BLOCKERS_PASS` in `tests/test_extensions.js`.
+- **Hard Rule — Dev-Mode Self-Check Closed Loop (`full_auto` / `ai_verified`)**: In `dev` mode (whether editing via ZEROScale or GeoWorkspaceStudio MCP), every bug, UX flaw, or static-validation failure discovered or fixed MUST be logged via `gis_dev_report_issue` and closed via `gis_dev_verify_fix` with concrete verification evidence. Under `autoFixPolicy == "full_auto"` (or `"ai_verified"`), non-red-zone issues MUST be proactively fixed on the spot and verified rather than left pending.
 - The Web front end owns all visible GIS UI. WPF only wraps WebView2. Python is the backend.
 - C:\python_code\ztgeo_desktop is a READ-ONLY reference for professional GIS workflows, never copy its Qt interface.
 - All new UI must use the visual tokens and shared controls from web/design-system.css and docs/统一UI设计规范.md.
@@ -287,3 +289,42 @@
   - 全站原生 `<select>` 由 `web/ui-governance-v13.js` 自动增强为 Portal 悬浮自定义下拉（日/夜间双主题统一，不被卡片 `overflow` 裁剪）；
   - 右侧停靠栏（`GWRightDock`）顶部仅展示 1 个当前激活页签及 `×` 关闭按钮，通过下拉菜单切换已开面板；关闭当前页签时自动展开下一个已开面板，无剩余时自动收起右侧栏，且与顶部 Ribbon 按钮激活态严格双向同步；
   - 所有编辑右侧面板采用固定比例分块卡片（无外层大滚动条、无序号圆圈、无多余空状态提示文字）。
+
+## v2.1 无原生阻塞交互与 AI/MCP 可驱动强制规范（2026-12-17）
+- **前端零原生阻塞红线**：`web/` 与 `web/extensions/` 严禁新增或回退使用 `window.alert`、`window.confirm`、`window.prompt`、`showOpenFilePicker`、`showSaveFilePicker`、`showDirectoryPicker`、`<input type="file">`、`window.open`、`window.print`（人工打印仅允许通过受控导出/打印网关调用，禁止在业务命令里直接无保护触发）。所有输入、确认、本地文件选择一律走 `GWUI.promptText` / `GWUI.pickLocalFile` / `GWPathPicker` / 软件内建弹窗。
+- **宿主与后端零原生弹窗红线**：`desktop/` 禁止新增 `OpenFileDialog` / `SaveFileDialog` / `FolderBrowserDialog` 或业务级 `MessageBox`；`server/` 禁止引入 `tkinter.filedialog`、`QFileDialog`、`ctypes MessageBox`；拉起外部资源管理器（如 `/api/fs/reveal` 的 `explorer.exe` / `os.startfile`）必须支持 `open_explorer: false` 静默模式。
+- **命令“UI 与参数解耦”双入口契约**：核心与插件命令处理器均须支持传入结构化参数直接执行（供 AI/MCP 可视化驱动），无参数时才打开内置面板/弹窗供人工输入；禁止把核心业务逻辑写死在模态弹窗回调内部。
+- **插件唯一入口**：继续严守 GEP v1（`GWExtensions.install(manifest, handlers)`），禁止在 `plugin.js` 中私自拼 DOM 按钮或另起外部窗口。
+- **自动化静态门禁**：`tests/test_extensions.js` 内置静态阻塞门禁（`verifyNoNativeBlockers`），自动扫描 `web/`、`release/web/`、`desktop/`、`server/`；任何新增原生阻塞调用均会导致 `node tests/test_extensions.js` 失败，且所有改动必须同步交付到 `release/`。
+- **交付前分级自检与零缺陷收口（用户铁律，2026-12-17）**：按改动风险分级自检，不搞一刀切，且最后一轮必须零严重缺陷方可交付用户测试：
+  - **T1 轻量改动**（单文件小修、文案/配色微调）：1 轮定向自检（语法 + 逻辑/视觉 + `release/` 同步）。
+  - **T2 常规功能/跨前后端改动**（新接口、新面板、多文件联动）：2 轮分工自检（第 1 轮查功能与接口契约；第 2 轮查 UI 双主题/键盘焦点/边界安全/静态门禁）。
+  - **T3 核心底层/高危改动**（MCP 审批门禁、开发模式鉴权、数据写回、Tailscale 托管）：2 轮分工自检 + 端到端冒烟验证，若第 2 轮仍发现核心缺陷则修完补检至零缺陷。
+- **GeoWorkspaceStudio MCP 能力边界、双模式与 `GW-Data` 规范（2026-12-17）**：
+  - **能力锁死在 GIS + 3 级文件信任圈**：MCP 严禁提供 Shell 命令、进程管理、注册表修改或跨软件桌面操控；文件访问分为 ①工作站自有区（`workspace/.gw-data/` + 默认 `workspace`，临时产物免审）、②外部业务交接区（用户指定或授权目录可只读加载 GIS/工程/样式/表格，写入/修改/写库强制走 L2/L3 人工审批门禁）、③系统绝对禁区（系统目录、凭据目录、UNC/设备路径、所有可执行脚本一律拦死）。
+  - **使用 / 开发双模式**：顶部标题栏提供模式切换与右侧独立 AI 控制台抽屉；使用模式零探针开销；开发模式开启全链路自检并通过 MCP 返回/通知触发接入 AI 派生只读审核子进程，最终统一交由用户裁决；发包态保留开发模式入口，需通过后端双层鉴权（构建加盐哈希 + 本机 DPAPI 覆盖，会话限时、不持久化）解锁。
+  - **Tailscale 按需托管**：离线 MSI 集成至 `release/runtime/tailscale/`，仅在使用 MCP 时按需安装，提供独立端口映射控制与在线检查/原地升级能力。
+  - **`GW-Data` 中间数据管理**：统一落盘至 `workspace/.gw-data/`（按 `ai_scratch` / `sessions` / `dev_audit` / `exports_staging` 分桶，GIS 多文件组原子管理、活跃图层引用锁定、7 天软删回收站与自动 GC，外部业务目录永久受保护）。
+- **硬性约定：软件所有功能与全部能力 100% 受接入 AI 操控（仅限 GeoWorkspaceStudio 本项目，2026-12-17）**：
+  - 本项目所有能力与功能必须 100% 可通过 `GeoWorkspaceStudio MCP` 实现发现、观测与完整操作，严禁存在 AI 无法触达或无法交互的功能孤岛与界面盲区；后续任何新增或改动的内容均须强制遵守此条件（本硬性规则仅适用于 GeoWorkspaceStudio，不得混用于其他项目）。
+  - **100% 通用操控底座**：后端 `server/mcp_gateway.py` 与前端 `web/gw-ai-console.js` 共同维护完整工具链（`gis_get_state` 深度工作区状态、`gis_list_commands`、`gis_run_command`、`gis_dialog_action` [覆盖 13 项完整鼠标/键盘交互手势与 9 大作用域及全部弹窗/右键菜单/浮层]、`gis_canvas_action` [覆盖 MapLibre 地图画布与制图布局画布 10 项动作]、`gis_add_local_data`、`gis_check_file_access`、`gis_gw_data_list`、`gis_audit_get_bundle`、`gis_audit_submit_review`），同时保持内置 L2/L3 审批门禁与 3 级文件信任圈。
+  - **新增 UI/功能准入红线**：新增弹窗、遮罩、浮层或右键菜单必须具备标准可见语义（`backdrop`/`popover`/`context-menu`/`[role="dialog"]`/`[role="menu"]`）并被 `gw-ai-console.js` 探测覆盖；新增交互与命令必须通过 `node tests/test_extensions.js` 中的 `MCP_FULL_CONTROL_CONTRACT_PASS` 与 `NO_NATIVE_BLOCKERS_PASS` 双门禁，并同步至 `release/`。
+- **模式与执行节奏策略（2026-12-17）**：
+  - **开发模式 + 演示节奏（`dev` + `demo`）**：结合用户交流提前制定清晰细致的步骤清单，流畅演示每步过程（机械重复动作使用 `gis_dialog_action(action='batch')` 减少卡顿），凡发现交互不顺或缺陷必须调用 `gis_dev_report_issue` 持久化写入「开发自检」（`workspace/.gw-data/dev_audit/issues.json`，重启不丢失）。
+  - **开发模式 + 极速执行（`dev` + `fast`）**：提前制定极速批量任务，优先结构化直达 + `batch` 流水线高速推进。
+  - **用户模式（`user`）**：目标唯一——怎么快速准确满足需求怎么来，优先结构化直达与 `batch` 批处理。
+
+## v2.2 功能状态标识与全站自定义悬浮提示卡硬性规范（2026-12-21）
+- **功能状态标识硬性指标（零冗余、零错标）**：
+  - 已完成实现的功能严禁在 Ribbon、子菜单或搜索结果中显示任何状态提示标签（全面禁用 `可用`、`已接入`、`预研`、`待移植`、`试`、`下拉` 等冗余标识）。
+  - 仅真正尚未实现的占位功能允许显示唯一标识 **`待开发`**（`manifest.json` 中 `status: "placeholder"`）；严禁新增或保留 `status: "limited"`。
+  - 任何功能一旦实现或补齐后端/前端处理器，必须同步将对应 `manifest.json`（含 `commands[]`、`ribbon[]`、`children[]`）的 `status` 改为 `"ready"` 并刷新 `summary` 统计，严禁代码已实现但状态停留在占位态。
+- **零浏览器原生黄底黑字 Tooltip 硬性指标（统一 `GWTooltip` 详尽简介卡）**：
+  - 全站与所有外置插件严禁使用浏览器原生 `title="..."` 或 `el.title = ...` 充当功能简介（原生黄底黑字提示框与软件 UI 体系不符且内容单薄）。
+  - 统一使用 `web/gw-tooltip.js`（`.gw-rich-tooltip`，完全基于 `--gw-*` 日/夜间双主题令牌）：控件通过 `data-gw-tip-title`、`data-gw-tip-desc`、`data-gw-tip-cmd`、`data-gw-tip-shortcut` 或 `window.GWTooltip.register(key, { title, desc, shortcut, status })` 提供清晰详尽的 GIS 功能用途说明，并自动展示快捷键、子菜单项预览及占位 `待开发` 标签。
+  - 所有接入 MCP 的 AI 与直接修改源码的 AI 均须遵守上述两条硬性指标，外置插件同时受 `server/plugin_creator.py` `validate_plugin` 静态门禁约束。
+- **知识库分层治理铁律（黄金统一 vs 本机演化 vs 禁止入库）**：
+  - 已关闭开发自检复核后的盲目自动写入；仅当提炼出长期可复用经验时才主动调用 `gis_kb_save` 并显式声明 `scope`：
+  - **`scope="golden"`（统一黄金库，`knowledge/golden_kb.json`）**：随软件发包共享，仅收录产品通用架构铁律、全站 UI 硬性规范、通用 GIS 内核避坑与交互热路径（去地域化、跨机器普适）；写入黄金库时自动归档本机库同源条目，避免双份共存。
+  - **`scope="local"`（本机演化库，`workspace/.gw-data/knowledge/local_kb.json`）**：仅本机生效，仅收录本机环境特征、个人偏好、仅本机安装的私有业务外置插件专属避坑，或待观察的临时候选经验。
+  - **禁止入库**：一次性已修工单（如“某文件存在 N 处待替换/待修复”）及与黄金库重复的内容严禁写入知识库，仅留存于开发自检历史归档。

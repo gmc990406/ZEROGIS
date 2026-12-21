@@ -648,16 +648,34 @@
     return out;
   }
 
-  function smoothFlyToGeometry(geom) {
+  function smoothFlyToGeometry(geom, { vertexCount = 0 } = {}) {
     const raw = rawMap();
-    if (!raw || !geom) return;
+    if (!raw || !geom) return false;
     const b = geomBoundsOfRows([{ geometry: geom }]);
-    if (!b) return;
+    if (!b) return false;
     if (Math.abs(b[2] - b[0]) < 1e-7 && Math.abs(b[3] - b[1]) < 1e-7) {
       raw.easeTo({ center: [b[0], b[1]], zoom: Math.max(raw.getZoom(), 17), duration: 550 });
-    } else {
-      raw.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 64, maxZoom: 18, duration: 550 });
+      return true;
     }
+    // Preserve user's zoomed-in viewport when it already intersects the feature
+    // (especially for high-vertex polygons > 800 vertices so fitBounds never yanks them out and triggers node-window throttling).
+    try {
+      const vb = raw.getBounds?.();
+      if (vb) {
+        const vw = vb.getWest(), vs = vb.getSouth(), ve = vb.getEast(), vn = vb.getNorth();
+        const intersects = !(b[2] < vw || b[0] > ve || b[3] < vs || b[1] > vn);
+        const featSpanLng = b[2] - b[0];
+        const featSpanLat = b[3] - b[1];
+        const viewSpanLng = Math.max(1e-9, ve - vw);
+        const viewSpanLat = Math.max(1e-9, vn - vs);
+        const userCloserThanFeature = featSpanLng > viewSpanLng * 0.9 || featSpanLat > viewSpanLat * 0.9;
+        if (intersects && (vertexCount > 800 || userCloserThanFeature)) {
+          return false;
+        }
+      }
+    } catch (_) {}
+    raw.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 64, maxZoom: 18, duration: 550 });
+    return true;
   }
 
   async function activateVertexFeature(layer, fid, { fly = true, pick = true } = {}) {
@@ -684,13 +702,14 @@
       vs.loading = false;
       renderVerticesBottomOnly();
 
+      let didFly = false;
       if (fly && dispGeom) {
-        smoothFlyToGeometry(dispGeom);
+        didFly = smoothFlyToGeometry(dispGeom, { vertexCount: vs.vertices.length });
       }
       if (pick) {
         ed()?.setActiveLayer?.(layer);
         void ed()?.nodePick?.(layer, String(fid));
-        if (fly) {
+        if (didFly) {
           setTimeout(() => {
             if (vs.activeKey === key && window.GWInteraction?.activeTool === "editor-vertices") {
               void ed()?.nodePick?.(layer, String(fid));
@@ -3595,21 +3614,24 @@
     if (directState.mode === "rotate" && e.key.toLowerCase() === "a") {
       e.preventDefault(); e.stopImmediatePropagation();
       if (!directState.items.length) return say("请先选择要旋转的要素", true);
-      const raw = window.prompt("输入逆时针旋转角度（度）：", "15");
-      if (raw == null || raw.trim() === "") return;
-      const deg = Number(raw);
-      if (!Number.isFinite(deg) || Math.abs(deg) < 1e-9) return;
-      void commitDirectTransform("rotate", deg);
+      void window.GWUI?.promptText?.({ title: "旋转要素", message: "输入逆时针旋转角度（度）：", defaultValue: "15" }).then((raw) => {
+        if (raw == null || raw.trim() === "") return;
+        const deg = Number(raw);
+        if (!Number.isFinite(deg) || Math.abs(deg) < 1e-9) return;
+        void commitDirectTransform("rotate", deg);
+      });
       return;
     }
     if (directState.mode === "scale" && e.key.toLowerCase() === "f") {
       e.preventDefault(); e.stopImmediatePropagation();
       if (!directState.items.length) return say("请先选择要缩放的要素", true);
-      const raw = window.prompt("输入等比缩放因子（大于 0）：", "1.1");
-      if (raw == null || raw.trim() === "") return;
-      const f = Number(raw);
-      if (!Number.isFinite(f) || f <= 0 || Math.abs(f - 1) < 1e-9) return;
-      void commitDirectTransform("scale", f);
+      void window.GWUI?.promptText?.({ title: "等比缩放要素", message: "输入等比缩放因子（大于 0）：", defaultValue: "1.1" }).then((raw) => {
+        if (raw == null || raw.trim() === "") return;
+        const f = Number(raw);
+        if (!Number.isFinite(f) || f <= 0 || Math.abs(f - 1) < 1e-9) return;
+        void commitDirectTransform("scale", f);
+      });
+      return;
     }
   }, true);
 

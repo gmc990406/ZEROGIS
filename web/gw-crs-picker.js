@@ -514,7 +514,6 @@
 
       q("#gw-crs-ok").addEventListener("click", () => finish(currentCode));
       backdrop.querySelectorAll("[data-crs-cancel]").forEach(b => b.addEventListener("click", () => finish(null)));
-      backdrop.addEventListener("pointerdown", e => { if (e.target === backdrop) finish(null); });
       backdrop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(null); } });
 
       renderTree();
