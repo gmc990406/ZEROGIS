@@ -3,7 +3,7 @@ param(
     [string]$ReleaseDir = '',
     [string]$RedistDir = '',
     [string]$OutputDir = '',
-    [string]$Version = '3.7.0',
+    [string]$Version = '3.8.0',
     [string]$WorkRoot = $(if ($env:ZERO_DATA_ROOT) { Join-Path $env:ZERO_DATA_ROOT 'work' } else { [IO.Path]::GetTempPath() })
 )
 
