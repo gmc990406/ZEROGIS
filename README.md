@@ -2,6 +2,23 @@
 
 ZEROGIS 是一个面向 Windows x64 的桌面 GIS 工作站，采用 **.NET 9 WPF + WebView2** 桌面壳、**MapLibre GL JS / Leaflet** 交互地图前端、**Python 3.12** 本地后端服务，以及隔离运行的 **GDAL / QGIS C++** 高性能空间处理进程架构。桌面入口程序为 `GeoWorkspaceStudio.exe`。
 
+## 快速开始（直接下载 / 克隆即运行）
+
+### 方式一：终端用户直接下载成品（无需任何开发环境）
+前往 [GitHub Releases](https://github.com/gmc990406/ZEROGIS/releases) 下载最新版：
+- **ZEROGIS-Setup-3.8.0-x64.exe**：Windows x64 全量离线安装包，双击安装即可使用（内置 .NET 9 / Python 3.12 / GDAL / QGIS / VC++ / WebView2）。
+- **ZEROGIS-Portable-3.8.0-x64.zip**：免安装绿色版，解压后直接双击 GeoWorkspaceStudio.exe 启动。
+- **ZEROGIS-Patch-3.7.0-to-3.8.0-x64.exe**：已安装旧版 3.7.0 的轻量增量升级包。
+
+### 方式二：开发者克隆仓库一键运行（自动补齐运行时）
+`powershell
+git clone https://github.com/gmc990406/ZEROGIS.git
+cd ZEROGIS
+# 双击 启动ZEROGIS.bat，或运行：
+./setup-and-run.ps1
+`
+脚本会自动检测缺失的运行时，从 GitHub Release 拉取并解压 ZEROGIS-Dev-Runtime-3.8.0-x64.zip（均已加入 .gitignore，不污染 Git 状态），同步最新源码后直接启动工作站。如网络受限，可手工下载该压缩包后执行 ./setup-and-run.ps1 -LocalZip <本地路径>。
+
 ## 三区协作目录结构（ZERODesktop）
 
 - `上传区/`：完整源码、文档、测试、构建脚本与依赖说明清单（本目录，可直接用于源码归档或上传仓库）。
