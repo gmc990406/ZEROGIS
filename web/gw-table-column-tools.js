@@ -278,7 +278,7 @@ async function openCustomSort(initialField=""){
     <option value="desc"${spec.ascending===false?" selected":""}>降序</option>
    </select>
    <label class="gw-checkline"><input type="checkbox" class="gw-cs-case"${spec.caseSensitive?" checked":""}/> 区分大小写</label>
-   <button type="button" class="gw-btn gw-btn-sm gw-cs-del" aria-label="移除条件" title="移除条件">✕</button>`;
+   <button type="button" class="gw-btn gw-btn-sm gw-cs-del" aria-label="移除条件" data-gw-tip-desc="移除条件">✕</button>`;
   card.addEventListener("click",e=>{
    if(e.target.closest(".gw-cs-del"))return;
    selectedCard=card;renumber();
@@ -405,7 +405,7 @@ async function openFieldCalculator(initialField="",targetLayer=null){
     const text=(f.name+" "+(f.alias||"")).toLocaleLowerCase();
     if(q&&!text.includes(q))continue;
     const b=document.createElement("button");
-    b.type="button";b.className="gw-fc-item";b.title=fieldExpression(f.name)+" ("+f.type+")";
+    b.type="button";b.className="gw-fc-item";b.setAttribute("data-gw-tip-desc",fieldExpression(f.name)+" ("+f.type+")");
     b.innerHTML=`<span>${esc(f.name)}</span><small>${esc(f.type)}</small>`;
     b.onclick=()=>insertSnippet(fieldExpression(f.name));
     listEl.append(b);
@@ -414,7 +414,7 @@ async function openFieldCalculator(initialField="",targetLayer=null){
    for(const fn of CALC_FUNCS){
     if(q&&!fn.label.toLocaleLowerCase().includes(q)&&!fn.tip.toLocaleLowerCase().includes(q))continue;
     const b=document.createElement("button");
-    b.type="button";b.className="gw-fc-item";b.title=fn.tip;
+    b.type="button";b.className="gw-fc-item";b.setAttribute("data-gw-tip-desc",fn.tip);
     b.innerHTML=`<span>${esc(fn.label)}</span><small>${esc(fn.tip)}</small>`;
     b.onclick=()=>insertSnippet(fn.insert);
     listEl.append(b);
@@ -806,7 +806,7 @@ async function openVisualizeStats(field=""){
    }).join("");
    const legend=topL.map((l,i)=>{
     const pct=((topC[i]*100)/sum).toFixed(1);
-    return `<div class="gw-vs-leg-row"><i style="background:${seriesColor(i)}"></i><span title="${esc(l)}">${esc(l)}</span><small>${topC[i].toLocaleString("zh-CN")} (${pct}%)</small></div>`;
+    return `<div class="gw-vs-leg-row"><i style="background:${seriesColor(i)}"></i><span data-gw-tip-desc="${esc(l)}">${esc(l)}</span><small>${topC[i].toLocaleString("zh-CN")} (${pct}%)</small></div>`;
    }).join("");
    stage.innerHTML=`<div class="gw-vs-pie-wrap"><svg viewBox="0 0 330 270" class="gw-vs-svg-pie">${paths}<text x="${cx}" y="${cy+4}" text-anchor="middle" class="gw-vs-lbl">${sum.toLocaleString("zh-CN")} 条</text></svg><div class="gw-vs-legend">${legend}</div></div>`;
   }else if(statsData.categories?.labels.length){

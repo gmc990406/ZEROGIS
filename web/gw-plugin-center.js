@@ -14,7 +14,7 @@ const state={
  confirmUninstallId:""
 };
 
-let scrimEl=null,dialogEl=null,fileInputEl=null,ctxMenuEl=null;
+let scrimEl=null,dialogEl=null,ctxMenuEl=null;
 
 function esc(s){
  return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
@@ -86,23 +86,16 @@ function ensureDom(){
    </div>
    <div class="gw-pc-drop-overlay" id="gw-pc-drop-overlay" hidden>松开鼠标即可热安装插件包 (.gwplug / .zip)</div>
   </div>
-  <input type="file" id="gw-pc-file-input" accept=".gwplug,.zip" hidden/>
  `;
  document.body.append(scrimEl);
  dialogEl=scrimEl.querySelector(".gw-pc-dialog");
- fileInputEl=scrimEl.querySelector("#gw-pc-file-input");
 
  scrimEl.querySelector("#gw-pc-close-btn").addEventListener("click",close);
- scrimEl.querySelector("#gw-pc-import-btn").addEventListener("click",()=>fileInputEl.click());
+ scrimEl.querySelector("#gw-pc-import-btn").addEventListener("click",()=>void pickAndImportPlugin());
  scrimEl.querySelector("#gw-pc-reload-btn").addEventListener("click",handleHotReload);
  scrimEl.querySelector("#gw-pc-search").addEventListener("input",e=>{
   state.search=e.target.value||"";
   renderBody();
- });
- fileInputEl.addEventListener("change",async()=>{
-  const f=fileInputEl.files?.[0];
-  fileInputEl.value="";
-  if(f)await importPluginFile(f);
  });
 
  const dropOverlay=scrimEl.querySelector("#gw-pc-drop-overlay");
@@ -199,7 +192,7 @@ function renderBody(){
    <div>${state.plugins.length?"没有符合筛选条件的插件":"当前尚未安装任何外置插件"}</div>
    <button type="button" class="gw-pc-btn is-primary" id="gw-pc-empty-import">导入 .gwplug 插件包</button>
   </div>`;
-  body.querySelector("#gw-pc-empty-import")?.addEventListener("click",()=>fileInputEl.click());
+  body.querySelector("#gw-pc-empty-import")?.addEventListener("click",()=>void pickAndImportPlugin());
   return;
  }
  body.innerHTML='<div class="gw-pc-grid">'+items.map(p=>{
@@ -317,6 +310,28 @@ async function handleHotReload(){
   toast("热重载失败："+String(err?.message||err),true);
  }finally{
   if(btn)btn.disabled=false;
+ }
+}
+
+async function pickAndImportPlugin(){
+ try{
+  const picked=await window.GWUI?.pickLocalFile?.({
+   title:"导入插件包 (.gwplug / .zip)",
+   allowedExtensions:[".gwplug",".zip"],
+   as:"dataUrl",
+   maxBytes:25*1024*1024
+  });
+  if(!picked)return;
+  const name=String(picked.name||picked.path||"plugin.gwplug").split(/[\\/]/).pop()||"plugin.gwplug";
+  const b64=String(picked.dataUrl||picked.base64||"");
+  if(!b64){toast("读取插件包内容为空",true);return;}
+  const res=await apiJson("/api/plugins/import",{method:"POST",data:{filename:name,contentBase64:b64,overwrite:true}});
+  await window.GWPlugins?.reload?.();
+  const pname=res?.plugin?.name||res?.plugin?.id||name;
+  toast("热安装成功并已挂载："+pname);
+  await fetchRegistry();
+ }catch(err){
+  toast("导入插件失败："+String(err?.message||err),true);
  }
 }
 

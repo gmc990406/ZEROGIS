@@ -1,0 +1,175 @@
+{
+  "id": "gis.ref-symbology",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "requires": [],
+  "capabilities": [
+    "ui.commands",
+    "ui.ribbon",
+    "gis.readonly"
+  ],
+  "commands": [
+    {
+      "id": "gis.ref-symbology.g1-a1",
+      "title": "符号管理",
+      "category": "符号库",
+      "icon": "palette",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g1-a2",
+      "title": "导入 .style",
+      "category": "符号库",
+      "icon": "file-down",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g1-a3",
+      "title": "字体资源",
+      "category": "符号库",
+      "icon": "book-open",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g1-a4",
+      "title": "导出 .zstyle",
+      "category": "符号库",
+      "icon": "database",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g2-a1",
+      "title": "图层符号",
+      "category": "图层符号",
+      "icon": "layers",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g2-a2",
+      "title": "唯一值分类",
+      "category": "图层符号",
+      "icon": "chart-column",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g2-a3",
+      "title": "分级渲染",
+      "category": "图层符号",
+      "icon": "settings-2",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g2-a4",
+      "title": "映射规则管理",
+      "category": "图层符号",
+      "icon": "table-2",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g2-a5",
+      "title": "一键自动配图",
+      "category": "图层符号",
+      "icon": "sparkles",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g3-a1",
+      "title": "标注设置",
+      "category": "动态标注",
+      "icon": "file-text",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g3-a2",
+      "title": "文本符号库",
+      "category": "动态标注",
+      "icon": "book-open",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g3-a3",
+      "title": "切换标注",
+      "category": "动态标注",
+      "icon": "eye",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g4-a1",
+      "title": "转注记层",
+      "category": "注记图层",
+      "icon": "layers",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g4-a2",
+      "title": "新建注记层",
+      "category": "注记图层",
+      "icon": "plus-circle",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g4-a3",
+      "title": "注记属性表",
+      "category": "注记图层",
+      "icon": "table-2",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    },
+    {
+      "id": "gis.ref-symbology.g4-a4",
+      "title": "图面标记",
+      "category": "注记图层",
+      "icon": "map-pinned",
+      "status": "ready",
+      "target": null,
+      "page": "符号与注记"
+    }
+  ],
+  "ribbon": [
+    { "tab": "符号与注记", "group": "符号库", "command": "gis.ref-symbology.g1-a1", "icon": "palette", "status": "ready", "size": "large", "children": [] },
+    { "tab": "符号与注记", "group": "符号库", "command": "gis.ref-symbology.g1-a2", "icon": "file-down", "status": "ready", "size": "compact", "children": [] },
+    { "tab": "符号与注记", "group": "符号库", "command": "gis.ref-symbology.g1-a3", "icon": "book-open", "status": "ready", "size": "compact", "children": [] },
+    { "tab": "符号与注记", "group": "符号库", "command": "gis.ref-symbology.g1-a4", "icon": "database", "status": "ready", "size": "compact", "children": [] },
+    { "tab": "符号与注记", "group": "图层符号", "command": "gis.ref-symbology.g2-a1", "icon": "layers", "status": "ready", "size": "large", "children": [] },
+    { "tab": "符号与注记", "group": "图层符号", "command": "gis.ref-symbology.g2-a2", "icon": "chart-column", "status": "ready", "size": "compact", "children": [] },
+    { "tab": "符号与注记", "group": "图层符号", "command": "gis.ref-symbology.g2-a3", "icon": "settings-2", "status": "ready", "size": "compact", "children": [] },
+    { "tab": "符号与注记", "group": "图层符号", "command": "gis.ref-symbology.g2-a4", "icon": "table-2", "status": "ready", "size": "compact", "children": [] },
+    { "tab": "符号与注记", "group": "图层符号", "command": "gis.ref-symbology.g2-a5", "icon": "sparkles", "status": "ready", "size": "large", "children": [] },
+    { "tab": "符号与注记", "group": "动态标注", "command": "gis.ref-symbology.g3-a1", "icon": "file-text", "status": "ready", "size": "large", "children": [] },
+    { "tab": "符号与注记", "group": "动态标注", "command": "gis.ref-symbology.g3-a2", "icon": "book-open", "status": "ready", "size": "compact", "children": [] },
+    { "tab": "符号与注记", "group": "动态标注", "command": "gis.ref-symbology.g3-a3", "icon": "eye", "status": "ready", "size": "compact", "children": [] },
+    { "tab": "符号与注记", "group": "注记图层", "command": "gis.ref-symbology.g4-a1", "icon": "layers", "status": "ready", "size": "large", "children": [] },
+    { "tab": "符号与注记", "group": "注记图层", "command": "gis.ref-symbology.g4-a2", "icon": "plus-circle", "status": "ready", "size": "compact", "children": [] },
+    { "tab": "符号与注记", "group": "注记图层", "command": "gis.ref-symbology.g4-a3", "icon": "table-2", "status": "ready", "size": "compact", "children": [] },
+    { "tab": "符号与注记", "group": "注记图层", "command": "gis.ref-symbology.g4-a4", "icon": "map-pinned", "status": "ready", "size": "compact", "children": [] }
+  ]
+}

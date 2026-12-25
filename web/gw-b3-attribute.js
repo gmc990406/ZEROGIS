@@ -112,7 +112,7 @@ function moreEntry(item){
  const enabled=sub||(hasHandler&&(item.enabled?.()??true));
  const reason=!enabled?(typeof item.disabledReason==="function"?item.disabledReason():item.disabledReason||(hasHandler?"当前状态下不可用":"后续批次接入功能")):"";
  const header='<button type="button" class="b3-more-entry" '+(sub?'data-more-expand="'+escape(item.id)+'" aria-expanded="false"':'data-more-action="'+escape(actionKey)+'"'+(item.relId?' data-rel-id="'+escape(item.relId)+'"':''))+
-  (enabled?'':' disabled title="'+escape(reason)+'"')+'><span class="b3-more-icon">'+smallIcon(item.icon)+'</span>'+
+  (enabled?'':' disabled data-gw-tip-desc="'+escape(reason)+'"')+'><span class="b3-more-icon">'+smallIcon(item.icon)+'</span>'+
   '<span class="b3-more-label">'+escape(item.name)+'</span>'+(sub?'<span class="b3-more-arrow">›</span>':(hasHandler||item.id==="related_data_list")?'':'<small>待接入</small>')+'</button>';
  return sub?'<div class="b3-more-group">'+header+'<div class="b3-more-sub" hidden>'+resolvedChildren.map(moreEntry).join("")+'</div></div>':header;
 }
@@ -220,7 +220,7 @@ function updateFieldManagement(layer=a()?.activeLayer?.()){
  const control=host?.querySelector('[data-attr-selection-action="field-management"]');
  if(!control)return;
  control.disabled=!window.GWEditor?.canManageFields?.(layer);
- control.title=control.disabled?"当前图层开启编辑后可用":"字段管理";
+ control.setAttribute("data-gw-tip-desc",control.disabled?"当前图层开启编辑后可用":"字段管理");
 }
 function update(){
  const layer=a()?.activeLayer?.();
@@ -240,11 +240,11 @@ function update(){
  }
  if(host)window.GWUI?.refreshAvailability?.(host);
  const condition=host?.querySelector('[data-attr-selection-action="attribute"]');
- if(condition)condition.title="按属性选择";
+ if(condition)condition.setAttribute("data-gw-tip-desc","按属性选择");
  const location=host?.querySelector('[data-attr-selection-action="select-by-location"]');
- if(location)location.title=layer?.kind==="table"?"空间选择需要矢量图层":"按位置选择";
+ if(location)location.setAttribute("data-gw-tip-desc",layer?.kind==="table"?"空间选择需要矢量图层":"按位置选择");
  const invert=host?.querySelector('[data-attr-selection-action="switch-selection"]');
- if(invert)invert.title=layer?.visible===false?"图层已隐藏":"切换选择（整层反选）";
+ if(invert)invert.setAttribute("data-gw-tip-desc",layer?.visible===false?"图层已隐藏":"切换选择（整层反选）");
  const fieldButton=$("b3-fields");
  if(fieldButton)fieldButton.disabled=!a()?.fieldDisplay.fields.length;
  updateFieldManagement(layer);
@@ -252,11 +252,11 @@ function update(){
  for(const type of types){
   const btn=$("b3-open-"+type);
   if(btn){const n=source(type,scope(type)).length;
-    btn.title=names[type]+(n?"（"+n+"条）":"");
+    btn.setAttribute("data-gw-tip-desc",names[type]+(n?"（"+n+"条）":""));
     btn.classList.toggle("active",panel[type].open);
     btn.setAttribute("aria-expanded",String(panel[type].open));
     btn.setAttribute("aria-pressed",String(panel[type].open));
-    btn.title=panel[type].open?"关闭"+names[type]: "打开"+names[type];
+    btn.setAttribute("data-gw-tip-desc",panel[type].open?"关闭"+names[type]: "打开"+names[type]);
    }
   drawPanel(type);
  }
@@ -270,8 +270,8 @@ function drawTabs(current){
  root.dataset.key=key;
  root.innerHTML=layers.map(layer=>{
   const id=escape(layer.id),name=escape(layer.name),active=layer.id===current?.id;
-  return '<div class="b3-table-tab'+(active?' selected':'')+'"><button type="button" class="b3-switch-tab" role="tab" aria-selected="'+active+'" aria-controls="bottom-panel-body" data-switch-table="'+id+'" title="'+name+'">'+name+'</button>'+
-    '<button type="button" class="b3-close-tab" data-close-table="'+id+'" aria-label="关闭属性表 '+name+'" title="关闭此表">'+smallIcon("close")+'</button></div>';
+  return '<div class="b3-table-tab'+(active?' selected':'')+'"><button type="button" class="b3-switch-tab" role="tab" aria-selected="'+active+'" aria-controls="bottom-panel-body" data-switch-table="'+id+'" data-gw-tip-desc="'+name+'">'+name+'</button>'+
+    '<button type="button" class="b3-close-tab" data-close-table="'+id+'" aria-label="关闭属性表 '+name+'" data-gw-tip-desc="关闭此表">'+smallIcon("close")+'</button></div>';
  }).join("");
  root.querySelector('[aria-selected="true"]')?.parentElement.scrollIntoView({block:"nearest",inline:"nearest"});
  window.GWUI?.bind?.(root);
@@ -302,7 +302,7 @@ function menuResult(){
    btn.innerHTML=`<span>${escape(l.name)}</span><small>${Number.isFinite(total)?total.toLocaleString("zh-CN")+" 条":"源数据分页"}</small>`;
    if(a()?.activeLayer?.()?.id===l.id)wrap.classList.add("selected");
    wrap.append(btn);
-   if(flag){const x=document.createElement("button");x.type="button";x.className="b3-menu-close";x.dataset.closeTable=l.id;x.title="关闭此表（不移除数据图层）";x.textContent="×";wrap.append(x);}
+   if(flag){const x=document.createElement("button");x.type="button";x.className="b3-menu-close";x.dataset.closeTable=l.id;x.setAttribute("data-gw-tip-desc","关闭此表（不移除数据图层）");x.setAttribute("aria-label","关闭此表");x.textContent="×";wrap.append(x);}
    root.append(wrap);
   }
  }
@@ -326,11 +326,11 @@ function build(){
    "field-management":"attribute.field-management"}[action];
   const selection={locate:"attribute.zoom-selection","switch-selection":"attribute.invert-selection",clear:"attribute.clear-selection"}[action];
   return '<button type="button" data-attr-selection-action="'+action+'"'+(dialog?' data-gw-menu-targets="'+dialog+'"':'')+(selection?' data-command="'+selection+'"':'')+
-   ' aria-label="'+label+'" title="'+label+'" disabled>'+smallIcon(icon)+'<span>'+label+'</span></button>';
+   ' aria-label="'+label+'" data-gw-tip-desc="'+label+'" disabled>'+smallIcon(icon)+'<span>'+label+'</span></button>';
  };
  row.innerHTML='<div class="b3-tabbar"><strong>'+smallIcon("fields")+'属性表</strong><div id="b3-table-tabs" role="tablist" aria-label="已打开属性表"></div>'+
- '<button id="b3-table-name" type="button" aria-label="打开或切换属性表" title="打开或切换属性表" aria-expanded="false">'+smallIcon("down")+'</button>'+
- '<div class="b3-spacer"></div><button type="button" id="b3-expand" class="b3-dock-button" aria-label="展开属性表" title="展开属性表" aria-pressed="false">'+smallIcon("expand")+'</button></div>'+
+ '<button id="b3-table-name" type="button" aria-label="打开或切换属性表" data-gw-tip-desc="打开或切换属性表" aria-expanded="false">'+smallIcon("down")+'</button>'+
+ '<div class="b3-spacer"></div><button type="button" id="b3-expand" class="b3-dock-button" aria-label="展开属性表" data-gw-tip-desc="展开属性表" aria-pressed="false">'+smallIcon("expand")+'</button></div>'+
  '<div class="b3-workbar" role="toolbar" aria-label="属性表工具"><div class="b3-work-main">'+
  '<div class="b3-record-scope" role="group" aria-label="记录显示范围"><button type="button" data-attr-scope="all" aria-pressed="true">全部记录</button><button type="button" data-attr-scope="selected" aria-pressed="false">仅显示已选</button></div>'+
  '<div class="b3-command-group"><button type="button" id="b3-fields" aria-haspopup="menu" disabled>'+smallIcon("fields")+'字段'+smallIcon("down")+'</button>'+
@@ -338,15 +338,15 @@ function build(){
  '<div class="b3-command-group">'+command("attribute","按属性选择","filter")+command("select-by-location","按位置选择","location")+
  command("locate","缩放至选择","locate")+command("switch-selection","切换选择","switch")+command("clear","清除选择","clear")+'</div></div>'+
  '<div class="b3-work-end"><label class="b3-find-box">'+smallIcon("search")+'<input id="b3-find" type="search" placeholder="查找本页" aria-label="查找本页"><span id="b3-find-status" aria-live="polite"></span></label>'+
- '<button type="button" data-attr-find-step="-1" aria-label="上一个匹配" title="上一个匹配" disabled>'+smallIcon("up")+'</button>'+
- '<button type="button" data-attr-find-step="1" aria-label="下一个匹配" title="下一个匹配" disabled>'+smallIcon("down")+'</button>'+
- '<button type="button" id="b3-open-changes" class="b3-icon-button" aria-label="修改清单" title="修改清单">'+smallIcon("changes")+'</button>'+
- '<button type="button" id="b3-open-operations" class="b3-icon-button" aria-label="操作日志" title="操作日志">'+smallIcon("history")+'</button>'+
- '<button type="button" id="b3-more-trigger" class="b3-icon-button" aria-label="更多属性表功能" aria-haspopup="menu" aria-expanded="false" title="更多属性表功能">'+smallIcon("more")+'更多</button></div></div>'+
+ '<button type="button" data-attr-find-step="-1" aria-label="上一个匹配" data-gw-tip-desc="上一个匹配" disabled>'+smallIcon("up")+'</button>'+
+ '<button type="button" data-attr-find-step="1" aria-label="下一个匹配" data-gw-tip-desc="下一个匹配" disabled>'+smallIcon("down")+'</button>'+
+ '<button type="button" id="b3-open-changes" class="b3-icon-button" aria-label="修改清单" data-gw-tip-desc="修改清单">'+smallIcon("changes")+'</button>'+
+ '<button type="button" id="b3-open-operations" class="b3-icon-button" aria-label="操作日志" data-gw-tip-desc="操作日志">'+smallIcon("history")+'</button>'+
+ '<button type="button" id="b3-more-trigger" class="b3-icon-button" aria-label="更多属性表功能" aria-haspopup="menu" aria-expanded="false" data-gw-tip-desc="更多属性表功能">'+smallIcon("more")+'更多</button></div></div>'+
  '<span class="b3-selection-brief" id="b3-selection-brief" hidden></span>';
  // Retain the existing filter input for programmatic compatibility, but not in the visual toolbar.
  if(filter){filter.classList.add("b3-hidden-filter");filter.hidden=true;row.append(filter);}
- if(close){close.innerHTML=smallIcon("close");close.title="收起属性表";close.setAttribute("aria-label","收起属性表");close.classList.add("b3-dock-x");row.querySelector(".b3-tabbar").append(close);
+ if(close){close.innerHTML=smallIcon("close");close.setAttribute("data-gw-tip-desc","收起属性表");close.setAttribute("aria-label","收起属性表");close.classList.add("b3-dock-x");row.querySelector(".b3-tabbar").append(close);
   // The original bottom-dock closes directly from its own bound listener.
   close.addEventListener("click",()=>{closeSmallPanels();host=null;},{once:true});}
  toolbar.replaceChildren(row);if(context){context.hidden=true;toolbar.append(context);}
@@ -361,7 +361,7 @@ function build(){
  $("b3-expand").onclick=()=>{
   const expanded=window.GeoWorkspaceBottom?.toggleExpanded?.();
   const button=$("b3-expand"),label=expanded?"还原属性表":"展开属性表";
-  button.title=label;button.setAttribute("aria-label",label);button.setAttribute("aria-pressed",String(expanded));
+  button.setAttribute("data-gw-tip-desc",label);button.setAttribute("aria-label",label);button.setAttribute("aria-pressed",String(expanded));
  };
  $("b3-fields").onclick=e=>fieldsMenu(e.currentTarget);
  $("b3-find").oninput=e=>a()?.findOnPage?.(e.target.value);

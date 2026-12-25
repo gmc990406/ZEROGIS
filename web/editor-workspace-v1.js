@@ -292,12 +292,41 @@ function enabledEntry(l=currentLayer()){const e=l?entryFor(l):activeEntry();if(!
   });
  }
 
-async function refreshMapEntries(){for(const e of mapEntries())await changed(e);}
+async function refreshMapEntries(target=null){
+ const list=mapEntries().filter(x=>!target||x===target||x.session?.dirty||x.session?.state==="dirty"||(x.snapshot?.total||0)>0);
+ await Promise.all(list.map(x=>changed(x)));
+ return list;
+}
 async function history(direction,e=activeEntry()){
  await flushCell();e=e&&e.session?.[direction]>0?e:mapEntries().find(x=>x.session?.[direction]>0)||e||activeEntry();if(!e)return say("当前没有编辑会话",true);
- return queue(async()=>{await request(e,direction);await refreshMapEntries();
- const next=[];for(const item of window.GWSystem?.selected||[]){const source=entryFor(item.layer);if(!source){next.push(item);continue;}try{const row=(await request(source,"records",{fids:[String(item.feature.id)],allowMissing:true})).rows[0];if(!row)continue;next.push({layer:item.layer,feature:{type:"Feature",id:row.fid,properties:row.properties,geometry:row.displayGeometry}});}catch(error){if(error.code!=="FEATURE_MISSING")throw error;}}
- window.GWSystem?.setSelection?.(next,{skipRefresh:true});
+ return queue(async()=>{await request(e,direction);syncHistory(e);const touched=new Set(await refreshMapEntries(e));
+ const selected=window.GWSystem?.selected||[];
+ if(selected.length){
+  const bySource=new Map();
+  for(const item of selected){const source=entryFor(item.layer);if(source&&touched.has(source)){let arr=bySource.get(source);if(!arr){arr=[];bySource.set(source,arr);}arr.push(item);}}
+  const refreshed=new Map();
+  for(const [source,items]of bySource.entries()){
+   if(items.length>500)continue;
+   const rowMap=new Map();
+   for(let i=0;i<items.length;i+=200){
+    const fids=items.slice(i,i+200).map(it=>String(it.feature.id));
+    try{const res=await request(source,"records",{fids,allowMissing:true});for(const row of res.rows||[])rowMap.set(String(row.fid),row);}catch(error){if(error.code!=="FEATURE_MISSING")throw error;}
+   }
+   refreshed.set(source,rowMap);
+  }
+  if(refreshed.size){
+   const next=[];
+   for(const item of selected){
+    const source=entryFor(item.layer);
+    const rowMap=source?refreshed.get(source):null;
+    if(!rowMap){next.push(item);continue;}
+    const row=rowMap.get(String(item.feature.id));
+    if(!row)continue;
+    next.push({layer:item.layer,feature:{type:"Feature",id:row.fid,properties:row.properties,geometry:row.displayGeometry}});
+   }
+   window.GWSystem?.setSelection?.(next,{skipRefresh:true});
+  }
+ }
  if(sketch?.kind==="vertices"){try{await loadNodeWindow();}catch(error){if(error.code==="FEATURE_MISSING"){sketch=null;window.GWLivePreview?.clear();}else throw error;}}
  say(direction==="undo"?"已撤销上一步":"已重做上一步");});
 }
@@ -554,7 +583,7 @@ function typedValue(meta,raw,zone=""){
 }
 function dateEditor(input,meta){
  const root=document.createElement("span");root.className="gw-editor-date-control";
- const button=document.createElement("button");button.type="button";button.className="gw-editor-date-button";button.setAttribute("aria-label","选择日期");button.title="选择日期";button.textContent="▦";
+ const button=document.createElement("button");button.type="button";button.className="gw-editor-date-button";button.setAttribute("aria-label","选择日期");button.setAttribute("data-gw-tip-desc","选择日期");button.textContent="▦";
  input.parentNode?.insertBefore(root,input);root.append(input,button);input.type="text";input.placeholder=meta.type==="DateTime"?"YYYY-MM-DD HH:mm:ss":"YYYY-MM-DD";
  let popup=null,year,month;
  const owns=node=>!!node&&(root.contains(node)||popup?.contains(node));
@@ -828,7 +857,7 @@ function renderContext(){
  if(document.querySelector(".dock-tab.active[data-righttab]")?.dataset.righttab!=="details")return;
  let panel=$("gw-editor-context");if(!panel){panel=document.createElement("section");panel.id="gw-editor-context";panel.className="gw-editor-context";host.prepend(panel);}
  const e=contextEntry,sk=sketch?.entry===e?sketch:null,pr=pending?.entry===e?pending:null;
- let content='<header><b>编辑 · '+esc(e.session.layer)+'</b><button type="button" data-editor-action="hide-context" title="收起编辑参数">×</button></header><p>状态：'+esc(({clean:"编辑中，无修改",dirty:"编辑中，有草稿",conflict:"待处理源冲突",unknown:"提交结果待核查",committing:"正在提交"})[e.session.state]||e.session.state)+' · '+sum(e.session.counts)+' 项净变化</p>';
+ let content='<header><b>编辑 · '+esc(e.session.layer)+'</b><button type="button" data-editor-action="hide-context" data-gw-tip-desc="收起编辑参数">×</button></header><p>状态：'+esc(({clean:"编辑中，无修改",dirty:"编辑中，有草稿",conflict:"待处理源冲突",unknown:"提交结果待核查",committing:"正在提交"})[e.session.state]||e.session.state)+' · '+sum(e.session.counts)+' 项净变化</p>';
  if(pr)content+='<p>当前为几何预览，尚未写入草稿。应用后可统一撤销。</p><div class="gw-editor-actions"><button data-editor-action="cancel-preview">取消预览</button><button class="gw-primary" data-editor-action="apply-preview">应用到草稿</button></div>';
  else if(sk){content+='<p>'+esc(sk.kind==="vertices"?"拖动蓝色折点；未动的源坐标不会被重投影写回":sk.kind==="replace"?"在地图绘制新几何，原FID和属性保留":"单击绘制；线/面双击完成。参数和几何都只进入草稿")+'</p>';
  if(sk.kind==="create")content+=fieldInputs(e,sk.properties||defaults(e),null,true);
@@ -1574,7 +1603,7 @@ async function selectTableByAttribute(layer){
  const sqlToolbar=sqlOperatorGroups.map(([group,operators])=>
   '<div class="gw-query-sql-tool-group" role="group" aria-label="'+esc(group)+'">'+operators.map(([label,text,back=0,hint])=>
    '<button type="button" class="gw-btn" data-query-operator="'+esc(text)+'" data-query-caret="'+back+'" aria-label="插入 '+esc(label)+
-   '"'+(hint?' title="'+esc(hint)+'"':'')+'>'+esc(label)+'</button>').join("")+'</div>').join("");
+   '"'+(hint?' data-gw-tip-desc="'+esc(hint)+'"':'')+'>'+esc(label)+'</button>').join("")+'</div>').join("");
  let mode="conditions";
  const conditionsSQL=shell=>[...shell.querySelectorAll("[data-query-clause]")].map((clause,index)=>{
   const field=fields.find(item=>item.name===clause.querySelector("[data-query-field]").value);
@@ -1588,8 +1617,8 @@ async function selectTableByAttribute(layer){
  },(options,shell)=>runTableSelection(layer,"attribute",options,null,shell));
  const shell=form("按属性选择",'<div class="gw-query-settings" role="group" aria-label="选择设置">'+
   '<div class="gw-query-context">'+
-  '<div class="gw-query-context-item"><span>目标表</span><strong id="gw-query-layer" title="'+esc(layer.name)+'">'+esc(layer.name)+'</strong>'+
-  (session?'<small title="按当前编辑版本查询">编辑版本</small>':'')+'</div>'+
+  '<div class="gw-query-context-item"><span>目标表</span><strong id="gw-query-layer" data-gw-tip-desc="'+esc(layer.name)+'">'+esc(layer.name)+'</strong>'+
+  (session?'<small data-gw-tip-desc="按当前编辑版本查询">编辑版本</small>':'')+'</div>'+
   '<div class="gw-query-context-item"><span>当前已选</span><strong>'+selectedIDs(layer).length.toLocaleString("zh-CN")+' 条</strong></div></div>'+
   tableSelectInput("gw-query-mode","选择方式",selectionModes)+
   '<label class="gw-check-row"><input id="gw-query-show-selected" type="checkbox"><span>执行后仅显示已选</span></label></div>'+
@@ -1598,7 +1627,7 @@ async function selectTableByAttribute(layer){
   '<label class="gw-field"><input type="search" id="gw-query-field-search" aria-label="搜索字段名或别名" placeholder="搜索字段名或别名" autocomplete="off"></label></div>'+
   '<div class="gw-query-field-columns" aria-hidden="true"><span>名称</span><span>类型</span></div>'+
   '<div class="gw-query-field-list" data-query-fields role="group" aria-label="字段列表">'+fieldOptions.map(([name,label],index)=>
-   '<button class="gw-query-field-row" type="button" data-query-field-index="'+index+'" title="'+esc(name)+'"><span>'+esc(label)+'</span><small>'+
+   '<button class="gw-query-field-row" type="button" data-query-field-index="'+index+'" data-gw-tip-desc="'+esc(name)+'"><span>'+esc(label)+'</span><small>'+
    esc(types[fields[index].subtype==="Boolean"?"Boolean":fields[index].type])+'</small></button>').join("")+
   '<p class="gw-hint" data-query-empty hidden>没有匹配的字段</p></div></aside>'+
   '<div class="gw-query-main">'+
@@ -1761,8 +1790,8 @@ function selectTableByLocation(layer){
    referenceSelected:control("ref-selected").checked,showSelected:control("show-selected").checked};
  },({reference,...options},shell)=>runTableSelection(layer,"location",options,reference,shell));
  const shell=form("按位置选择",'<div class="gw-query-settings" role="group" aria-label="目标图层信息"><div class="gw-query-context">'+
-  '<div class="gw-query-context-item"><span>目标图层</span><strong id="gw-spatial-target" data-layer-id="'+esc(layer.id)+'" title="'+esc(layer.name)+'">'+esc(layer.name)+'</strong>'+
-  (entryFor(layer)?'<small title="使用当前编辑版本的几何">编辑版本</small>':'')+'</div>'+
+  '<div class="gw-query-context-item"><span>目标图层</span><strong id="gw-spatial-target" data-layer-id="'+esc(layer.id)+'" data-gw-tip-desc="'+esc(layer.name)+'">'+esc(layer.name)+'</strong>'+
+  (entryFor(layer)?'<small data-gw-tip-desc="使用当前编辑版本的几何">编辑版本</small>':'')+'</div>'+
   '<div class="gw-query-context-item"><span>当前已选</span><strong>'+selectedIDs(layer).length.toLocaleString("zh-CN")+' 个</strong></div></div></div>'+
   '<div class="gw-location-layout"><div class="gw-location-sidebar">'+
   '<section class="gw-location-section" aria-labelledby="gw-spatial-reference-heading">'+
@@ -1846,7 +1875,7 @@ function selectionScope(){
   const vis=l.visible!==false;
   return '<label class="gw-scope-item'+(checked?' is-checked':'')+'" data-scope-name="'+esc(String(l.name||"").toLowerCase())+'">'
    +'<input type="checkbox" data-editor-pick-layer="'+esc(l.id)+'" '+(checked?'checked':'')+'>'
-   +'<span class="gw-scope-item-name" title="'+esc(l.name)+'">'+esc(l.name)+'</span>'
+   +'<span class="gw-scope-item-name" data-gw-tip-desc="'+esc(l.name)+'">'+esc(l.name)+'</span>'
    +'<span class="gw-scope-badge'+(vis?' is-visible':'')+'">'+(vis?'可见':'已隐藏')+'</span>'
    +'</label>';
  }).join(""):'<div class="gw-scope-empty">当前地图暂无可选矢量图层</div>';
@@ -1978,7 +2007,7 @@ document.addEventListener("gw:ui-ready",()=>{installCommandControls();registerTo
 document.addEventListener("gw:dialog-closed",()=>{if(reportWanted)requestUnavailableReport();});
 
 window.GWEditor=Object.freeze({commandEnabled,onLayersChanged,onLayerVisibilityChanged,bringLayerToFront,handle,start,save,stop,history,editCell,applyAttributeEdits,replaceText,calculate,calculateDirect,deleteRows,fieldsInfo,manageFields,canManageFields,canDeleteField,deleteSingleField,tableSelectionReady,selectTableByAttribute,selectTableByLocation,selectedRows,pickOverlay,selectOverlayInShape,tableToolbar,entryFor,guardDocument,guardRemove,guardSwitch,guardClose,beforeDocumentSwitch,onDocumentChanged,onSelectionChanged,
- state:()=>{const active=editingMaps.has(doc());const list=mapEntries(doc());let dirtyCount=0,canUndo=false,canRedo=false;for(const e of list){if(e.session?.state==="dirty")dirtyCount++;if(e.session?.canUndo)canUndo=true;if(e.session?.canRedo)canRedo=true;}return {available:true,active,editableLayerCount:editableLayers().length,sessionCount:list.length,dirtyCount,canUndo,canRedo,sketch:sketch?.kind||null,pending:!!pending};},
+ state:()=>{const active=editingMaps.has(doc());const list=mapEntries(doc());let dirtyCount=0,canUndo=false,canRedo=false;for(const e of list){if(e.session?.state==="dirty")dirtyCount++;if(Number(e.session?.undo)>0)canUndo=true;if(Number(e.session?.redo)>0)canRedo=true;}return {available:true,active,editableLayerCount:editableLayers().length,sessionCount:list.length,dirtyCount,canUndo,canRedo,sketch:sketch?.kind||null,pending:!!pending};},
  isEditingActive:()=>editingMaps.has(doc()),editableLayers,layerSchema:l=>entryFor(l)?.session?.schema||[],layerInfo:l=>entryFor(l)?.session?.info||null,selectedByLayer,setActiveLayer,createFeatureDirect,replaceGeometryDirect,deleteFidsDirect,previewTransformDirect,applyTransformDirect,requestForLayer,getVertexSketch,runCommandForLayer,
  revisionFor:l=>entryFor(l)?.session.revision??"readonly",sessionFor:l=>entryFor(l)?.session||null,
  pageRequest:(l,data)=>{const e=entryFor(l);return e?{path:"/api/edit/page",data:payload(e,data)}:null;},

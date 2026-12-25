@@ -599,13 +599,20 @@ function importPreset(raw,kind="polygon"){
 }
 
 function open(initialOptions={}){
+ if(initialOptions?.pane!=="layer"&&window.GWSymbolWorkbench?.open){
+  return window.GWSymbolWorkbench.open({tab:"symbols"});
+ }
  if(document.querySelector("#gw-b07-all-dialog"))return false;
  ensureSymbolLibraryCss();
  const state=window.GeoWorkspace?.state;
  const layers=(state?.layers||[]).filter(C().supported);
+ if(!layers.length){
+  window.GeoWorkspace?.toast?.("请先加载矢量图层再配置图层符号",true);
+  return false;
+ }
  const documentId=window.GWDocuments?.activeId;
  const catalog=loadCatalogState();
- let activePane=initialOptions?.pane==="layer"&&layers.length?"layer":"library";
+ let activePane="layer";
  let activeTreeNode="all"; // "favorites" | "all" | "tag:<name>" | "smart:<id>"
  let activeTypeTab=initialOptions?.tab||"all";
  let viewMode="icon"; // "icon" | "list"
@@ -619,24 +626,24 @@ function open(initialOptions={}){
 
  const div=document.createElement("div");
  div.id="gw-b07-all-dialog";div.className="gw-backdrop";
- div.innerHTML='<section class="gw-dialog gw-symbol-library-dialog" role="dialog" aria-modal="true" aria-label="符号库管理">'+
+ div.innerHTML='<section class="gw-dialog gw-symbol-library-dialog" role="dialog" aria-modal="true" aria-label="图层符号化配置">'+
   '<header class="gw-dialog-head">'+
-   '<div><span class="gw-mini-label">ZEROGIS / SYMBOL LIBRARY MANAGER</span><h3>符号库管理</h3><small style="font-size:11.5px;color:var(--gw-subtext,#94a3b8);display:block;margin-top:1px;">管理符号、色带和样式资源</small></div>'+
-   '<div class="gw-sym-head-right">'+
-    '<div class="gw-sym-mode-switch" role="tablist" aria-label="符号库与图层配置切换">'+
-     '<button type="button" class="gw-sym-mode-btn is-active" id="gw-sym-pane-lib-btn">符号库管理</button>'+
-     '<button type="button" class="gw-sym-mode-btn" id="gw-sym-pane-layer-btn">图层分类/分级与标注</button>'+
-    '</div>'+
+   '<div><span class="gw-mini-label">ZEROGIS / LAYER SYMBOLOGY</span><h3>图层符号化配置</h3><small style="font-size:11.5px;color:var(--gw-subtext,#94a3b8);display:block;margin-top:1px;">统一符号、唯一值分类、分级渲染与动态标注（符号资源统一由符号库工作台管理）</small></div>'+
+   '<div class="gw-sym-head-right" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">'+
+    '<button type="button" class="gw-btn" id="gw-sym-rule-based-btn" style="height:28px;padding:0 10px;font-size:12px;" data-gw-tip-desc="按多字段 SQL 条件与比例尺分级渲染当前图层">基于规则渲染</button>'+
+    '<button type="button" class="gw-btn" id="gw-sym-save-lib-btn" style="height:28px;padding:0 10px;font-size:12px;" data-gw-tip-desc="将当前图层符号保存到自定义符号库">存为符号库</button>'+
+    '<button type="button" class="gw-btn" id="gw-sym-sync-scheme-btn" style="height:28px;padding:0 10px;font-size:12px;" data-gw-tip-desc="将当前图层的唯一值分类样式回写到配图方案">回写配图方案</button>'+
+    '<button type="button" class="gw-btn" id="gw-sym-open-wb-btn" style="height:28px;padding:0 12px;font-size:12px;">从符号库挑选符号…</button>'+
    '</div>'+
-   '<button class="gw-x" type="button" data-close title="关闭" aria-label="关闭">✕</button>'+
+   '<button class="gw-x" type="button" data-close data-gw-tip-desc="关闭图层符号化配置" aria-label="关闭">✕</button>'+
   '</header>'+
   /* === PANE 1: ZTGEO_DESKTOP SYMBOL LIBRARY MANAGER LAYOUT === */
   '<div id="gw-sym-manager-pane" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">'+
    '<div class="gw-sym-source-bar" id="gw-sym-source-bar">'+
     '<div class="gw-sym-source-left">'+
      '<select id="gw-sym-db-select" aria-label="当前样式库"></select>'+
-     '<button type="button" class="gw-sym-icon-btn" id="gw-sym-db-add" title="添加样式库" aria-label="添加样式库">＋</button>'+
-     '<button type="button" class="gw-sym-icon-btn" id="gw-sym-db-new" title="新建样式库" aria-label="新建样式库">❖</button>'+
+     '<button type="button" class="gw-sym-icon-btn" id="gw-sym-db-add" data-gw-tip-desc="添加样式库" aria-label="添加样式库">＋</button>'+
+     '<button type="button" class="gw-sym-icon-btn" id="gw-sym-db-new" data-gw-tip-desc="新建样式库" aria-label="新建样式库">❖</button>'+
     '</div>'+
     '<div class="gw-sym-banner" id="gw-sym-banner">'+
      '<div class="gw-sym-target-bar" id="gw-sym-target-bar">'+
@@ -652,7 +659,7 @@ function open(initialOptions={}){
     '<aside class="gw-sym-left-panel" id="gw-sym-left-panel" aria-label="分组与标签树">'+
      '<div class="gw-sym-tree" id="gw-sym-group-tree" role="tree"></div>'+
      '<button type="button" class="gw-sym-left-btn" id="gw-sym-add-tag">添加标签</button>'+
-     '<button type="button" class="gw-sym-left-btn" id="gw-sym-assign-tag" disabled title="请先在左侧选择一个具体标签">编辑标签内容</button>'+
+     '<button type="button" class="gw-sym-left-btn" id="gw-sym-assign-tag" disabled data-gw-tip-desc="请先在左侧选择一个具体标签">编辑标签内容</button>'+
      '<button type="button" class="gw-sym-left-btn" id="gw-sym-add-smart">添加智能组</button>'+
      '<button type="button" class="gw-sym-left-btn" id="gw-sym-share-btn">导入/导出 ▾</button>'+
     '</aside>'+
@@ -660,14 +667,14 @@ function open(initialOptions={}){
      '<div class="gw-sym-tabs" id="gw-sym-type-tabs" role="tablist"></div>'+
      '<div class="gw-sym-view-host" id="gw-sym-view-host"></div>'+
      '<footer class="gw-sym-bottom-bar" id="gw-sym-bottom-bar">'+
-      '<button type="button" class="gw-sym-icon-btn" id="gw-sym-btn-add" title="新建" aria-label="新建">＋</button>'+
-      '<button type="button" class="gw-sym-icon-btn" id="gw-sym-btn-remove" title="删除" aria-label="删除">－</button>'+
-      '<button type="button" class="gw-sym-icon-btn" id="gw-sym-btn-edit" title="编辑" aria-label="编辑">✎</button>'+
-      '<button type="button" class="gw-sym-icon-btn" id="gw-sym-btn-fav" title="切换收藏状态" aria-label="切换收藏状态">★</button>'+
+      '<button type="button" class="gw-sym-icon-btn" id="gw-sym-btn-add" data-gw-tip-desc="新建符号" aria-label="新建">＋</button>'+
+      '<button type="button" class="gw-sym-icon-btn" id="gw-sym-btn-remove" data-gw-tip-desc="删除符号" aria-label="删除">－</button>'+
+      '<button type="button" class="gw-sym-icon-btn" id="gw-sym-btn-edit" data-gw-tip-desc="编辑符号" aria-label="编辑">✎</button>'+
+      '<button type="button" class="gw-sym-icon-btn" id="gw-sym-btn-fav" data-gw-tip-desc="切换收藏状态" aria-label="切换收藏状态">★</button>'+
       '<span style="flex:1"></span>'+
-      '<label class="gw-sym-slider-wrap" title="缩放符号预览尺寸"><span>尺寸</span><input type="range" id="gw-sym-icon-slider" min="0" max="10" value="2"></label>'+
-      '<button type="button" class="gw-sym-icon-btn is-active" id="gw-sym-view-icon" title="图标视图" aria-label="图标视图">⊞</button>'+
-      '<button type="button" class="gw-sym-icon-btn" id="gw-sym-view-list" title="列表视图" aria-label="列表视图">☰</button>'+
+      '<label class="gw-sym-slider-wrap" data-gw-tip-desc="缩放符号预览尺寸"><span>尺寸</span><input type="range" id="gw-sym-icon-slider" min="0" max="10" value="2"></label>'+
+      '<button type="button" class="gw-sym-icon-btn is-active" id="gw-sym-view-icon" data-gw-tip-desc="图标视图" aria-label="图标视图">⊞</button>'+
+      '<button type="button" class="gw-sym-icon-btn" id="gw-sym-view-list" data-gw-tip-desc="列表视图" aria-label="列表视图">☰</button>'+
       '<input type="search" class="gw-sym-search" id="gw-sym-search" placeholder="过滤符号..." aria-label="过滤符号">'+
      '</footer>'+
     '</section>'+
@@ -737,11 +744,11 @@ function open(initialOptions={}){
      '</div>'+
     '</section>'+
     '<section class="b07x-card">'+
-     '<div class="b07x-card-head"><div class="b07x-card-title"><h4>本机符号库复用</h4><span class="b07x-card-sub">保存当前配置或快速套用已有符号</span></div></div>'+
+     '<div class="b07x-card-head"><div class="b07x-card-title"><h4>统一符号库（ArcGIS .style / 国标图式）</h4><span class="b07x-card-sub">全站符号资源已统一归口至「符号库工作台」，避免新旧符号库冲突</span></div></div>'+
      '<div class="b07x-card-body">'+
-      '<div class="b07x-preset-bar">'+
-       '<label class="b07x-field">命名当前符号<div class="b07x-inline-row"><input id="b07x-lib-name" type="text" maxlength="48" placeholder="例如：宗地红线"><button type="button" class="gw-btn" id="b07x-lib-save">保存到符号库</button></div></label>'+
-       '<label class="b07x-field">本机符号库<div class="b07x-inline-row"><select id="b07x-lib-select"></select><button type="button" class="gw-btn" id="b07x-lib-load">套用</button><button type="button" class="gw-btn" id="b07x-lib-delete">删除</button></div></label>'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">'+
+       '<span id="b07x-wb-current-sym" style="font-size:12px;color:var(--gw-subtext,#64748b);">当前图层尚未套用符号库图式</span>'+
+       '<button type="button" class="gw-btn gw-primary" id="b07x-open-wb-card-btn" style="height:28px;padding:0 12px;font-size:12px;">打开符号库工作台挑选符号</button>'+
       '</div>'+
      '</div>'+
     '</section>'+
@@ -776,7 +783,7 @@ function open(initialOptions={}){
         '<label class="b07x-field">最小缩放级别<input type="number" id="b07x-label-minzoom" value="9" min="0" max="22"></label>'+
         '<label class="b07x-field">最大缩放级别<input type="number" id="b07x-label-maxzoom" value="22" min="0" max="22"></label>'+
         '<label class="b07x-field">旋转角度 (°)<input type="number" id="b07x-label-rotation" min="-180" max="180" step="1" value="0"></label>'+
-        '<label class="b07x-field">水平 / 垂直偏移 (px)<div class="b07x-inline-row"><input type="number" id="b07x-label-offset-x" min="-64" max="64" step="1" value="0" title="水平偏移 X"><input type="number" id="b07x-label-offset-y" min="-64" max="64" step="1" value="0" title="垂直偏移 Y"></div></label>'+
+        '<label class="b07x-field">水平 / 垂直偏移 (px)<div class="b07x-inline-row"><input type="number" id="b07x-label-offset-x" min="-64" max="64" step="1" value="0" data-gw-tip-desc="水平偏移 X" aria-label="水平偏移 X"><input type="number" id="b07x-label-offset-y" min="-64" max="64" step="1" value="0" data-gw-tip-desc="垂直偏移 Y" aria-label="垂直偏移 Y"></div></label>'+
        '</div>'+
       '</div>'+
       '<div class="b07x-sub-section">'+
@@ -807,21 +814,25 @@ function open(initialOptions={}){
  const $=id=>div.querySelector("#"+id);
 
  function closePopMenu(){if(activePopMenu){activePopMenu.remove();activePopMenu=null;}}
- function switchPane(next){
-  activePane=next;
-  const isLib=next==="library";
-  $("gw-sym-manager-pane").hidden=!isLib;
-  $("gw-sym-manager-pane").style.display=isLib?"flex":"none";
-  $("gw-sym-layer-pane").hidden=isLib;
-  $("gw-sym-layer-pane").style.display=isLib?"none":"flex";
-  $("gw-sym-pane-lib-btn").classList.toggle("is-active",isLib);
-  $("gw-sym-pane-layer-btn").classList.toggle("is-active",!isLib);
+ function switchPane(){
+  activePane="layer";
+  $("gw-sym-manager-pane").hidden=true;
+  $("gw-sym-manager-pane").style.display="none";
+  $("gw-sym-layer-pane").hidden=false;
+  $("gw-sym-layer-pane").style.display="flex";
  }
- $("gw-sym-pane-lib-btn").onclick=()=>switchPane("library");
- $("gw-sym-pane-layer-btn").onclick=()=>{
-  if(!layers.length){window.GeoWorkspace?.toast?.("当前地图尚未加载矢量图层，可先在「符号库管理」中管理样式资源",true);return;}
-  switchPane("layer");
+ const openWorkbenchForCurrent=()=>{
+  const lid=current()?.id||"";
+  const kind=current()?.kind||"";
+  const symType=kind==="polygon"?"fill":kind==="line"?"line":kind==="point"?"marker":"all";
+  close();
+  window.GWSymbolWorkbench?.open?.({tab:"symbols",type:symType,targetLayerId:lid});
  };
+ if($("gw-sym-open-wb-btn"))$("gw-sym-open-wb-btn").onclick=openWorkbenchForCurrent;
+ if($("gw-sym-rule-based-btn"))$("gw-sym-rule-based-btn").onclick=()=>{window.GWSymbolEditor?.openRuleBasedModal?.(current());};
+ if($("gw-sym-save-lib-btn"))$("gw-sym-save-lib-btn").onclick=()=>{window.GWSymbolEditor?.saveLayerToLibrary?.(current());};
+ if($("gw-sym-sync-scheme-btn"))$("gw-sym-sync-scheme-btn").onclick=()=>{window.GWSymbolEditor?.openSyncToSchemeModal?.(current());};
+ if($("b07x-open-wb-card-btn"))$("b07x-open-wb-card-btn").onclick=openWorkbenchForCurrent;
 
  /* === Populate Top Source Bar & Target Layer Selector === */
  function renderDbSelect(){
@@ -1014,9 +1025,9 @@ function open(initialOptions={}){
    const checked=tagEditChecks.get(item.id)??(item.tags||[]).includes(tagEditTarget);
    card.innerHTML=
     (tagEditActive?'<input type="checkbox" class="gw-sym-card-check" '+(checked?"checked":"")+' aria-label="归入标签 '+esc(item.name)+'">':'')+
-    '<button type="button" class="gw-sym-card-fav'+(item.favorite?" is-fav":"")+'" title="收藏/取消收藏" aria-label="收藏 '+esc(item.name)+'">★</button>'+
+    '<button type="button" class="gw-sym-card-fav'+(item.favorite?" is-fav":"")+'" data-gw-tip-desc="收藏或取消收藏" aria-label="收藏 '+esc(item.name)+'">★</button>'+
     '<div class="gw-sym-card-thumb">'+renderItemSvg(item,iconW,iconH)+'</div>'+
-    '<div class="gw-sym-card-title" title="'+esc(item.name)+'">'+esc(item.name)+'</div>'+
+    '<div class="gw-sym-card-title" data-gw-tip-desc="'+esc(item.name)+'">'+esc(item.name)+'</div>'+
     '<div class="gw-sym-card-meta">'+esc(catLabel+(item.tags?.length?" · "+item.tags.join("/"):""))+'</div>';
    const favBtn=card.querySelector(".gw-sym-card-fav");
    if(favBtn)favBtn.onclick=ev=>{
@@ -1521,7 +1532,10 @@ function open(initialOptions={}){
  const picker=$("b07x-layer"),mode=$("b07x-mode"),field=$("b07x-field"),labelField=$("b07x-label-field");
  const rows=$("b07x-rows");
  for(const layer of layers){const el=document.createElement("option");el.value=layer.id;el.textContent=layer.name;picker.append(el);}
- if(layers.length)picker.value=(layers.includes(state.layer)?state.layer:layers[0]).id;
+ if(layers.length){
+  const reqLayer=initialOptions?.layerId&&layers.find(l=>l.id===initialOptions.layerId);
+  picker.value=(reqLayer||(layers.includes(state.layer)?state.layer:layers[0])).id;
+ }
  let epoch=0,dirtyProfile=false,profile=null;
  const current=()=>state?.layers?.find(l=>l.id===picker.value)||null;
  const alive=(i,l)=>div.isConnected&&epoch===i&&l===current()&&
@@ -1906,10 +1920,18 @@ function open(initialOptions={}){
   window.GWDecor07.assertCompatible(decoration,{...l,advanced,categorized:category});
   return {base,advanced,category,labeling:labels,decoration};
  }
- function close(){closePopMenu();++epoch;div.remove();window.GWInteraction?.dialogClosed?.();}
+ const onKeyDown=e=>{
+  if(e.key!=="Escape")return;
+  if(document.querySelector(".gw-sym-child-backdrop:not([hidden]), .gw-prompt-backdrop:not([hidden])"))return;
+  e.preventDefault();
+  if(activePopMenu){closePopMenu();return;}
+  close();
+ };
+ document.addEventListener("keydown",onKeyDown);
+ function close(){document.removeEventListener("keydown",onKeyDown);closePopMenu();++epoch;div.remove();window.GWInteraction?.dialogClosed?.();}
  picker.onchange=showLayer;
  $("b07x-add-label-class").onclick=()=>{if(!addLabelClass())window.GeoWorkspace?.toast?.("标注分类最多8项",true);};
- $("b07x-lib-save").onclick=()=>{
+ if($("b07x-lib-save"))$("b07x-lib-save").onclick=()=>{
   try{
    const l=current(),v=proposed();
    const preset=exportPreset({...v.base,...v,categorized:v.category,kind:l.kind});
@@ -1924,7 +1946,7 @@ function open(initialOptions={}){
    window.GeoWorkspace?.toast?.("当前符号已收藏："+name);
   }catch(e){window.GeoWorkspace?.toast?.("保存符号失败："+e.message,true);}
  };
- $("b07x-lib-load").onclick=()=>{
+ if($("b07x-lib-load"))$("b07x-lib-load").onclick=()=>{
   try{
    const l=current(),name=$("b07x-lib-select").value;
    const raw=window.GWB07Library.get(name,l.kind);
@@ -1933,7 +1955,7 @@ function open(initialOptions={}){
    window.GeoWorkspace?.toast?.("已套用本地符号，请点击“应用”确认");
   }catch(e){window.GeoWorkspace?.toast?.("套用符号失败："+e.message,true);}
  };
- $("b07x-lib-delete").onclick=()=>{
+ if($("b07x-lib-delete"))$("b07x-lib-delete").onclick=()=>{
   try{
    const l=current(),name=$("b07x-lib-select").value;
    if(!window.GWB07Library.remove(name,l.kind))throw Error("符号不存在");
@@ -1957,6 +1979,7 @@ function open(initialOptions={}){
    if(documentId!==window.GWDocuments?.activeId||!state.layers.includes(l))throw Error("地图已经切换");
    if(l.nativeMvt)await enableNative(l,geo,v.advanced,v.category,v.labeling);
    if(documentId!==window.GWDocuments?.activeId||!state.layers.includes(l))throw Error("过期地图样式请求");
+   delete l.symbolIR;delete l.symbolId;delete l.symbolName;delete l.symbolFillOpacity;delete l.symbolStrokeOpacity;
    window.GWSymbology.setSingle(l,v.base);
    l.advanced=v.advanced||null;
    l.categorized=v.category||null;
@@ -2045,8 +2068,18 @@ function open(initialOptions={}){
  renderTree();
  renderTypeTabs();
  renderItems();
- switchPane(activePane);
- if(layers.length)showLayer();
+ switchPane("layer");
+ if(layers.length){
+  showLayer();
+  const modeMap={single:"single",unique:"categorized",categorized:"categorized",graduated:"graduatedColor",graduatedColor:"graduatedColor",graduatedSymbol:"graduatedSymbol",proportionalSymbol:"proportionalSymbol",rules:"rules"};
+  if(initialOptions?.mode&&modeMap[initialOptions.mode]){
+   mode.value=modeMap[initialOptions.mode];
+   updateMode();
+  }
+  const curL=current();
+  const symNote=$("b07x-wb-current-sym");
+  if(symNote)symNote.textContent=curL?.symbolName?("当前图层已套用符号库图式：「"+curL.symbolName+"」"):"当前图层尚未套用符号库图式（可点右侧按钮直接从统一符号库选取）";
+ }
  const opRange=$("b07x-opacity-range");
  if(opRange)opRange.addEventListener("input",()=>{
   $("b07x-opacity").value=opRange.value;

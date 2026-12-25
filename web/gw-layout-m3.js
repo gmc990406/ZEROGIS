@@ -410,33 +410,106 @@
     const hiddenSet = new Set(Array.isArray(p.hidden_layers) ? p.hidden_layers : []);
     const aliases = p.layer_aliases || {};
     const symOv = p.layer_symbol_overrides || {};
-    const visibleLayers = (doc?.layers || []).filter((lyr) => {
+    const rawVisible = (doc?.layers || []).filter((lyr) => {
       if (!lyr || lyr.kind === "table") return false;
       if (hiddenSet.has(lyr.id)) return false;
       const ov = overrides[lyr.id];
       return ov && Object.hasOwn(ov, "visible") ? Boolean(ov.visible) : Boolean(lyr.visible);
     });
-    const dynamicItems = visibleLayers.map((lyr) => {
+    const hideEmpty = p.hide_empty_layers !== false;
+    const nonEmpty = rawVisible.filter((lyr) => {
+      if (lyr.kind === "raster") return true;
+      const cnt = lyr.count ?? lyr.featureCount ?? lyr.sourceCount;
+      return cnt === undefined || cnt === null || Number(cnt) > 0;
+    });
+    const visibleLayers = (hideEmpty && nonEmpty.length > 0) ? nonEmpty : rawVisible;
+    const dynamicItems = [];
+    for (const lyr of visibleLayers) {
       const ov = symOv[lyr.id] || {};
+      const hasManualOv = Object.keys(ov).length > 0;
       const defaultKind = lyr.kind === "point" ? "point" : (lyr.kind === "line" ? "line" : "polygon");
       const baseColor = lyr.kind === "raster" ? "#94a3b8" : (lyr.color || "#1684b8");
-      const alpha = Number.isFinite(lyr.opacity) ? Math.max(0.15, Math.min(1, lyr.opacity)) : (defaultKind === "polygon" ? 0.35 : 1);
-      return {
-        layerId: lyr.id,
-        label: aliases[lyr.id] || lyr.name,
-        kind: ov.kind || defaultKind,
-        fill: ov.fill || baseColor,
-        fillOpacity: ov.fillOpacity !== undefined ? ov.fillOpacity : (defaultKind === "polygon" ? alpha : 1),
-        stroke: ov.stroke || (defaultKind === "line" ? baseColor : baseColor),
-        lineWidth: ov.lineWidth || (Number.isFinite(lyr.weight) ? Math.max(0.8, Math.min(4, lyr.weight)) : 1.4),
-        dash: ov.dash || "",
-      };
-    });
+      const symFillOp = Number.isFinite(lyr.symbolFillOpacity) ? lyr.symbolFillOpacity : 1;
+      const alpha = Number.isFinite(lyr.opacity) ? Math.max(0.1, Math.min(1, lyr.opacity * symFillOp)) : (defaultKind === "polygon" ? 0.35 : 1);
+      const rbRules = (!hasManualOv && lyr.ruleBased?.enabled && Array.isArray(lyr.ruleBased.rules) && lyr.ruleBased.rules.length)
+        ? lyr.ruleBased.rules.filter((r) => r && r.enabled !== false)
+        : null;
+      if (rbRules) {
+        for (const r of rbRules) {
+          const scaleNote = (r.minScale || r.maxScale)
+            ? ` (${r.minScale ? `1:${r.minScale}` : ""}${r.minScale && r.maxScale ? "~" : ""}${r.maxScale ? `1:${r.maxScale}` : ""})`
+            : "";
+          dynamicItems.push({
+            layerId: lyr.id,
+            label: `${r.label || r.expr}${scaleNote}`,
+            kind: defaultKind,
+            fill: r.color || baseColor,
+            fillOpacity: 0.78,
+            stroke: r.strokeColor || r.color || baseColor,
+            lineWidth: 1.0,
+            dash: "",
+            symbolIR: null,
+          });
+        }
+        continue;
+      }
+      let catItems = null;
+      if (!hasManualOv && lyr.categorized && Array.isArray(lyr.categorized.items) && lyr.categorized.items.length) {
+        const visList = p.only_visible_in_extent ? p._visible_values_map?.[lyr.id] : null;
+        if (Array.isArray(visList) && visList.length) {
+          const visSet = new Set(visList.map((v) => String(v)));
+          const filtered = lyr.categorized.items.filter((ci) => visSet.has(String(ci.value ?? "")));
+          catItems = filtered.length ? filtered : lyr.categorized.items.slice(0, 24);
+        } else {
+          catItems = lyr.categorized.items.slice(0, 24);
+        }
+      }
+      if (catItems) {
+        for (const ci of catItems) {
+          const val = String(ci.value ?? "");
+          const catIr = lyr.categorizedSymbols?.[val] || null;
+          const catLabel = ci.label ? `${ci.label}` : val;
+          dynamicItems.push({
+            layerId: lyr.id,
+            label: catLabel,
+            kind: defaultKind,
+            fill: ci.color || baseColor,
+            fillOpacity: 0.72,
+            stroke: ci.color || baseColor,
+            lineWidth: 1.0,
+            dash: "",
+            symbolIR: catIr,
+          });
+        }
+      } else {
+        const irLine = lyr.symbolIR?.layers?.find((l) => (l.kind === "simple_line" || l.kind === "marker_line" || l.kind === "hash_line") && !l.nullColor);
+        const irDash = Array.isArray(irLine?.dash) && irLine.dash.length ? irLine.dash.map((v) => Math.max(1, Math.min(6, Number(v) * 0.7)).toFixed(1)).join(",") : "";
+        dynamicItems.push({
+          layerId: lyr.id,
+          label: aliases[lyr.id] || lyr.name,
+          kind: ov.kind || defaultKind,
+          fill: ov.fill || baseColor,
+          fillOpacity: ov.fillOpacity !== undefined ? ov.fillOpacity : (defaultKind === "polygon" ? alpha : 1),
+          stroke: ov.stroke || lyr.strokeColor || (defaultKind === "line" ? baseColor : baseColor),
+          lineWidth: ov.lineWidth || (Number.isFinite(lyr.weight) ? Math.max(0.8, Math.min(4, lyr.weight)) : 1.4),
+          dash: ov.dash || irDash,
+          symbolIR: !hasManualOv ? (lyr.symbolIR || null) : null,
+        });
+      }
+    }
     return mode === "hybrid" ? dynamicItems.concat(customItems) : dynamicItems;
   }
 
   function renderLegendSwatchSvg(item, swW = 20, swH = 12) {
     const k = item.kind || "polygon";
+    const w0 = Math.max(12, Math.round(swW));
+    const h0 = Math.max(8, Math.round(swH));
+    if (item.symbolIR?.layers?.length && window.GWDecor07?.renderSwatchDataUrl) {
+      const dataUrl = window.GWDecor07.renderSwatchDataUrl(item.symbolIR, k, w0, h0, item.fill || item.color || "", item.fillOpacity ?? 0.65);
+      if (dataUrl) {
+        return `<img src="${dataUrl}" width="${w0}" height="${h0}" alt="" style="flex:none;display:block;width:${w0}px;height:${h0}px;border-radius:1.5px;"/>`;
+      }
+    }
     const sw = Math.max(0.8, Number(item.lineWidth || 1.6));
     const dash = item.dash ? ` stroke-dasharray="${item.dash}"` : "";
     const w = Math.max(12, Math.round(swW));
@@ -1035,7 +1108,7 @@
           const bg = hex === "transparent"
             ? "repeating-conic-gradient(#cbd5e1 0% 25%, #ffffff 0% 50%) 50% / 8px 8px"
             : hex;
-          return `<button type="button" class="gw-swatch-btn${cur === hex.toLowerCase() ? " is-active" : ""}" data-${attrName}="${hex}" title="${title}" style="background:${bg}"></button>`;
+          return `<button type="button" class="gw-swatch-btn${cur === hex.toLowerCase() ? " is-active" : ""}" data-${attrName}="${hex}" data-gw-tip-desc="${title}" style="background:${bg}"></button>`;
         }).join("")}
       </div>
       <div class="gw-swatch-hex-row">
@@ -1313,11 +1386,11 @@
           </div>
           <label class="gw-insp-check"><input type="checkbox" name="txt_vertical"${el.props?.vertical ? " checked" : ""}/> 竖排单字下行（图幅侧边说明/接边注记）</label>
           <div class="gw-insp-presets" style="margin-top:4px;margin-bottom:4px;">
-            <button type="button" data-txt-snap="center-h" title="相对主图廓/页面水平居中">水平居中</button>
-            <button type="button" data-txt-snap="left" title="相对主图廓/页面左对齐">左对齐</button>
-            <button type="button" data-txt-snap="right" title="相对主图廓/页面右对齐">右对齐</button>
-            <button type="button" data-txt-snap="top" title="贴近主图廓上外侧">图廓上</button>
-            <button type="button" data-txt-snap="bottom" title="贴近主图廓下外侧">图廓下</button>
+            <button type="button" data-txt-snap="center-h" data-gw-tip-desc="相对主图廓/页面水平居中">水平居中</button>
+            <button type="button" data-txt-snap="left" data-gw-tip-desc="相对主图廓/页面左对齐">左对齐</button>
+            <button type="button" data-txt-snap="right" data-gw-tip-desc="相对主图廓/页面右对齐">右对齐</button>
+            <button type="button" data-txt-snap="top" data-gw-tip-desc="贴近主图廓上外侧">图廓上</button>
+            <button type="button" data-txt-snap="bottom" data-gw-tip-desc="贴近主图廓下外侧">图廓下</button>
           </div>
           <div class="gw-insp-row3" style="margin-top:4px;">
             <div class="gw-insp-field"><label>边框宽(mm)</label><input type="number" name="txt_bw" value="${el.frame_style?.border_width_mm ?? 0}" min="0" max="5" step="0.1"/></div>
@@ -1406,6 +1479,11 @@
             <label class="gw-insp-check"><input type="checkbox" name="leg_bg_trans"${!el.frame_style?.background || el.frame_style.background === "transparent" ? " checked" : ""}/> 透明背景</label>
             <label class="gw-insp-check"><input type="checkbox" name="leg_divider"${el.props?.show_divider ? " checked" : ""}/> 标题分隔线</label>
           </div>
+          <div class="gw-insp-row2" style="margin-top:4px;align-items:center;">
+            <label class="gw-insp-check" title="仅显示绑定地图框当前视野内实际存在的地类，导出600DPI同步生效"><input type="checkbox" name="leg_only_visible"${el.props?.only_visible_in_extent ? " checked" : ""}/> 仅显示当前地图框内可见地类</label>
+            <button type="button" data-leg-preset="refresh_visible" style="height:24px;font-size:11px;padding:0 8px;">刷新可见地类</button>
+          </div>
+          <div id="gw-leg-vis-summary" style="font-size:11px;color:var(--gw-subtext,#64748b);margin-top:3px;">${el.props?._visible_values_summary ? esc(el.props._visible_values_summary) : ""}</div>
           <div class="gw-insp-btn-row" style="margin-top:6px;">
             <button type="button" data-leg-preset="appendix_a">载入附录A(14项)</button>
             <button type="button" class="is-primary" data-leg-preset="clear_custom">自动联动图层</button>
@@ -1748,6 +1826,64 @@
         mutate((x) => { x.frame_style = { ...(x.frame_style || {}), background: e.target.checked ? "transparent" : "rgba(255,255,255,0.92)" }; }, "切换图例透明背景");
       });
       root.querySelector('[name="leg_divider"]')?.addEventListener("change", (e) => mutate((x) => { x.props.show_divider = e.target.checked; }, "切换图例分隔线"));
+      const refreshLegendVisibleExtent = async () => {
+        const mf = findBoundMapFrame(layout, el.props?.map_frame_id);
+        const entry = mf ? api.mapFrameRenderers?.get?.(mf.id) : null;
+        const b = entry?.glMap?.getBounds?.();
+        let bounds = b ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : null;
+        if (!bounds && Array.isArray(mf?.props?.extent_wgs84) && mf.props.extent_wgs84.length === 4) {
+          bounds = mf.props.extent_wgs84;
+        }
+        if (!bounds) {
+          api.toast("请先绑定并加载地图框后再刷新可见地类", true);
+          return;
+        }
+        const doc = mf?.props?.map_id ? window.GWDocuments?.getDocument?.(mf.props.map_id) : window.GWDocuments?.getDocument?.();
+        const visMap = {};
+        let totalClasses = 0;
+        for (const lyr of (doc?.layers || [])) {
+          if (!lyr || !lyr.visible || !lyr.categorized?.field) continue;
+          const srcPath = lyr.sourcePath || lyr.path || lyr.nativeRegistration?.sourcePath || "";
+          const srcLayer = lyr.sourceLayer || lyr.nativeRegistration?.sourceLayer || lyr.name || "";
+          if (srcPath) {
+            try {
+              const payload = { path: srcPath, layer: srcLayer, bounds, field: lyr.categorized.field };
+              const res = typeof window.GWSystem?.api === "function"
+                ? await window.GWSystem.api("/api/layout/visible-legend-values", { method: "POST", data: payload })
+                : await (await fetch("/api/layout/visible-legend-values", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })).json();
+              if (res?.ok && Array.isArray(res.values)) {
+                visMap[lyr.id] = res.values;
+                totalClasses += res.values.length;
+              }
+            } catch (_) {}
+          } else if (Array.isArray(lyr.features)) {
+            const vals = new Set();
+            for (const f of lyr.features) {
+              const v = f.properties?.[lyr.categorized.field];
+              if (v !== null && v !== undefined && String(v).trim() !== "") vals.add(String(v));
+            }
+            visMap[lyr.id] = Array.from(vals);
+            totalClasses += vals.size;
+          }
+        }
+        const summaryTxt = `当前地图框内实测可见地类：${totalClasses} 类`;
+        mutate((x) => {
+          x.props._visible_values_map = visMap;
+          x.props._visible_values_summary = summaryTxt;
+        }, "刷新图例可见地类");
+        const sumEl = root.querySelector("#gw-leg-vis-summary");
+        if (sumEl) sumEl.textContent = summaryTxt;
+        api.toast(`已刷新图例可见地类：当前地图框内共 ${totalClasses} 类`);
+      };
+      root.querySelector('[name="leg_only_visible"]')?.addEventListener("change", async (e) => {
+        const checked = e.target.checked;
+        mutate((x) => { x.props.only_visible_in_extent = checked; }, "切换仅显示当前地图框内可见地类");
+        if (checked) await refreshLegendVisibleExtent();
+      });
+      root.querySelector('[data-leg-preset="refresh_visible"]')?.addEventListener("click", async () => {
+        mutate((x) => { x.props.only_visible_in_extent = true; }, "开启并刷新可见地类");
+        await refreshLegendVisibleExtent();
+      });
       root.querySelector('[name="map_frame_id"]')?.addEventListener("change", (e) => mutate((x) => { x.props.map_frame_id = e.target.value || null; }, "更改图例绑定地图框"));
       root.querySelector('[data-leg-preset="appendix_a"]')?.addEventListener("click", () => {
         mutate((x) => {
@@ -2224,8 +2360,9 @@
         const symOv = el.props?.layer_symbol_overrides || {};
         const legCard = document.createElement("div");
         legCard.className = "gw-insp-card";
+        const hideEmpty = el.props?.hide_empty_layers !== false;
         legCard.innerHTML = `
-          <div class="gw-insp-card-hd"><span class="gw-insp-card-hd-title">联动图层图例项（实时同步）</span></div>
+          <div class="gw-insp-card-hd"><span class="gw-insp-card-hd-title">联动图层图例项（实时同步）</span><label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:400;cursor:pointer;"><input type="checkbox" data-leg-hide-empty="1"${hideEmpty ? " checked" : ""}/>隐藏空图层</label></div>
           <div class="gw-insp-legend-layers">
             ${lyrs.map((l) => {
               const ov = symOv[l.id] || {};
@@ -2233,8 +2370,8 @@
               const curKind = ov.kind || (l.kind === "point" ? "point" : (l.kind === "line" ? "line" : "polygon"));
               return `
               <div class="gw-insp-legend-layer-row" style="gap:4px;">
-                <input type="checkbox" data-leg-vis="${esc(l.id)}"${!hiddenSet.has(l.id) ? " checked" : ""} title="显示/隐藏"/>
-                <input type="color" data-leg-col="${esc(l.id)}" value="${curCol.startsWith("#") ? curCol : "#1684b8"}" style="width:22px;height:22px;padding:0;border:none;flex:none;" title="图例符号色"/>
+                <input type="checkbox" data-leg-vis="${esc(l.id)}"${!hiddenSet.has(l.id) ? " checked" : ""} data-gw-tip-desc="显示/隐藏"/>
+                <input type="color" data-leg-col="${esc(l.id)}" value="${curCol.startsWith("#") ? curCol : "#1684b8"}" style="width:22px;height:22px;padding:0;border:none;flex:none;" data-gw-tip-desc="图例符号色"/>
                 <select data-leg-kind="${esc(l.id)}" style="width:52px;flex:none;font-size:11px;padding:1px;">
                   <option value="polygon"${curKind === "polygon" ? " selected" : ""}>面</option>
                   <option value="line"${curKind === "line" ? " selected" : ""}>线</option>
@@ -2246,6 +2383,10 @@
             }).join("")}
           </div>
         `;
+        legCard.querySelector("[data-leg-hide-empty]")?.addEventListener("change", (ev) => {
+          const checked = Boolean(ev.target.checked);
+          mutate((x) => { x.props.hide_empty_layers = checked; }, checked ? "隐藏图例空图层" : "显示图例空图层");
+        });
         legCard.querySelectorAll("[data-leg-vis]").forEach((cb) => cb.addEventListener("change", () => {
           const lid = cb.dataset.legVis;
           mutate((x) => {
@@ -2295,7 +2436,7 @@
                   <option value="jzd"${it.kind === "jzd" ? " selected" : ""}>界址</option>
                 </select>
                 <input type="text" data-ci-lbl="${idx}" value="${esc(it.label || "")}"/>
-                <button type="button" data-ci-del="${idx}" style="width:22px;padding:0;flex:none;" title="删除">×</button>
+                <button type="button" data-ci-del="${idx}" style="width:22px;padding:0;flex:none;" data-gw-tip-desc="删除">×</button>
               </div>
             `).join("")}
           </div>

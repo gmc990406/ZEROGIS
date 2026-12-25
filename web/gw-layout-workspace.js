@@ -217,7 +217,7 @@
 
     stage.innerHTML = `
       <div class="gw-layout-shell" id="gw-layout-shell">
-        <div class="gw-layout-ruler-corner" title="物理毫米标尺 (mm)">mm</div>
+        <div class="gw-layout-ruler-corner" data-gw-tip-desc="物理毫米标尺 (mm)">mm</div>
         <canvas class="gw-layout-ruler-h" id="gw-layout-ruler-h"></canvas>
         <canvas class="gw-layout-ruler-v" id="gw-layout-ruler-v"></canvas>
         <div class="gw-layout-viewport" id="gw-layout-viewport">
@@ -225,17 +225,17 @@
         </div>
       </div>
       <div class="gw-layout-hud" id="gw-layout-hud" aria-label="布局视图快捷栏">
-        <button type="button" data-lhud="undo" title="撤销 (Ctrl+Z)">撤销</button>
-        <button type="button" data-lhud="redo" title="重做 (Ctrl+Y)">重做</button>
+        <button type="button" data-lhud="undo" data-gw-tip-desc="撤销 (Ctrl+Z)">撤销</button>
+        <button type="button" data-lhud="redo" data-gw-tip-desc="重做 (Ctrl+Y)">重做</button>
         <span class="gw-layout-hud-sep"></span>
-        <button type="button" data-lhud="prev" title="上一视图">◀</button>
-        <button type="button" data-lhud="next" title="下一视图">▶</button>
+        <button type="button" data-lhud="prev" data-gw-tip-desc="上一视图">◀</button>
+        <button type="button" data-lhud="next" data-gw-tip-desc="下一视图">▶</button>
         <span class="gw-layout-hud-sep"></span>
-        <button type="button" data-lhud="out" title="缩小页面">−</button>
+        <button type="button" data-lhud="out" data-gw-tip-desc="缩小页面">−</button>
         <span class="gw-layout-hud-zoom" id="gw-layout-hud-zoom">100%</span>
-        <button type="button" data-lhud="in" title="放大页面">+</button>
-        <button type="button" data-lhud="fit" title="适合布局 (Ctrl+0)">适合</button>
-        <button type="button" data-lhud="actual" title="实际大小 (Ctrl+1)">100%</button>
+        <button type="button" data-lhud="in" data-gw-tip-desc="放大页面">+</button>
+        <button type="button" data-lhud="fit" data-gw-tip-desc="适合布局 (Ctrl+0)">适合</button>
+        <button type="button" data-lhud="actual" data-gw-tip-desc="实际大小 (Ctrl+1)">100%</button>
       </div>
     `;
 
@@ -433,7 +433,7 @@
         const rot = document.createElement("div");
         rot.className = "gw-el-rotate-handle";
         rot.dataset.rotateHandle = "1";
-        rot.title = "拖动旋转（按住 Shift 以 15° 吸附）";
+        rot.setAttribute("data-gw-tip-desc", "拖动旋转（按住 Shift 以 15° 吸附）"); rot.setAttribute("aria-label", "拖动旋转（按住 Shift 以 15° 吸附）");
         rot.textContent = "↻";
         box.append(stem, rot);
       }
@@ -737,23 +737,115 @@
     }
 
     // 1. Remove obsolete sources & layers that are no longer in doc.layers (or when forceRebuild)
+    let anyChanged = forceRebuild;
+    if (!entry.styleSigs) entry.styleSigs = new Map();
+    if (!entry.mfProxies) entry.mfProxies = new Map();
     const curStyle = glMap.getStyle?.();
     for (const l of (curStyle?.layers || []).slice().reverse()) {
       if (!l.id.startsWith("mf-lyr-")) continue;
-      const m = l.id.match(/^mf-lyr-(mf-src-[^-]+(?:-[^-]+)*?)-(overview|fill|line|pt|raster)$/);
+      const m = l.id.match(/^mf-lyr-(mf-src-[^-]+(?:-[^-]+)*?)-(overview|fill|pat|line|pt|marker|raster)$/);
       const ownerSid = m ? m[1] : null;
       if (forceRebuild || !ownerSid || !wantedIds.has(ownerSid)) {
         try { if (glMap.getLayer(l.id)) glMap.removeLayer(l.id); } catch (_) {}
+        anyChanged = true;
       }
     }
     for (const sid of Object.keys(curStyle?.sources || {})) {
       if (!sid.startsWith("mf-src-")) continue;
       if (forceRebuild || !wantedIds.has(sid)) {
+        const oldProxy = entry.mfProxies.get(sid);
+        if (oldProxy) { try { window.GWDecor07?.dispose?.(oldProxy); } catch (_) {} entry.mfProxies.delete(sid); }
         removeLayersForSource(sid);
         try { if (glMap.getSource(sid)) glMap.removeSource(sid); } catch (_) {}
         entry.sourceSigs.delete(sid);
+        entry.styleSigs.delete(sid);
+        anyChanged = true;
       }
     }
+
+    // Helper: mirror full symbology (categorized colors, SLYR fill-pattern, dashes, opacity) onto layout glMap
+    if (!entry.decorImagesMap) entry.decorImagesMap = new Map();
+    const computeVectorStyleSig = (sp) => {
+      const { layer, visStr, opacity, color, weight, radius, kind } = sp;
+      const cat = layer.categorized;
+      const catSig = cat && Array.isArray(cat.items)
+        ? `${cat.field || ""}:${cat.items.length}:${cat.fallback || ""}:${cat.items.map((it) => `${it.value}=${it.color || ""}`).join(",")}`
+        : "";
+      const symSig = layer.categorizedSymbols ? Object.keys(layer.categorizedSymbols).length : 0;
+      return `${visStr}|${opacity}|${color}|${weight}|${radius}|${kind}|${layer.strokeColor || ""}|${layer.symbolFillOpacity ?? ""}|${layer.symbolStrokeOpacity ?? ""}|${layer.symbolId || ""}|${symSig}|${catSig}`;
+    };
+    const applyMapFrameVectorStyle = (sp) => {
+      const { layer, sid, visStr, opacity, color, weight, radius, kind } = sp;
+      const lyrFill = "mf-lyr-" + sid + "-fill";
+      const lyrPat = "mf-lyr-" + sid + "-pat";
+      const lyrLine = "mf-lyr-" + sid + "-line";
+      const lyrPt = "mf-lyr-" + sid + "-pt";
+      const lyrMk = "mf-lyr-" + sid + "-marker";
+      const cat = layer.categorized;
+      let fillColorExpr = color;
+      let lineColorExpr = layer.strokeColor || color;
+      if (cat && Array.isArray(cat.items) && cat.items.length) {
+        const items = layer.nativeMvt ? cat.items.slice(0, 64) : cat.items;
+        const propName = layer.nativeMvt ? (layer.nativeCategoryProp || "__gw_category") : cat.field;
+        const expr = ["match", ["to-string", ["get", propName]]];
+        const lineExpr = ["match", ["to-string", ["get", propName]]];
+        let hasLineIr = false;
+        const seen = new Set();
+        for (const it of items) {
+          const val = String(it.value ?? "");
+          if (!val || seen.has(val)) continue;
+          seen.add(val);
+          expr.push(val, it.color || color);
+          const lyrStroke = layer.categorizedSymbols?.[val]?.layers?.find((l) => l.kind === "simple_line" && !l.nullColor && Number(l.opacity ?? 1) > 0);
+          if (lyrStroke?.color) { lineExpr.push(val, lyrStroke.color); hasLineIr = true; }
+        }
+        if (expr.length >= 4) {
+          expr.push(cat.fallback || "#94a3b8");
+          fillColorExpr = expr;
+          lineColorExpr = hasLineIr ? [...lineExpr, "#b8b2a6"] : expr;
+        }
+      }
+      const symFillOp = Number.isFinite(layer.symbolFillOpacity) ? Math.max(0, Math.min(1, layer.symbolFillOpacity)) : 1;
+      const symStrokeOp = Number.isFinite(layer.symbolStrokeOpacity) ? Math.max(0, Math.min(1, layer.symbolStrokeOpacity)) : 0.95;
+      const effFillOp = Math.max(0, Math.min(1, opacity * symFillOp));
+      const effLineOp = kind === "line" ? Math.max(0.2, opacity * symStrokeOp) : Math.max(0.15, opacity * symStrokeOp);
+      if (glMap.getLayer(lyrFill)) {
+        glMap.setLayoutProperty(lyrFill, "visibility", visStr);
+        glMap.setPaintProperty(lyrFill, "fill-color", fillColorExpr);
+        glMap.setPaintProperty(lyrFill, "fill-opacity", effFillOp);
+      }
+      if (glMap.getLayer(lyrPat)) {
+        glMap.setLayoutProperty(lyrPat, "visibility", visStr);
+      }
+      if (glMap.getLayer(lyrLine)) {
+        glMap.setLayoutProperty(lyrLine, "visibility", visStr);
+        glMap.setPaintProperty(lyrLine, "line-color", lineColorExpr);
+        glMap.setPaintProperty(lyrLine, "line-width", weight);
+        glMap.setPaintProperty(lyrLine, "line-opacity", effLineOp);
+      }
+      if (glMap.getLayer(lyrPt)) {
+        glMap.setLayoutProperty(lyrPt, "visibility", visStr);
+        glMap.setPaintProperty(lyrPt, "circle-color", fillColorExpr);
+        glMap.setPaintProperty(lyrPt, "circle-radius", radius);
+      }
+      if (glMap.getLayer(lyrMk)) {
+        glMap.setLayoutProperty(lyrMk, "visibility", visStr);
+      }
+      let imgSet = entry.decorImagesMap.get(sid);
+      if (!imgSet) { imgSet = new Set(); entry.decorImagesMap.set(sid, imgSet); }
+      let mfProxy = entry.mfProxies.get(sid);
+      if (!mfProxy || mfProxy.map?.raw !== glMap) {
+        mfProxy = { id: "mf-lyr-" + sid, map: { raw: glMap }, _decorImages: imgSet };
+        entry.mfProxies.set(sid, mfProxy);
+      }
+      try { window.GWDecor07?.apply?.(layer, mfProxy); } catch (_) {}
+      if (glMap.getLayer(lyrMk)) {
+        try { glMap.setLayoutProperty(lyrMk, "visibility", visStr); } catch (_) {}
+      }
+      if (glMap.getLayer(lyrPat)) {
+        try { glMap.setLayoutProperty(lyrPat, "visibility", visStr); } catch (_) {}
+      }
+    };
 
     // 2. Non-destructively reconcile each layer: keep existing MVT/raster source alive if signature matches!
     for (const sp of activeSpecs) {
@@ -765,29 +857,22 @@
       try {
         if (sameSig) {
           // Fast, zero-flicker update: NEVER tear down live MVT/raster tiles!
-          const lyrFill = "mf-lyr-" + sid + "-fill";
-          const lyrLine = "mf-lyr-" + sid + "-line";
-          const lyrPt = "mf-lyr-" + sid + "-pt";
           const lyrRas = "mf-lyr-" + sid + "-raster";
-          if (glMap.getLayer(lyrFill)) {
-            glMap.setLayoutProperty(lyrFill, "visibility", visStr);
-            glMap.setPaintProperty(lyrFill, "fill-color", color);
-            glMap.setPaintProperty(lyrFill, "fill-opacity", opacity);
-          }
-          if (glMap.getLayer(lyrLine)) {
-            glMap.setLayoutProperty(lyrLine, "visibility", visStr);
-            glMap.setPaintProperty(lyrLine, "line-color", color);
-            glMap.setPaintProperty(lyrLine, "line-width", weight);
-            if (kind === "line") glMap.setPaintProperty(lyrLine, "line-opacity", Math.max(0.2, opacity));
-          }
-          if (glMap.getLayer(lyrPt)) {
-            glMap.setLayoutProperty(lyrPt, "visibility", visStr);
-            glMap.setPaintProperty(lyrPt, "circle-color", color);
-            glMap.setPaintProperty(lyrPt, "circle-radius", radius);
-          }
           if (glMap.getLayer(lyrRas)) {
-            glMap.setLayoutProperty(lyrRas, "visibility", visStr);
-            glMap.setPaintProperty(lyrRas, "raster-opacity", opacity);
+            const rasSig = `ras|${visStr}|${opacity}`;
+            if (entry.styleSigs.get(sid) !== rasSig) {
+              glMap.setLayoutProperty(lyrRas, "visibility", visStr);
+              glMap.setPaintProperty(lyrRas, "raster-opacity", opacity);
+              entry.styleSigs.set(sid, rasSig);
+              anyChanged = true;
+            }
+          } else {
+            const vSig = computeVectorStyleSig(sp);
+            if (entry.styleSigs.get(sid) !== vSig) {
+              applyMapFrameVectorStyle(sp);
+              entry.styleSigs.set(sid, vSig);
+              anyChanged = true;
+            }
           }
           continue;
         }
@@ -796,25 +881,31 @@
         if (mode === "geojson" && hasSrc && glMap.getSource(sid)?.setData) {
           glMap.getSource(sid).setData({ type: "FeatureCollection", features: feats });
           entry.sourceSigs.set(sid, sig);
-          for (const suf of ["-fill", "-line", "-pt"]) {
-            const lid = "mf-lyr-" + sid + suf;
-            if (glMap.getLayer(lid)) glMap.setLayoutProperty(lid, "visibility", visStr);
-          }
+          applyMapFrameVectorStyle(sp);
+          entry.styleSigs.set(sid, computeVectorStyleSig(sp));
+          anyChanged = true;
           continue;
         }
 
         if (hasSrc) {
+          const oldProxy = entry.mfProxies.get(sid);
+          if (oldProxy) { try { window.GWDecor07?.dispose?.(oldProxy); } catch (_) {} entry.mfProxies.delete(sid); }
           removeLayersForSource(sid);
           try { glMap.removeSource(sid); } catch (_) {}
         }
 
         if (mode === "mvt") {
-          glMap.addSource(sid, {
+          const rawBbox = layer.nativeRegistration?.bounds;
+          const mvtSrcDef = {
             type: "vector",
             tiles: ["gw://" + host + tileTpl],
             minzoom: 0,
             maxzoom: 22,
-          });
+          };
+          if (Array.isArray(rawBbox) && rawBbox.length === 4 && rawBbox.every((n) => Number.isFinite(Number(n)))) {
+            mvtSrcDef.bounds = rawBbox.map(Number);
+          }
+          glMap.addSource(sid, mvtSrcDef);
           // Match maplibre-native.js: always minzoom: 0 for cadastre so polygons never vanish at low zoom!
           const base = { source: sid, "source-layer": "cadastre", minzoom: 0, layout: { visibility: visStr } };
           if (layer.graphicsStorage) {
@@ -829,7 +920,10 @@
           } else {
             glMap.addLayer({ id: "mf-lyr-" + sid + "-pt", type: "circle", ...base, paint: { "circle-color": color, "circle-radius": radius, "circle-opacity": Math.max(0.2, opacity) } });
           }
+          applyMapFrameVectorStyle(sp);
           entry.sourceSigs.set(sid, sig);
+          entry.styleSigs.set(sid, computeVectorStyleSig(sp));
+          anyChanged = true;
         } else if (mode === "image") {
           const box = renderer.box;
           glMap.addSource(sid, {
@@ -839,6 +933,8 @@
           });
           glMap.addLayer({ id: "mf-lyr-" + sid + "-raster", type: "raster", source: sid, layout: { visibility: visStr }, paint: { "raster-opacity": opacity } });
           entry.sourceSigs.set(sid, sig);
+          entry.styleSigs.set(sid, `ras|${visStr}|${opacity}`);
+          anyChanged = true;
         } else if (mode === "raster") {
           glMap.addSource(sid, {
             type: "raster",
@@ -849,16 +945,21 @@
           });
           glMap.addLayer({ id: "mf-lyr-" + sid + "-raster", type: "raster", source: sid, layout: { visibility: visStr }, paint: { "raster-opacity": opacity } });
           entry.sourceSigs.set(sid, sig);
+          entry.styleSigs.set(sid, `ras|${visStr}|${opacity}`);
+          anyChanged = true;
         } else if (mode === "geojson") {
           glMap.addSource(sid, { type: "geojson", data: { type: "FeatureCollection", features: feats } });
           glMap.addLayer({ id: "mf-lyr-" + sid + "-fill", type: "fill", source: sid, filter: ["==", ["geometry-type"], "Polygon"], layout: { visibility: visStr }, paint: { "fill-color": color, "fill-opacity": opacity } });
           glMap.addLayer({ id: "mf-lyr-" + sid + "-line", type: "line", source: sid, filter: ["any", ["==", ["geometry-type"], "LineString"], ["==", ["geometry-type"], "Polygon"]], layout: { visibility: visStr }, paint: { "line-color": color, "line-width": weight } });
           glMap.addLayer({ id: "mf-lyr-" + sid + "-pt", type: "circle", source: sid, filter: ["==", ["geometry-type"], "Point"], layout: { visibility: visStr }, paint: { "circle-color": color, "circle-radius": radius } });
+          applyMapFrameVectorStyle(sp);
           entry.sourceSigs.set(sid, sig);
+          entry.styleSigs.set(sid, computeVectorStyleSig(sp));
+          anyChanged = true;
         }
       } catch (_) {}
     }
-    try { glMap.triggerRepaint?.(); } catch (_) {}
+    if (anyChanged) { try { glMap.triggerRepaint?.(); } catch (_) {} }
   }
 
   function syncSurroundElements(layout) {
@@ -2076,7 +2177,7 @@
           const bar = document.createElement("div");
           bar.className = "gw-mf-active-bar";
           bar.innerHTML = `<span>地图内容：${el.name}</span>
-            <select class="gw-mf-active-scale" data-mf-qscale="1" title="快速设置标准比例尺">
+            <select class="gw-mf-active-scale" data-mf-qscale="1" data-gw-tip-desc="快速设置标准比例尺">
               <option value="">1:${curS.toLocaleString()}</option>
               <option value="500">1:500</option>
               <option value="1000">1:1,000</option>

@@ -2,6 +2,37 @@
 (function () {
   "use strict";
 
+  // Stage 1: Silent Console/WebGL Error Collector (ring buffer for inspect_render)
+  const __gwMcpConsoleLog = (window.__gwMcpConsoleLog = window.__gwMcpConsoleLog || []);
+  if (!window.__gwMcpConsoleHooked) {
+    window.__gwMcpConsoleHooked = true;
+    const _pushLog = (level, msg) => {
+      const text = String(msg || "").replace(/\s+/g, " ").trim().slice(0, 260);
+      if (!text) return;
+      const last = __gwMcpConsoleLog[__gwMcpConsoleLog.length - 1];
+      if (last && last.level === level && last.message === text) {
+        last.count = (last.count || 1) + 1;
+        last.ts = Date.now();
+        return;
+      }
+      __gwMcpConsoleLog.push({ level, message: text, count: 1, ts: Date.now() });
+      if (__gwMcpConsoleLog.length > 40) __gwMcpConsoleLog.shift();
+    };
+    ["warn", "error"].forEach((lvl) => {
+      const orig = console[lvl];
+      if (typeof orig === "function") {
+        console[lvl] = function (...args) {
+          try {
+            _pushLog(lvl, args.map((a) => (a instanceof Error ? a.message : (typeof a === "object" ? JSON.stringify(a) : String(a)))).join(" "));
+          } catch {}
+          return orig.apply(this, args);
+        };
+      }
+    });
+    window.addEventListener("error", (ev) => _pushLog("window_error", ev?.message || ev?.error?.message || "Script error"));
+    window.addEventListener("unhandledrejection", (ev) => _pushLog("unhandled_rejection", ev?.reason?.message || String(ev?.reason || "")));
+  }
+
   const POLL_STATE_MS = 2200;
   const POLL_BRIDGE_MS = 1200;
 
@@ -29,6 +60,7 @@
     lastDrawerHtml: "",
     lastDrawerTab: "",
     state: null,
+    agentSummary: null,
     gwData: null,
     tailscale: null,
     lastAuthUrl: "",
@@ -209,7 +241,7 @@
               sourcePath: sp,
               sourceLayer: lyr.sourceLayer || "",
             });
-            if (sp) activePaths.push(String(sp));
+            if (sp && !activePaths.includes(String(sp))) activePaths.push(String(sp));
           }
         }
       }
@@ -373,7 +405,15 @@
       if (item.isMenu) return true;
       return !found.some((other) => other !== item && !other.isMenu && item.el.contains(other.el));
     });
-    filtered.sort((a, b) => (a.z - b.z) || ((a.isMenu ? 1 : 0) - (b.isMenu ? 1 : 0)));
+    const tier = (x) => {
+      if (x.isMenu) return 3;
+      const el = x.el;
+      const isFloating = el && (el.id === "gw-identify-window" || el.classList.contains("gw-floating-win") || el.getAttribute("aria-modal") === "false");
+      if (isFloating) return 0;
+      const isModal = el && (el.classList.contains("gw-backdrop") || el.getAttribute("aria-modal") === "true" || String(el.className || "").includes("backdrop") || Boolean(el.querySelector?.('[aria-modal="true"]')));
+      return isModal ? 2 : 1;
+    };
+    filtered.sort((a, b) => (tier(a) - tier(b)) || (a.z - b.z));
     return filtered;
   }
 
@@ -414,6 +454,10 @@
       try {
         const custom = document.querySelector(sc);
         if (custom && isElVisible(custom)) return { root: custom, surfaceType: "custom", title: sc };
+        if (sc.startsWith("#") || sc.startsWith(".") || sc.startsWith("[")) {
+          const openNow = listOpenSurfaces().map((x) => ({ id: x.id, title: x.title, isMenu: x.isMenu }));
+          return { root: null, surfaceType: "none", title: sc + " 未打开", openDialogs: openNow };
+        }
       } catch {}
     }
     const open = listOpenSurfaces();
@@ -435,6 +479,8 @@
   }
 
   function getControlLabel(el) {
+    const directAttr = (el.getAttribute("aria-label") || el.getAttribute("data-gw-tip-title") || el.getAttribute("placeholder") || "").replace(/\s+/g, " ").trim();
+    if (directAttr) return directAttr.slice(0, 80);
     if (el.id) {
       const lbl = document.querySelector('label[for="' + el.id.replace(/"/g, "") + '"]');
       if (lbl && lbl.textContent) return lbl.textContent.replace(/\s+/g, " ").trim().slice(0, 80);
@@ -446,20 +492,23 @@
       const t = (clone.textContent || "").replace(/\s+/g, " ").trim();
       if (t) return t.slice(0, 80);
     }
-    const prev = el.previousElementSibling;
-    if (prev && ["LABEL", "SPAN", "DIV", "B", "STRONG", "P"].includes(prev.tagName) && !prev.querySelector("input,button")) {
-      const t = (prev.textContent || "").replace(/\s+/g, " ").trim();
-      if (t && t.length <= 40) return t;
-    }
-    const parent = el.parentElement;
-    if (parent) {
-      const lblEl = parent.querySelector(":scope > label, :scope > .zg-bs-label, :scope > .gw-field-label, :scope > span");
-      if (lblEl && lblEl !== el && !lblEl.contains(el)) {
-        const t = (lblEl.textContent || "").replace(/\s+/g, " ").trim();
+    const isFormInput = ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName);
+    if (isFormInput) {
+      const prev = el.previousElementSibling;
+      if (prev && ["LABEL", "SPAN", "DIV", "B", "STRONG", "P"].includes(prev.tagName) && !prev.querySelector("input,button")) {
+        const t = (prev.textContent || "").replace(/\s+/g, " ").trim();
         if (t && t.length <= 40) return t;
       }
+      const parent = el.parentElement;
+      if (parent) {
+        const lblEl = parent.querySelector(":scope > label, :scope > .zg-bs-label, :scope > .gw-field-label, :scope > span");
+        if (lblEl && lblEl !== el && !lblEl.contains(el)) {
+          const t = (lblEl.textContent || "").replace(/\s+/g, " ").trim();
+          if (t && t.length <= 40) return t;
+        }
+      }
     }
-    return (el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    return (el.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 80);
   }
 
   function detectRegion(el, rootRect) {
@@ -482,13 +531,22 @@
     "[data-command]", "[data-bs-page]", "[data-bs-action]", "[data-tab]", "[data-action]",
     "[data-layer-id]", "[data-el-id]", "[data-page-id]",
     "#layer-list li", "#layer-list .layer-item", ".gw-layer-row",
+    ".gw-symwb-card", "[data-mcp-role]", "[data-sym-id]",
     ".gw-layout-page-elements > *",
   ].join(",");
 
   function inspectSurface(scope, query) {
     const info = findActiveSurface(scope);
     if (!info.root) {
-      return { ok: true, modalOpen: false, surfaceType: "none", title: info.title || "", openDialogs: [], controls: [] };
+      return {
+        ok: true,
+        modalOpen: false,
+        surfaceType: "none",
+        title: info.title || "",
+        openDialogs: info.openDialogs || [],
+        controls: [],
+        diagnostic: buildFailureDiagnostic(scope, {}, info),
+      };
     }
     const root = info.root;
     const rootRect = root.getBoundingClientRect();
@@ -497,8 +555,13 @@
     const controls = [];
     let idx = 0;
     const seen = new Set();
+    let suppressedNoiseCount = 0;
     const addControl = (el) => {
       if (seen.has(el) || !isElVisible(el)) return;
+      if (!q && el.classList && el.classList.contains("gw-symwb-fav")) {
+        suppressedNoiseCount += 1;
+        return;
+      }
       seen.add(el);
       const tag = el.tagName.toLowerCase();
       const itype = tag === "input" ? (el.type || "text").toLowerCase() : "";
@@ -518,7 +581,8 @@
       const ref = "r" + idx;
       el.setAttribute("data-gw-ai-ref", ref);
       let kind = tag;
-      if (el.classList.contains("gw-tree-node")) kind = "tree";
+      if (el.classList.contains("gw-symwb-card") || el.getAttribute("data-mcp-role") === "card") kind = "card";
+      else if (el.classList.contains("gw-tree-node")) kind = "tree";
       else if (el.classList.contains("gw-explorer-row")) kind = "row";
       else if (el.classList.contains("gw-crumb")) kind = "crumb";
       else if (layerId || el.classList.contains("gw-layer-row")) kind = "layer";
@@ -572,8 +636,170 @@
       statusMessage: statusMsg,
       openDialogs: info.openDialogs || [],
       totalControls: controls.length,
+      suppressedNoiseCount,
       controls: controls.slice(0, 180),
     };
+  }
+
+  // Phase 8: Frontend Runtime Error & Failed Fetch Ring-Buffer Sentinel
+  (function installRuntimeSentinel() {
+    if (window.__gwRuntimeSentinel) return;
+    const buf = [];
+    let seq = 0;
+    const push = (kind, message, extra) => {
+      seq += 1;
+      buf.push(Object.assign({
+        seq,
+        ts: Date.now(),
+        kind,
+        message: String(message || "").slice(0, 240),
+      }, extra || {}));
+      if (buf.length > 25) buf.shift();
+    };
+    window.addEventListener("error", (ev) => {
+      push("js_error", ev.message || "Script error", {
+        source: String(ev.filename || "").split("/").pop(),
+        line: Number(ev.lineno || 0),
+      });
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      const r = ev.reason;
+      const msg = (r && (r.message || r.error)) ? String(r.message || r.error) : String(r || "Unhandled rejection");
+      push("unhandled_rejection", msg);
+    });
+    if (typeof window.fetch === "function" && !window.fetch.__gwWrapped) {
+      const origFetch = window.fetch.bind(window);
+      const wrapped = async function (...args) {
+        const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url ? args[0].url : "");
+        try {
+          const resp = await origFetch(...args);
+          if (resp && resp.status >= 400) {
+            const loginVisible = !!document.getElementById("login-screen") && !document.getElementById("login-screen").hidden;
+            const isLoginNoise = loginVisible && resp.status === 401 && url.includes("/api/");
+            if (!isLoginNoise) {
+              push(resp.status >= 500 ? "api_5xx" : "api_4xx", `${resp.status} ${url.split("?")[0]}`, {
+                status: resp.status,
+                url: String(url).split("?")[0].slice(0, 140),
+              });
+            }
+          }
+          return resp;
+        } catch (err) {
+          push("network_error", `${url.split("?")[0]}: ${(err && err.message) || err}`, {
+            url: String(url).split("?")[0].slice(0, 140),
+          });
+          throw err;
+        }
+      };
+      wrapped.__gwWrapped = true;
+      window.fetch = wrapped;
+    }
+    window.__gwRuntimeSentinel = {
+      get seq() { return seq; },
+      snapshot(limit) { return buf.slice(-(limit || 15)); },
+      since(afterSeq) { return buf.filter((x) => x.seq > (afterSeq || 0)); },
+      clear() { buf.length = 0; },
+    };
+  })();
+
+  function collectRuntimeErrorsSince(afterSeq, maxUnique = 5) {
+    if (!window.__gwRuntimeSentinel || typeof window.__gwRuntimeSentinel.since !== "function") {
+      return { errors: [], totalCount: 0 };
+    }
+    const raw = window.__gwRuntimeSentinel.since(afterSeq) || [];
+    if (!raw.length) return { errors: [], totalCount: 0 };
+    const grouped = new Map();
+    for (const item of raw) {
+      const k = `${item.kind || "error"}|${String(item.message || "").slice(0, 140)}`;
+      if (grouped.has(k)) {
+        const g = grouped.get(k);
+        g.count = (g.count || 1) + 1;
+        g.ts = item.ts;
+      } else {
+        grouped.set(k, Object.assign({ count: 1 }, item));
+      }
+    }
+    return { errors: Array.from(grouped.values()).slice(-maxUnique), totalCount: raw.length };
+  }
+
+  const KNOWN_SURFACE_OPEN_HINTS = {
+    "#gw-ai-drawer": { trigger: "#gw-ai-open-btn", label: "AI 控制台抽屉未打开，请先点击 #gw-ai-open-btn 打开" },
+    "#gw-dev-studio-modal": { trigger: "[data-gw-rail-open='creator']", label: "开发工作台未打开，请先点击左侧开发入口" },
+    "#right-dock": { trigger: "", label: "右侧扩展面板当前未展开，请先触发对应属性/符号/分析面板" },
+    "#bottom-dock": { trigger: "", label: "底部属性表面板当前未展开，请先打开图层属性表" },
+  };
+
+  function buildFailureDiagnostic(scope, payload, surface) {
+    const scopeStr = String(scope || "auto").trim();
+    const sel = String((payload && payload.selector) || "").trim();
+    const txt = String((payload && (payload.text || payload.label)) || "").trim();
+    const ref = String((payload && payload.ref) || "").trim();
+    const diag = {
+      reason: "not_found_in_active_surface",
+      scope: scopeStr,
+      activeSurface: (surface && surface.surfaceType) || "unknown",
+      activeTitle: (surface && surface.title) || "",
+      scopeState: "visible",
+      openHint: "",
+      hiddenInDom: false,
+      disabled: false,
+    };
+    if (scopeStr && (scopeStr.startsWith("#") || scopeStr.startsWith(".") || scopeStr.startsWith("["))) {
+      try {
+        const scEl = document.querySelector(scopeStr);
+        if (!scEl) {
+          diag.reason = "scope_not_in_dom";
+          diag.scopeState = "missing";
+          const hintObj = KNOWN_SURFACE_OPEN_HINTS[scopeStr];
+          if (hintObj) {
+            diag.openHint = hintObj.label;
+            if (hintObj.trigger) diag.openTriggerSelector = hintObj.trigger;
+          } else {
+            diag.openHint = `目标容器 ${scopeStr} 尚未挂载到 DOM，请先打开对应功能入口`;
+          }
+          return diag;
+        } else if (!isElVisible(scEl)) {
+          diag.reason = "scope_hidden_or_closed";
+          diag.scopeState = "hidden";
+          const hintObj = KNOWN_SURFACE_OPEN_HINTS[scopeStr];
+          if (hintObj) {
+            diag.openHint = hintObj.label;
+            if (hintObj.trigger) diag.openTriggerSelector = hintObj.trigger;
+          } else {
+            diag.openHint = `目标容器 ${scopeStr} 当前处于隐藏/关闭状态，请先打开该容器再操作`;
+          }
+          return diag;
+        }
+      } catch (_) {}
+    }
+    if (sel) {
+      try {
+        const rawEl = document.querySelector(sel);
+        if (rawEl) {
+          if (!isElVisible(rawEl)) {
+            diag.reason = "target_hidden_in_dom";
+            diag.hiddenInDom = true;
+            const hiddenDrawer = rawEl.closest("#gw-ai-drawer, #gw-dev-studio-modal, #right-dock, #bottom-dock, .gw-modal, .gw-dialog");
+            if (hiddenDrawer && hiddenDrawer.id && KNOWN_SURFACE_OPEN_HINTS["#" + hiddenDrawer.id]) {
+              const h = KNOWN_SURFACE_OPEN_HINTS["#" + hiddenDrawer.id];
+              diag.openHint = h.label;
+              if (h.trigger) diag.openTriggerSelector = h.trigger;
+            } else {
+              diag.openHint = `选择器 ${sel} 存在于 DOM 但当前不可见（可能位于未切换的 Tab 或已关闭面板中）`;
+            }
+          } else if (rawEl.disabled || rawEl.getAttribute("aria-disabled") === "true") {
+            diag.reason = "target_disabled";
+            diag.disabled = true;
+            diag.openHint = `目标控件 ${sel} 当前处于禁用状态`;
+          }
+        }
+      } catch (_) {}
+    } else if (ref) {
+      diag.openHint = `引用 ${ref} 已失效或界面已重绘，请先重新调用 inspect 获取最新 ref`;
+    } else if (txt) {
+      diag.openHint = `在当前界面「${diag.activeTitle || diag.activeSurface}」未匹配到可见文本「${txt}」，建议先 inspect 确认实际控件文案或切换目标 Tab`;
+    }
+    return diag;
   }
 
   function resolveUiTarget(root, payload) {
@@ -770,10 +996,200 @@
     };
   }
 
+  function _analyzeCanvasPixels(canvas2d) {
+    const w = canvas2d.width || 0;
+    const h = canvas2d.height || 0;
+    if (!w || !h) return { width: w, height: h, isBlank: true, isAllBlack: false, nonTransparentRatio: 0 };
+    const ctx = canvas2d.getContext("2d", { willReadFrequently: true });
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const total = w * h;
+    const step = Math.max(1, Math.floor(total / 25000));
+    let sampled = 0, nonTrans = 0, nearBlack = 0, nearWhite = 0;
+    const buckets = new Map();
+    for (let i = 0; i < total; i += step) {
+      const idx = i * 4;
+      const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+      sampled += 1;
+      if (a > 12) {
+        nonTrans += 1;
+        if (r < 20 && g < 20 && b < 20) nearBlack += 1;
+        if (r > 242 && g > 242 && b > 242) nearWhite += 1;
+        const key = `${(r >> 4) << 4},${(g >> 4) << 4},${(b >> 4) << 4}`;
+        buckets.set(key, (buckets.get(key) || 0) + 1);
+      }
+    }
+    const ntRatio = sampled ? nonTrans / sampled : 0;
+    const blkRatio = nonTrans ? nearBlack / nonTrans : 0;
+    const whtRatio = nonTrans ? nearWhite / nonTrans : 0;
+    const topColors = Array.from(buckets.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([rgb, cnt]) => {
+        const [r, g, b] = rgb.split(",").map(Number);
+        const hex = "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+        return { hex, ratio: Number((cnt / Math.max(1, nonTrans)).toFixed(3)) };
+      });
+    return {
+      width: w,
+      height: h,
+      nonTransparentRatio: Number(ntRatio.toFixed(4)),
+      blackRatio: Number(blkRatio.toFixed(4)),
+      whiteRatio: Number(whtRatio.toFixed(4)),
+      uniqueColorBuckets: buckets.size,
+      dominantColors: topColors,
+      isBlank: ntRatio < 0.005 || (buckets.size <= 1 && whtRatio > 0.995),
+      isAllBlack: ntRatio > 0.05 && blkRatio > 0.96,
+    };
+  }
+
   async function executeCanvasAction(payload, delayMs) {
     const act = String(payload.action || "get_viewport").trim();
     const target = String(payload.target || "map").trim();
     const { el, rawMap } = resolveCanvasTarget(target);
+    if (act === "wait_idle") {
+      const t0 = Date.now();
+      const timeoutMs = Math.max(300, Math.min(10000, Number(payload.timeoutMs) || 2500));
+      if (rawMap) {
+        while (Date.now() - t0 < timeoutMs) {
+          const loaded = typeof rawMap.loaded === "function" ? rawMap.loaded() : true;
+          const moving = typeof rawMap.isMoving === "function" ? rawMap.isMoving() : false;
+          if (loaded && !moving) break;
+          await new Promise((r) => setTimeout(r, 90));
+        }
+      }
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return { ok: true, action: "wait_idle", target, settled: true, elapsedMs: Date.now() - t0, viewport: target === "layout" ? null : getMapViewportInfo() };
+    }
+    const LAYOUT_SUPPORTED_ACTIONS = ["get_viewport", "click", "dblclick", "right_click", "drag", "wheel", "wait_idle", "capture_visual"];
+    if (act === "inspect_render") {
+      if (target === "layout") {
+        return {
+          ok: false,
+          error: "制图布局画布 (target='layout') 不是 MapLibre 地图实例，不支持 inspect_render；请改用 target='layout', action='get_viewport' 获取布局元素与页面快照，或改用 target='map' 检查主地图渲染",
+          diagnostic: { reason: "unsupported_layout_canvas_action", target: "layout", action: act, supportedLayoutActions: LAYOUT_SUPPORTED_ACTIONS },
+        };
+      }
+      if (!rawMap) return { ok: false, error: "地图画布实例当前未就绪" };
+      const style = typeof rawMap.getStyle === "function" ? (rawMap.getStyle() || {}) : {};
+      const allLayers = Array.isArray(style.layers) ? style.layers : [];
+      const flt = String(payload.layerFilter || "").trim().toLowerCase();
+      const picked = allLayers.filter((l) => {
+        if (!l || !l.id) return false;
+        if (flt) return String(l.id).toLowerCase().includes(flt);
+        return !String(l.id).startsWith("basemap") && !String(l.id).startsWith("bg-");
+      });
+      const layersSummary = picked.slice(0, 60).map((l) => ({
+        id: l.id,
+        type: l.type,
+        source: l.source || "",
+        visibility: (l.layout && l.layout.visibility) || "visible",
+        paint: l.paint || {},
+        layout: l.layout || {},
+      }));
+      const imgs = typeof rawMap.listImages === "function" ? rawMap.listImages() : [];
+      const customImgs = imgs.filter((n) => !String(n).startsWith("mapbox") && !String(n).startsWith("maki")).slice(0, 60);
+      return {
+        ok: true,
+        action: "inspect_render",
+        target,
+        viewport: getMapViewportInfo(),
+        totalStyleLayers: allLayers.length,
+        matchedStyleLayers: layersSummary.length,
+        styleLayers: layersSummary,
+        registeredImagesCount: imgs.length,
+        customImages: customImgs,
+        consoleLogCount: __gwMcpConsoleLog.length,
+        consoleWarningsErrors: __gwMcpConsoleLog.slice(-20),
+      };
+    }
+    if (act === "capture_visual") {
+      const sel = String(payload.selector || "").trim();
+      const maxW = Math.max(120, Math.min(1600, Number(payload.maxWidth) || 1200));
+      const mkNativeReq = (el, srcLabel) => {
+        let rect = null;
+        if (el && typeof el.getBoundingClientRect === "function") {
+          const r = el.getBoundingClientRect();
+          if (r.width >= 30 && r.height >= 30) {
+            rect = { x: Math.max(0, Math.round(r.left)), y: Math.max(0, Math.round(r.top)), width: Math.round(r.width), height: Math.round(r.height), winInnerW: window.innerWidth, winInnerH: window.innerHeight, dpr: window.devicePixelRatio || 1 };
+          }
+        }
+        return { ok: true, action: "capture_visual", target: srcLabel, needsNativeWindowCapture: true, captureRect: rect, maxWidth: maxW, mimeType: payload.format === "jpeg" ? "image/jpeg" : "image/png", viewport: null };
+      };
+      if (target === "window") return mkNativeReq(null, "window");
+      if (target === "dialog") {
+        const dlgs = Array.from(document.querySelectorAll("[role='dialog'], .gw-sympro-dlg, .gw-symwb-dialog, .gw-modal:not([hidden]), .gw-dialog:not([hidden])")).filter((el) => {
+          const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
+          return cs.display !== "none" && cs.visibility !== "hidden" && r.width >= 40 && r.height >= 40;
+        });
+        const topDlg = dlgs.length ? dlgs[dlgs.length - 1] : null;
+        return mkNativeReq(topDlg, topDlg ? (topDlg.id ? "#" + topDlg.id : "dialog") : "window");
+      }
+      if (target === "layout") {
+        const layoutStage = document.getElementById("layout-stage");
+        return mkNativeReq(layoutStage, "#layout-stage");
+      }
+      let srcCanvas = null;
+      let captureSource = "map";
+      if (sel) {
+        const found = document.querySelector(sel);
+        if (!found) return { ok: false, error: "未找到视觉采集目标选择器: " + sel };
+        if (found.tagName === "CANVAS" && (found.width || found.clientWidth) >= 60 && (found.height || found.clientHeight) >= 60) {
+          srcCanvas = found;
+          captureSource = sel;
+        } else {
+          return mkNativeReq(found, sel);
+        }
+      } else {
+        if (!rawMap || typeof rawMap.getCanvas !== "function") return mkNativeReq(null, "window");
+        srcCanvas = rawMap.getCanvas();
+        captureSource = "map";
+      }
+      const captureOnce = () => {
+        const sw = srcCanvas.width || srcCanvas.clientWidth || 1;
+        const sh = srcCanvas.height || srcCanvas.clientHeight || 1;
+        const scale = sw > maxW ? (maxW / sw) : 1;
+        const tw = Math.max(1, Math.round(sw * scale));
+        const th = Math.max(1, Math.round(sh * scale));
+        const out = document.createElement("canvas");
+        out.width = tw;
+        out.height = th;
+        const octx = out.getContext("2d");
+        octx.drawImage(srcCanvas, 0, 0, tw, th);
+        const pixelStats = _analyzeCanvasPixels(out);
+        const mimeType = payload.format === "jpeg" ? "image/jpeg" : "image/png";
+        const dataUrl = out.toDataURL(mimeType, 0.88);
+        const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+        return { tw, th, pixelStats, mimeType, b64 };
+      };
+      let snap = null;
+      if (captureSource === "map" && rawMap && typeof rawMap.once === "function" && typeof rawMap.triggerRepaint === "function") {
+        snap = await new Promise((resolve) => {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            try { resolve(captureOnce()); } catch (e) { resolve({ error: String(e) }); }
+          };
+          rawMap.once("render", finish);
+          rawMap.triggerRepaint();
+          setTimeout(finish, 600);
+        });
+      } else {
+        snap = captureOnce();
+      }
+      if (!snap || snap.error) return { ok: false, error: "视觉采集失败: " + (snap?.error || "unknown") };
+      return {
+        ok: true,
+        action: "capture_visual",
+        target: captureSource,
+        width: snap.tw,
+        height: snap.th,
+        pixelStats: snap.pixelStats,
+        mimeType: snap.mimeType,
+        imageBase64: snap.b64,
+        viewport: captureSource === "map" ? getMapViewportInfo() : null,
+      };
+    }
     if (act === "get_viewport") {
       const info = { ok: true, target, viewport: target === "layout" ? null : getMapViewportInfo() };
       const layoutSnap = buildLayoutDeepSnapshot();
@@ -790,6 +1206,13 @@
       return info;
     }
     if (act === "fly_to" || act === "set_view") {
+      if (target === "layout") {
+        return {
+          ok: false,
+          error: `制图布局画布 (target='layout') 不支持 ${act}；请改用 target='map' 控制主地图视口，或对 target='layout' 使用 wheel/drag 缩放平移版面`,
+          diagnostic: { reason: "unsupported_layout_canvas_action", target: "layout", action: act, supportedLayoutActions: LAYOUT_SUPPORTED_ACTIONS },
+        };
+      }
       if (!rawMap) return { ok: false, error: "地图画布实例当前未就绪" };
       const opts = {};
       if (Array.isArray(payload.center) && payload.center.length >= 2) opts.center = [Number(payload.center[0]), Number(payload.center[1])];
@@ -807,6 +1230,13 @@
       return { ok: true, action: act, target, viewport: getMapViewportInfo() };
     }
     if (act === "fit_bounds") {
+      if (target === "layout") {
+        return {
+          ok: false,
+          error: "制图布局画布 (target='layout') 不支持 fit_bounds；请改用 target='map' 缩放到地理范围",
+          diagnostic: { reason: "unsupported_layout_canvas_action", target: "layout", action: act, supportedLayoutActions: LAYOUT_SUPPORTED_ACTIONS },
+        };
+      }
       if (!rawMap || typeof rawMap.fitBounds !== "function") return { ok: false, error: "地图画布实例不支持 fitBounds" };
       if (!Array.isArray(payload.bounds) || payload.bounds.length < 2) return { ok: false, error: "缺少合法 bounds [[w,s],[e,n]]" };
       rawMap.fitBounds(payload.bounds, { padding: 40, duration: delayMs > 0 ? 280 : 0 });
@@ -904,9 +1334,18 @@
     }
     try {
       if (action === "canvas_action") {
-        return await executeCanvasAction(payload, delayMs);
+        const preCanvasErrSeq = window.__gwRuntimeSentinel ? window.__gwRuntimeSentinel.seq : 0;
+        const canvasRes = await executeCanvasAction(payload, delayMs);
+        const rt = collectRuntimeErrorsSince(preCanvasErrSeq);
+        if (rt.totalCount > 0 && canvasRes && typeof canvasRes === "object") {
+          canvasRes.runtimeErrors = rt.errors;
+          canvasRes.runtimeErrorCount = rt.totalCount;
+        }
+        return canvasRes;
       }
       if (action === "run_command") {
+        const preCmdErrSeq = window.__gwRuntimeSentinel ? window.__gwRuntimeSentinel.seq : 0;
+        const cmdRes = await (async () => {
         const commandId = String(payload.commandId || "").trim();
         const params = payload.params && typeof payload.params === "object" ? payload.params : {};
         if (!commandId) return { ok: false, error: "缺少 commandId" };
@@ -975,7 +1414,11 @@
           if (invoked && invoked.ok === false) {
             return { ok: false, commandId, invokedBy: "GWUI", error: invoked.error || "命令未完成" };
           }
-          return { ok: true, commandId, invokedBy: "GWUI", result: invoked && typeof invoked === "object" ? invoked : undefined };
+          let safeRes;
+          if (invoked && typeof invoked === "object" && !(invoked instanceof Element) && !(invoked instanceof Node) && !invoked.raw) {
+            try { JSON.stringify(invoked); safeRes = invoked; } catch { safeRes = undefined; }
+          }
+          return { ok: true, commandId, invokedBy: "GWUI", result: safeRes };
         }
         if (typeof window.command === "function") {
           await window.command(commandId);
@@ -988,6 +1431,18 @@
           return { ok: true, commandId, invokedBy: "DOM" };
         }
         return { ok: false, error: "未找到命令执行器: " + commandId };
+        })();
+        const cmdErrs = window.__gwRuntimeSentinel ? window.__gwRuntimeSentinel.since(preCmdErrSeq) : [];
+        if (cmdErrs.length && cmdRes && typeof cmdRes === "object") {
+          cmdRes.runtimeErrors = cmdErrs.slice(-5);
+          if (cmdRes.ok) {
+            cmdRes.logicInconsistency = {
+              kind: "command_silent_runtime_error",
+              detail: `命令返回成功但触发 ${cmdErrs.length} 条前端异常/接口失败（首条：${cmdErrs[0].kind} ${cmdErrs[0].message}）`,
+            };
+          }
+        }
+        return cmdRes;
       }
       if (action === "add_local_data") {
         const fp = String(payload.path || "").trim();
@@ -1065,11 +1520,13 @@
         return { ok: true, count: items.length, commands: items.slice(0, 200) };
       }
       function buildQuickDelta() {
-        const dialogs = Array.from(document.querySelectorAll(".gw-modal:not([hidden]), .gw-dialog:not([hidden]), #modal-backdrop:not([hidden]), #gw-dev-studio-modal:not([hidden]), .gw-slot-dialog-backdrop")).filter(isElVisible);
-        const activeTabEl = document.querySelector(".ribbon-tab.active, .gw-ribbon-tab.active, [data-ribbon-tab].active");
-        const toastEl = document.querySelector(".gw-toast, #toast-msg, .toast");
+        const surf = findActiveSurface("auto");
+        const openDlgCount = Array.isArray(surf?.openDialogs) ? surf.openDialogs.length : 0;
+        const activeTabEl = document.querySelector("#ribbon-tabs button.active, #ribbon-tabs [aria-selected='true'], [data-tab].active, .ribbon-tab.active, .gw-ribbon-tab.active, [data-ribbon-tab].active");
+        const toastEl = document.querySelector(".gw-toast, #toast-msg, .toast, #toast-container");
         return {
-          openDialogCount: dialogs.length,
+          openDialogCount: openDlgCount,
+          activeSurfaceTitle: surf?.modalOpen ? String(surf.title || "").slice(0, 60) : "",
           activeRibbonTab: activeTabEl ? (activeTabEl.textContent || "").trim() : "",
           layerCount: (window.GWSystem && Array.isArray(window.GWSystem.layers)) ? window.GWSystem.layers.length : null,
           toastText: toastEl && isElVisible(toastEl) ? (toastEl.textContent || "").trim().slice(0, 120) : "",
@@ -1082,6 +1539,21 @@
         const sel = String(stepPayload.selector || "").trim();
         const txt = String(stepPayload.text || "").trim();
         const t0 = performance.now();
+        if (wantState !== "not_busy" && !sel && !txt) {
+          return Promise.resolve({
+            ok: false,
+            action: "wait_for",
+            state: wantState,
+            elapsedMs: 0,
+            error: `wait_for 参数缺失：state="${wantState}" 时必须提供 selector 或 text（若仅需等待全局加载结束，请传 state="not_busy"）`,
+            diagnostic: {
+              reason: "missing_wait_target",
+              state: wantState,
+              scope,
+              openHint: "请传入 selector（如 #layout-stage）或 text（目标控件文案），或将 state 设为 not_busy",
+            },
+          });
+        }
         const readTargetEl = () => {
           const root = (findActiveSurface(scope).root) || document.body;
           let el = null;
@@ -1134,9 +1606,31 @@
             if (obs) try { obs.disconnect(); } catch (_) {}
             if (iv) clearInterval(iv);
             if (timer) clearTimeout(timer);
-            resolve(ok
-              ? { ok: true, action: "wait_for", state: wantState, elapsedMs: Math.round(performance.now() - t0) }
-              : { ok: false, action: "wait_for", state: wantState, elapsedMs: Math.round(performance.now() - t0), error: `等待条件超时 (${timeoutMs}ms): ${sel || txt}` });
+            if (ok) {
+              resolve({ ok: true, action: "wait_for", state: wantState, elapsedMs: Math.round(performance.now() - t0) });
+              return;
+            }
+            const surf = findActiveSurface(scope);
+            let existsInDom = false;
+            if (sel) {
+              try { existsInDom = !!document.querySelector(sel); } catch (_) {}
+            }
+            const layoutActive = !!(window.GWLayouts && typeof window.GWLayouts.isActive === "function" && window.GWLayouts.isActive());
+            const diag = {
+              reason: existsInDom ? "wait_target_hidden_or_unready" : "wait_target_not_in_dom",
+              state: wantState,
+              scope,
+              selector: sel,
+              text: txt,
+              existsInDom,
+              activeSurface: surf?.surface || scope,
+              activeTitle: surf?.title || "",
+              layoutActive,
+              openHint: existsInDom
+                ? `目标 ${sel || txt} 存在于 DOM 但未在 ${timeoutMs}ms 内满足 state="${wantState}"（当前表面：${surf?.title || surf?.surface || scope}，layoutActive=${layoutActive}），请确认前置切页或弹窗已真正打开`
+                : `目标 ${sel || txt} 在 ${timeoutMs}ms 内未出现在 DOM（当前表面：${surf?.title || surf?.surface || scope}），请先 inspect 确认实际控件选择器或前置动作是否生效`,
+            };
+            resolve({ ok: false, action: "wait_for", state: wantState, elapsedMs: Math.round(performance.now() - t0), error: `等待条件超时 (${timeoutMs}ms): ${sel || txt}`, diagnostic: diag });
           };
           obs = new MutationObserver(() => { if (check()) finish(true); });
           try { obs.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true }); } catch (_) {}
@@ -1205,7 +1699,7 @@
             if (!el && act === "fill_prompt") {
               el = Array.from(root.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea")).find(isElVisible);
             }
-            if (!el) return { ok: false, error: "未找到目标输入框: " + JSON.stringify({ ref: f.ref, label: f.label, selector: f.selector }) };
+            if (!el) return { ok: false, error: "未找到目标输入框: " + JSON.stringify({ ref: f.ref, label: f.label, selector: f.selector }), diagnostic: buildFailureDiagnostic(scope, f, surface) };
             highlightEl(el, delayMs);
             el.focus();
             setNativeInputValue(el, f.value ?? "");
@@ -1256,9 +1750,20 @@
         }
         if (act === "click" || act === "dblclick") {
           const el = resolveUiTarget(root, payload);
-          if (!el) return { ok: false, error: "未找到目标控件: " + JSON.stringify({ ref: payload.ref, text: payload.text, selector: payload.selector }) };
+          if (!el) return { ok: false, error: "未找到目标控件: " + JSON.stringify({ ref: payload.ref, text: payload.text, selector: payload.selector }), diagnostic: buildFailureDiagnostic(scope, payload, surface) };
           const guardErr = checkAiControlGuard(el, payload);
           if (guardErr) return guardErr;
+          const preErrSeq = window.__gwRuntimeSentinel ? window.__gwRuntimeSentinel.seq : 0;
+          const preDelta = buildQuickDelta();
+          const preSnap = {
+            aiDrawerHidden: !!document.getElementById("gw-ai-drawer")?.hidden,
+            toastText: (document.querySelector(".gw-toast, #toast-container, [role='status']")?.textContent || "").trim().slice(0, 120),
+            elClass: el.className || "",
+            elAria: (el.getAttribute("aria-pressed") || "") + "|" + (el.getAttribute("aria-selected") || "") + "|" + (el.getAttribute("aria-expanded") || ""),
+            bodyLen: (root && root.textContent) ? root.textContent.length : 0,
+            openDialogCount: Number(preDelta.openDialogCount ?? -1),
+            activeTab: preDelta.activeRibbonTab || "",
+          };
           highlightEl(el, delayMs);
           if (delayMs > 0) await new Promise((r) => setTimeout(r, Math.min(delayMs, 220)));
           const clickTarget = (payload.checkTarget && el.querySelector(".gw-check")) ? el.querySelector(".gw-check") : el;
@@ -1284,16 +1789,76 @@
             }
           }
           await new Promise((r) => setTimeout(r, fastMode ? 30 : 220));
-          return {
+          const postDelta = buildQuickDelta();
+          const postSnap = {
+            aiDrawerHidden: !!document.getElementById("gw-ai-drawer")?.hidden,
+            toastText: (document.querySelector(".gw-toast, #toast-container, [role='status']")?.textContent || "").trim().slice(0, 120),
+            elClass: el.isConnected ? (el.className || "") : "__detached__",
+            elAria: el.isConnected ? ((el.getAttribute("aria-pressed") || "") + "|" + (el.getAttribute("aria-selected") || "") + "|" + (el.getAttribute("aria-expanded") || "")) : "__detached__",
+            bodyLen: (root && root.isConnected && root.textContent) ? root.textContent.length : -1,
+            openDialogCount: Number(postDelta.openDialogCount ?? -1),
+            activeTab: postDelta.activeRibbonTab || "",
+          };
+          const isActionBtn = el.tagName === "BUTTON" || el.getAttribute("role") === "button" || el.getAttribute("role") === "tab";
+          const unchanged = isActionBtn
+            && !el.disabled
+            && preSnap.aiDrawerHidden === postSnap.aiDrawerHidden
+            && preSnap.toastText === postSnap.toastText
+            && preSnap.elClass === postSnap.elClass
+            && preSnap.elAria === postSnap.elAria
+            && preSnap.bodyLen === postSnap.bodyLen
+            && preSnap.openDialogCount === postSnap.openDialogCount
+            && preSnap.activeTab === postSnap.activeTab;
+          const resObj = {
             ok: true, action: act,
             targetText: (el.textContent || el.title || "").replace(/\s+/g, " ").trim().slice(0, 80),
             targetPath: el.dataset?.file || "",
-            delta: buildQuickDelta(),
+            delta: postDelta,
           };
+          const newRuntimeErrs = window.__gwRuntimeSentinel ? window.__gwRuntimeSentinel.since(preErrSeq) : [];
+          if (newRuntimeErrs.length) {
+            resObj.runtimeErrors = newRuntimeErrs.slice(-5);
+            resObj.logicWarning = `点击后触发 ${newRuntimeErrs.length} 条前端异常/接口失败（首条：${newRuntimeErrs[0].kind} ${newRuntimeErrs[0].message}）`;
+          }
+          try {
+            const isRibbonTab = el.matches && el.matches("[data-tab], #ribbon-tabs button, .ribbon-tab");
+            const wasActiveTab = (preSnap.elClass || "").includes("active") || (preSnap.elAria || "").includes("true");
+            const isNowActiveTab = el.isConnected && (el.classList.contains("active") || el.getAttribute("aria-selected") === "true");
+            const isPanelTrigger = el.matches && el.matches("#gw-ai-open-btn, [data-gw-rail-open], #gw-plugin-center-open, #gw-diag-open");
+            const isCloseBtn = el.matches && el.matches(".modal-close, [data-gw-close], [data-gw-ai-act='close'], [data-gw-ai-act='close-flyout'], #task-center-close");
+            if (isRibbonTab && !wasActiveTab && !isNowActiveTab && postSnap.activeTab === preSnap.activeTab) {
+              resObj.logicInconsistency = {
+                kind: "tab_not_activated",
+                detail: `点击功能区标签「${resObj.targetText || el.getAttribute("data-tab") || ""}」后，激活态与当前 Tab 均未切换`,
+              };
+            } else if (isPanelTrigger && !(el.matches("[data-gw-rail-open]") && preSnap.openDialogCount > 0 && postSnap.openDialogCount > 0) && preSnap.aiDrawerHidden === postSnap.aiDrawerHidden && preSnap.openDialogCount === postSnap.openDialogCount && preSnap.bodyLen === postSnap.bodyLen) {
+              resObj.logicInconsistency = {
+                kind: "panel_not_toggled",
+                detail: `点击面板入口「${resObj.targetText || el.getAttribute("aria-label") || el.id || ""}」后，目标抽屉或弹窗未打开/切换`,
+              };
+            } else if (isCloseBtn && preSnap.openDialogCount > 0 && postSnap.openDialogCount >= preSnap.openDialogCount && preSnap.aiDrawerHidden === postSnap.aiDrawerHidden) {
+              resObj.logicInconsistency = {
+                kind: "dialog_failed_to_close",
+                detail: `点击关闭按钮「${resObj.targetText || ""}」后，打开弹窗数仍为 ${postSnap.openDialogCount}`,
+              };
+            } else if (newRuntimeErrs.length) {
+              resObj.logicInconsistency = {
+                kind: "click_silent_runtime_error",
+                detail: `点击返回成功但触发 ${newRuntimeErrs.length} 条前端异常/接口失败（首条：${newRuntimeErrs[0].kind} ${newRuntimeErrs[0].message}）`,
+              };
+            }
+          } catch {}
+          if (unchanged) {
+            resObj.noEffectWarning = true;
+            resObj.noEffectHint = newRuntimeErrs.length
+              ? "点击后未检测到界面变化，且触发了前端运行时异常/接口失败，请查看 runtimeErrors"
+              : "点击后未检测到可见 DOM/弹窗/Tab/状态提示变化（可能为异步慢请求、当前已处于该状态，或按钮未绑定有效事件）";
+          }
+          return resObj;
         }
         if (act === "right_click") {
           const el = resolveUiTarget(root, payload);
-          if (!el) return { ok: false, error: "未找到右键目标控件: " + JSON.stringify({ ref: payload.ref, text: payload.text, selector: payload.selector }) };
+          if (!el) return { ok: false, error: "未找到右键目标控件: " + JSON.stringify({ ref: payload.ref, text: payload.text, selector: payload.selector }), diagnostic: buildFailureDiagnostic(scope, payload, surface) };
           highlightEl(el, delayMs);
           const rect = el.getBoundingClientRect();
           const cx = rect.left + rect.width / 2;
@@ -1351,7 +1916,7 @@
         }
         if (act === "select") {
           const el = resolveUiTarget(root, payload);
-          if (!el) return { ok: false, error: "未找到目标选择控件" };
+          if (!el) return { ok: false, error: "未找到目标选择控件", diagnostic: buildFailureDiagnostic(scope, payload, surface) };
           highlightEl(el, delayMs);
           if (el.tagName === "SELECT") {
             const want = String(payload.value ?? "");
@@ -1404,6 +1969,7 @@
           const stopOnError = payload.stopOnError !== false;
           const stepDelayMs = payload.stepDelayMs != null ? Number(payload.stepDelayMs) : (delayMs > 0 ? Math.min(delayMs, 240) : 0);
           const settleMs = delayMs > 0 ? 140 : 15;
+          const preBatchErrSeq = window.__gwRuntimeSentinel ? window.__gwRuntimeSentinel.seq : 0;
           const results = [];
           let okAll = true;
           for (let i = 0; i < stepList.length; i++) {
@@ -1417,7 +1983,8 @@
             if (i < stepList.length - 1) await new Promise((res) => setTimeout(res, settleMs));
           }
           const finalSurface = payload.inspectAfter === false ? null : inspectSurface(String(payload.scope || "auto"), "");
-          return {
+          const batchRt = collectRuntimeErrorsSince(preBatchErrSeq);
+          const batchOut = {
             ok: okAll,
             action: "batch",
             totalSteps: stepList.length,
@@ -1427,6 +1994,11 @@
             delta: buildQuickDelta(),
             error: okAll ? "" : (results[results.length - 1]?.error || "批量步骤执行中断"),
           };
+          if (batchRt.totalCount > 0) {
+            batchOut.runtimeErrors = batchRt.errors;
+            batchOut.runtimeErrorCount = batchRt.totalCount;
+          }
+          return batchOut;
         }
         return await runSingleDialogStep(payload, delayMs);
       }
@@ -1499,6 +2071,14 @@
       if (rData.ok) ui.gwData = rData.data;
       if (rTs.ok) ui.tailscale = rTs.data;
     }
+    if (includeExtras || (ui.open && ui.tab === "agent")) {
+      const rAg = await gwFetch("/api/mcp/agent-summary", "GET");
+      if (rAg.ok && rAg.data) ui.agentSummary = rAg.data;
+    }
+    if (includeExtras || (ui.open && (ui.tab === "models" || ui.tab === "agent"))) {
+      const rMd = await gwFetch("/api/mcp/models-status", "GET");
+      if (rMd.ok && rMd.data) ui.modelsStatus = rMd.data;
+    }
     syncDevProbeState();
     renderHeaderControls();
     renderMiniPill();
@@ -1548,6 +2128,24 @@
       badge.textContent = String(cnt);
       badge.hidden = cnt <= 0;
     }
+    const seal = ui.state && ui.state.gateSeal;
+    let sealWarn = document.getElementById("gw-gate-seal-warn");
+    if (devOn && seal && seal.hasSeal && seal.sealed === false) {
+      if (!sealWarn && trig && trig.parentNode) {
+        sealWarn = document.createElement("span");
+        sealWarn.id = "gw-gate-seal-warn";
+        sealWarn.style.cssText = "display:inline-flex;align-items:center;gap:4px;margin-right:6px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#dc2626;color:#fff;cursor:pointer;white-space:nowrap;";
+        sealWarn.onclick = () => { ui.open = true; ui.tab = "dev"; renderAll(); };
+        trig.parentNode.insertBefore(sealWarn, trig);
+      }
+      if (sealWarn) {
+        sealWarn.hidden = false;
+        sealWarn.textContent = "未过门禁野改 (" + (seal.unsealedFilesCount || 1) + ")";
+        sealWarn.title = seal.warning || "存在未经 gis_agent_deliver_and_verify 签章放行的源码改动";
+      }
+    } else if (sealWarn) {
+      sealWarn.hidden = true;
+    }
   }
 
   function renderMiniPill() {
@@ -1561,7 +2159,7 @@
       '<span class="gw-ai-dot ' + getStatusClass() + '"></span>' +
       '<span class="gw-ai-mini-text">' + esc(label) + "</span>" +
       '<button type="button" class="gw-ai-icon-btn" data-gw-ai-act="expand-mini">展开</button>' +
-      '<button type="button" class="gw-ai-icon-btn" data-gw-ai-act="close-mini" title="关闭悬浮条">×</button>';
+      '<button type="button" class="gw-ai-icon-btn" data-gw-ai-act="close-mini" data-gw-tip-title="关闭悬浮条">×</button>';
   }
   function renderOpsTab() {
     const st = ui.state || {};
@@ -1577,10 +2175,10 @@
     html += '  <div class="gw-ai-row">';
     html += '    <span class="gw-ai-sub">执行节奏：</span>';
     html += '    <div class="gw-ai-actions">';
-    html += '      <button type="button" class="gw-ai-btn ' + (pacing === "fast" ? "primary" : "") + '" data-gw-ai-act="set-pacing" data-gw-human-only="true" data-val="fast" title="0ms 极速直达，最短路径完成目标（仅人工切换）">极速</button>';
-    html += '      <button type="button" class="gw-ai-btn ' + (pacing === "demo" ? "primary" : "") + '" data-gw-ai-act="set-pacing" data-gw-human-only="true" data-val="demo" title="400ms 视觉高亮节奏，便于人眼观察（仅人工切换）">演示</button>';
+    html += '      <button type="button" class="gw-ai-btn ' + (pacing === "fast" ? "primary" : "") + '" data-gw-ai-act="set-pacing" data-gw-human-only="true" data-val="fast" data-gw-tip-title="0ms 极速直达，最短路径完成目标（仅人工切换）">极速</button>';
+    html += '      <button type="button" class="gw-ai-btn ' + (pacing === "demo" ? "primary" : "") + '" data-gw-ai-act="set-pacing" data-gw-human-only="true" data-val="demo" data-gw-tip-title="400ms 视觉高亮节奏，便于人眼观察（仅人工切换）">演示</button>';
     if (isDevActive()) {
-      html += '      <button type="button" class="gw-ai-btn ' + (pacing === "optimize" ? "primary" : "") + '" data-gw-ai-act="set-pacing" data-gw-human-only="true" data-val="optimize" title="仅开发模式：事前多轮自问推演 + 事中视觉/手感巡检 + 发现问题即时登记并按策略修复（仅人工切换）">优化</button>';
+      html += '      <button type="button" class="gw-ai-btn ' + (pacing === "optimize" ? "primary" : "") + '" data-gw-ai-act="set-pacing" data-gw-human-only="true" data-val="optimize" data-gw-tip-title="仅开发模式：事前多轮自问推演 + 事中视觉/手感巡检 + 发现问题即时登记并按策略修复（仅人工切换）">优化</button>';
     }
     html += "    </div>";
     html += "  </div>";
@@ -1849,7 +2447,7 @@
       if (!x || x.status === "fixed" || x.status === "ignored") return false;
       const msg = String(x.message || x.title || "");
       if (x.kind === "fetch_network") {
-        if (/\/api\/(?:gis-v2\/)?tiles\/|\/api\/layer-sources\/tile\/|\/api\/diagnostics\/(?:event|heartbeat)|\/api\/mcp\/bridge\/poll/i.test(msg)) return true;
+        if (/\/api\/(?:gis-v2\/)?tiles\/|\/api\/layer-sources\/tile\/|\/api\/diagnostics\/(?:event|heartbeat)|\/api\/mcp\/(?:bridge\/poll|state)|\/api\/tasks|\/api\/dev-mode\/status|\/api\/health/i.test(msg)) return true;
         const pm = msg.match(/127\.0\.0\.1:(\d+)/);
         if (pm && curPort && pm[1] !== curPort) return true;
       }
@@ -1874,8 +2472,8 @@
     html += '<div class="gw-ai-sub" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600;"><span>持久化开发自检（待处理 ' + openCount + " / 共 " + issues.length + "）</span>";
     if (noiseCount > 0 || openCount > 0) {
       html += '<span style="display:inline-flex;gap:6px;">';
-      if (noiseCount > 0) html += '<button type="button" class="gw-ai-btn" style="padding:2px 8px;font-size:11px;" data-gw-ai-act="dev-clean-noise" title="批量忽略历史旧端口、瓦片取消、诊断中断等误报噪声">清理历史噪声 (' + noiseCount + ")</button>";
-      if (openCount > 0) html += '<button type="button" class="gw-ai-btn" style="padding:2px 8px;font-size:11px;" data-gw-ai-act="dev-ignore-open" title="将当前全部待处理项标记为已忽略">清空待处理 (' + openCount + ")</button>";
+      if (noiseCount > 0) html += '<button type="button" class="gw-ai-btn" style="padding:2px 8px;font-size:11px;" data-gw-ai-act="dev-clean-noise" data-gw-tip-title="批量忽略历史旧端口、瓦片取消、诊断中断等误报噪声">清理历史噪声 (' + noiseCount + ")</button>";
+      if (openCount > 0) html += '<button type="button" class="gw-ai-btn" style="padding:2px 8px;font-size:11px;" data-gw-ai-act="dev-ignore-open" data-gw-tip-title="将当前全部待处理项标记为已忽略">清空待处理 (' + openCount + ")</button>";
       html += "</span>";
     }
     html += "</div>";
@@ -1906,6 +2504,212 @@
     return html;
   }
 
+  function renderAgentTab() {
+    const ag = ui.agentSummary || {};
+    const stats = ag.stats || {};
+    const sync = ag.releaseSync || {};
+    const perf = ag.perfBaseline || {};
+    const lkg = ag.lkgBackup || {};
+    const adopt = ag.adoptionStats || { agentCalls: 0, manualProbeCalls: 0, adoptionRate: 100 };
+    const evoStats = ag.evolutionStats || { autoIssuesFiled: 0, kbContributionsCount: 0, pendingSpooledIssues: 0 };
+    const slots = ag.modelSlots || {};
+    const evo = ag.evolution || {};
+    const props = Array.isArray(evo.proposals) ? evo.proposals : [];
+    const eps = Array.isArray(ag.episodes) ? ag.episodes : [];
+    const scopeText = sync.scope === "backend_touched" ? ("后端待同步 (" + (sync.changedCount || 0) + ")") : (sync.scope === "frontend_or_assets_only" ? ("前端待同步 (" + (sync.changedCount || 0) + ")") : "已同步 (0 差异)");
+    const scopeCls = sync.scope === "no_changes" || !sync.scope ? "ok" : "l2";
+    const readySlots = (slots.logTriage === "model_ready" ? 1 : 0) + (slots.kbRanker === "model_ready" ? 1 : 0) + (slots.mcpSelector === "model_ready" ? 1 : 0);
+    const slotText = readySlots > 0 ? ("已加载 " + readySlots + "/3 微型模型") : "规则兜底（3 槽就绪）";
+    const lkgSub = lkg.latest ? (String(lkg.latest).slice(0, 26) + (lkg.latestCreatedAt ? " · " + fmtTime(lkg.latestCreatedAt) : "")) : "尚未建立快照";
+    let html = "";
+    html += '<div class="gw-ai-card">';
+    html += '  <div class="gw-ai-row"><div class="gw-ai-card-title"><span>本地研发 Agent</span><span class="gw-ai-tag ok">编排与自愈</span></div><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="agent-refresh">刷新</button></div>';
+    html += '  <div class="gw-ai-row"><span class="gw-ai-sub">源码与 release\\</span><span class="gw-ai-tag ' + scopeCls + '">' + esc(scopeText) + "</span></div>";
+    html += '  <div class="gw-ai-row"><span class="gw-ai-sub" title="' + esc(lkgSub) + '">LKG 自愈快照</span><span class="gw-ai-tag ' + (lkg.count > 0 ? "ok" : "l1") + '">' + esc((lkg.count || 0) + " 份") + "</span></div>";
+    html += '  <div class="gw-ai-row"><span class="gw-ai-sub">模型热插拔槽</span><button type="button" class="gw-ai-icon-btn" data-gw-ai-tab="models" data-gw-tip-title="前往模型页签查看详情与重训">' + esc(slotText) + " →</button></div>";
+    html += '  <div class="gw-ai-actions">';
+    html += '    <button type="button" class="gw-ai-btn primary" data-gw-ai-act="agent-brief">打包开单简报</button>';
+    html += '    <button type="button" class="gw-ai-btn" data-gw-ai-act="agent-lkg-snap">打 LKG 快照</button>';
+    if (isDevActive() && Number(lkg.count || 0) > 0) {
+      const rbArmed = Boolean(ui._lkgRollbackArmed && (Date.now() - ui._lkgRollbackArmed) < 5000);
+      html += '    <button type="button" class="gw-ai-btn ' + (rbArmed ? "danger" : "") + '" data-gw-ai-act="agent-lkg-rollback" data-gw-tip-title="将 release/server 回滚至最近一次 LKG 稳定快照（需再次点击确认）">' + (rbArmed ? "确认回滚?" : "回滚 LKG") + "</button>";
+    }
+    if (isDevActive()) {
+      html += '    <button type="button" class="gw-ai-btn" data-gw-ai-act="agent-check">运行只读体检</button>';
+    }
+    html += "  </div>";
+    html += "</div>";
+    html += '<div class="gw-ai-card">';
+    html += '  <div class="gw-ai-card-title"><span>调用与基线统计</span><span class="gw-ai-tag ok">通过率 ' + esc(stats.passRate ?? 100) + "%</span></div>";
+    html += '  <div class="gw-ai-sub">总调用：<b>' + esc(stats.totalRuns || 0) + "</b> 次（开单简报 " + esc(stats.prepareContextCount || 0) + " · 交付体检 " + esc(stats.deliverVerifyCount || 0) + "）</div>";
+    html += '  <div class="gw-ai-sub">Agent 入口采纳率：<b>' + esc(adopt.adoptionRate ?? 100) + "%</b>（Agent " + esc(adopt.agentCalls || 0) + " 次 · 手工探测 " + esc(adopt.manualProbeCalls || 0) + " 次）</div>";
+    html += '  <div class="gw-ai-sub">自检自动捕获：<b>' + esc(evoStats.autoIssuesFiled || 0) + "</b> 项 · KB 贡献：<b>" + esc(evoStats.kbContributionsCount || 0) + "</b> 条" + (evoStats.pendingSpooledIssues > 0 ? (" · 暂存待入库 " + esc(evoStats.pendingSpooledIssues) + " 项") : "") + "</div>";
+    html += '  <div class="gw-ai-sub">近期日志报错：<b>' + esc(perf.logErrors || 0) + "</b> 条 · 心跳停滞：<b>" + esc(perf.heartbeatStalls || 0) + "</b> 次 · MCP 成功率 " + esc(perf.mcpSuccessRate ?? 100) + "%</div>";
+    html += "</div>";
+    html += '<div class="gw-ai-card">';
+    html += '  <div class="gw-ai-card-title"><span>自动进化建议</span><span class="gw-ai-tag ' + (props.length > 0 ? "l2" : "ok") + '">' + (props.length > 0 ? ("待采纳 " + props.length) : ("已采纳 " + (evo.adoptedCount || 0))) + "</span></div>";
+    if (props.length === 0) {
+      html += '  <div class="gw-ai-sub">当前暂无新的高频摩擦或重复异常，持续收集轨迹中。</div>';
+    } else {
+      for (const p of props.slice(0, 4)) {
+        html += '  <div class="gw-ai-sub" style="margin-top:6px;font-weight:600;">[' + esc(p.module || "general") + "] " + esc(p.title || "") + "</div>";
+        html += '  <div class="gw-ai-sub">' + esc(p.rule || "") + (p.evidence ? "（" + esc(p.evidence) + "）" : "") + "</div>";
+        html += '  <div class="gw-ai-actions" style="margin-top:4px;">';
+        html += '    <button type="button" class="gw-ai-btn good" data-gw-ai-act="agent-prop-adopt" data-id="' + esc(p.id) + '" data-val="local">采纳到本机库</button>';
+        if (isDevActive()) {
+          html += '    <button type="button" class="gw-ai-btn primary" data-gw-ai-act="agent-prop-adopt" data-id="' + esc(p.id) + '" data-val="golden">写入黄金库</button>';
+        }
+        html += '    <button type="button" class="gw-ai-btn" data-gw-ai-act="agent-prop-ignore" data-id="' + esc(p.id) + '">忽略</button>';
+        html += "  </div>";
+      }
+    }
+    html += "</div>";
+    html += '<div class="gw-ai-sub" style="font-weight:600;">Agent 调用轨迹 (' + eps.length + " 条 · 点击展开左侧详情)</div>";
+    if (eps.length === 0) {
+      html += '<div class="gw-ai-empty">暂无 Agent 调用记录。当外部旗舰大模型主动调用 gis_agent_prepare_context 或 gis_agent_deliver_and_verify 时，会立刻在此显示。</div>';
+    } else {
+      html += '<div class="gw-lc-list gw-lc-tall">';
+      for (const ep of eps.slice(0, 30)) {
+        const isPrep = ep.action === "prepare_context";
+        const badge = isPrep ? "开单简报" : (ep.mode === "sync_and_verify" ? "交付体检" : "只读体检");
+        const okCls = ep.ok ? "ok" : "err";
+        const isSel = ui.flyoutKind === "agent_ep" && ui.flyoutId === ep.episodeId;
+        const subParts = [fmtTime(ep.ts), ep.scope || "no_changes"];
+        if (!isPrep) subParts.push("4D:" + (ep.uiAuditFindings || 0), "日志错:" + (ep.logErrorCount || 0));
+        if (ep.reloadedUi) subParts.push("已热刷");
+        if (ep.restartRequired) subParts.push("需重启");
+        if (ep.acceptance && ep.acceptance.kbContribution && ep.acceptance.kbContribution.ok) subParts.push(ep.acceptance.kbContribution.scope === "golden" ? "黄金库+1" : "本机库+1");
+        html += '<div class="gw-lc-row ' + (isSel ? "selected" : "") + '" data-gw-ai-act="sel-agent-ep" data-id="' + esc(ep.episodeId || "") + '" title="点击在左侧展开 Agent 调用详情">';
+        html += '  <span class="gw-lc-dot ' + okCls + '"></span>';
+        html += '  <div class="gw-lc-row-main"><div class="gw-lc-row-title">[' + esc(badge) + "] " + esc(ep.notes || ep.episodeId || "Agent 执行") + '</div><div class="gw-lc-row-sub">' + esc(subParts.join(" · ")) + "</div></div>";
+        html += '  <div class="gw-lc-row-meta"><span class="gw-ai-tag ' + okCls + '">' + (ep.ok ? "通过" : "拦截") + "</span></div>";
+        html += "</div>";
+      }
+      html += "</div>";
+    }
+    return html;
+  }
+
+  function renderModelsTab() {
+    const ms = ui.modelsStatus || {};
+    const hw = ms.hardware || {};
+    const at = ms.autoTrain || { enabled: true, history: [] };
+    const models = Array.isArray(ms.models) ? ms.models : [];
+    const ov = ms.overlay || { count: 0, items: [] };
+    const ext = ms.externalModels || { count: 0, items: [], canTrainVisionFull: false };
+    const extItems = Array.isArray(ext.items) ? ext.items : [];
+    const readyCnt = Number(ms.readyCount || 0);
+    const totalSlots = Number(ms.totalSlots || models.length || 3);
+    const hwSummary = hw.cpuCores
+      ? (hw.cpuCores + " 核 · " + (hw.ramGb ?? "?") + " GB 内存 · " + (hw.gpuName || "CPU Only") + (hw.vramGb > 0 ? (" (" + hw.vramGb + " GB)") : ""))
+      : "正在读取本机硬件信息…";
+    const modeLabel = hw.canTrainVisionFull ? "高配 GPU · 全量可训" : "低配 CPU · 仅轻模型本机可训";
+    const modeCls = hw.canTrainVisionFull ? "ok" : "l1";
+    const hist = Array.isArray(at.history) ? at.history : [];
+    let html = "";
+    html += '<div class="gw-ai-card">';
+    html += '  <div class="gw-ai-row"><div class="gw-ai-card-title"><span>本机算力与自增长</span><span class="gw-ai-tag ' + modeCls + '">' + esc(modeLabel) + '</span></div><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="models-refresh">刷新</button></div>';
+    html += '  <div class="gw-ai-sub">' + esc(hwSummary) + '</div>';
+    html += '  <div class="gw-ai-row"><span class="gw-ai-sub">对话无感自增长（防退化门禁）</span><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="models-auto-toggle" data-val="' + (at.enabled ? '0' : '1') + '">' + (at.enabled ? '已开启 · 点击暂停' : '已暂停 · 点击开启') + '</button></div>';
+    const ist = ms.inferenceStats || {};
+    const ltSt = ist.log_triage || {};
+    const kbSt = ist.kb_ranker || {};
+    const selSt = ist.mcp_selector || {};
+    const recSt = ist.error_recipe_matcher || {};
+    const impSt = ist.change_impact_ranker || {};
+    const uiSt = ist.ui_flow_anomaly_scorer || {};
+    const sc = ms.selfCheck || {};
+    html += '  <div class="gw-ai-sub">实战战绩：去噪 <b>' + esc(ltSt.noiseFiltered || 0) + '</b> · 纠偏 <b>' + esc(selSt.recovered || 0) + '</b> · KB补召回 <b>' + esc(kbSt.supplemented || 0) + '</b> · 修法匹配 <b>' + esc(recSt.matched || 0) + '</b> · 影响预警 <b>' + esc(impSt.recommendations || 0) + '</b> · 瑕疵捕捉 <b>' + esc(uiSt.flawsDetected || 0) + '</b></div>';
+    if (sc.totalCount > 0) {
+      html += '  <div class="gw-ai-sub">自检与自愈：健康 <b>' + esc(sc.healthyCount || 0) + '/' + esc(sc.totalCount || 0) + '</b> · 隐私泄露 <b>' + esc(sc.privacyLeaks || 0) + '</b>' + (sc.healedCount > 0 ? (' · 已自愈 <b>' + esc(sc.healedCount) + '</b>') : '') + '</div>';
+    }
+    if (hist.length > 0) {
+      const h0 = hist[0];
+      const accTxt = h0.logEvalAccuracy != null ? (" · 验证 " + (Number(h0.logEvalAccuracy) * 100).toFixed(1) + "%") : "";
+      html += '  <div class="gw-ai-sub">最近演进：' + esc(h0.at || "") + '（' + esc(h0.trigger || "manual") + accTxt + (h0.regressionBlocked ? ' · 已防退化回滚' : '') + '）</div>';
+    }
+    html += '  <div class="gw-ai-actions">';
+    html += '    <button type="button" class="gw-ai-btn primary" data-gw-ai-act="models-retrain"' + (ui.modelsTraining ? ' disabled' : '') + '>' + (ui.modelsTraining ? '正在增量重训…' : '一键增量重训') + '</button>';
+    html += '    <button type="button" class="gw-ai-btn" data-gw-ai-act="agent-probe-slots">检测插槽</button>';
+    html += '  </div>';
+    html += '</div>';
+
+    html += '<div class="gw-ai-card">';
+    html += '  <div class="gw-ai-card-title"><span>研发微型模型（动态插槽）</span><span class="gw-ai-tag ' + (readyCnt > 0 ? "ok" : "l1") + '">已加载 ' + readyCnt + '/' + totalSlots + '</span></div>';
+    if (models.length === 0) {
+      html += '  <div class="gw-ai-empty">暂无模型状态数据，点击上方「刷新」或「一键增量重训」。</div>';
+    } else {
+      html += '  <div class="gw-ai-sub">按 <code>manifest.json</code> 动态识别槽位；点击查看详情、停用或回退规则兜底。</div>';
+      html += '  <div class="gw-lc-list">';
+      for (const m of models) {
+        const isSel = ui.flyoutKind === "model" && ui.flyoutId === m.id;
+        const stCls = m.status === "model_ready" ? "ok" : (m.status === "disabled_fallback" ? "l2" : "l1");
+        const stText = m.status === "model_ready" ? "已加载" : (m.status === "disabled_fallback" ? "已停用" : "规则兜底");
+        const dotCls = m.status === "model_ready" ? "low" : (m.status === "disabled_fallback" ? "medium" : "high");
+        const meta = m.meta || {};
+        const metricParts = [];
+        if (m.isCustom) metricParts.push("自定义槽");
+        if (m.sizeKb > 0) metricParts.push(m.sizeKb + " KB");
+        if (meta.evalAccuracy != null) metricParts.push("验证 " + (Number(meta.evalAccuracy) * 100).toFixed(1) + "%");
+        if (meta.docCount != null) metricParts.push(meta.docCount + " 条 KB");
+        if (meta.hintCount != null) metricParts.push(meta.hintCount + " 条控件线索");
+        if (meta.recipeCount != null) metricParts.push(meta.recipeCount + " 条修法配方");
+        if (meta.trackedFiles != null) metricParts.push(meta.trackedFiles + " 个耦合文件");
+        if (meta.sampleCount != null) metricParts.push(meta.sampleCount + " 条交互样本");
+        if (meta.trainMs != null) metricParts.push(meta.trainMs + " ms");
+        html += '  <div class="gw-lc-row ' + (isSel ? "selected" : "") + '" data-gw-ai-act="sel-model" data-id="' + esc(m.id) + '">';
+        html += '    <span class="gw-lc-dot ' + dotCls + '"></span>';
+        html += '    <div class="gw-lc-row-main"><div class="gw-lc-row-title">' + esc(m.name || m.id) + '</div><div class="gw-lc-row-sub">' + esc(metricParts.join(" · ") || m.desc || "") + '</div></div>';
+        html += '    <div class="gw-lc-row-meta"><span class="gw-ai-tag ' + stCls + '">' + esc(stText) + '</span></div>';
+        html += '  </div>';
+      }
+      html += '  </div>';
+    }
+    html += '</div>';
+
+    html += '<div class="gw-ai-card">';
+    html += '  <div class="gw-ai-row"><div class="gw-ai-card-title"><span>个人覆盖层 (Local Overlay)</span><span class="gw-ai-tag ' + (ov.count > 0 ? "l2" : "ok") + '">' + esc(ov.count || 0) + ' 条</span></div><div class="gw-ai-head-actions"><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="models-export-contrib" data-gw-tip-title="导出 0 隐私脱敏样本包用于开源协作 PR">导出贡献包</button>' + (ov.count > 0 ? '<button type="button" class="gw-ai-icon-btn danger" data-gw-ai-act="models-overlay-clear">清空</button>' : '') + '</div></div>';
+    if (!ov.items || ov.items.length === 0) {
+      html += '  <div class="gw-ai-sub">外部旗舰 AI 核验修复或本机纠错会自动写入此处，不与开源 Base 模型冲突。</div>';
+    } else {
+      html += '  <div class="gw-lc-list">';
+      for (const item of ov.items.slice(0, 8)) {
+        html += '  <div class="gw-lc-row"><div class="gw-lc-row-main"><div class="gw-lc-row-title">[' + esc(item.label) + '] ' + esc(item.note || "本机纠错") + '</div><div class="gw-lc-row-sub">' + esc(item.text || "") + '</div></div><div class="gw-lc-row-meta"><button type="button" class="gw-ai-icon-btn danger" data-gw-ai-act="models-overlay-del" data-val="' + esc(item.index) + '">删</button></div></div>';
+      }
+      html += '  </div>';
+    }
+    html += '</div>';
+
+    // 外置权重扩展区默认隐藏（保留后端与数据槽，当前聚焦纯 CPU 研发与协作微模型）
+    const SHOW_EXTERNAL_WEIGHTS_UI = false;
+    if (SHOW_EXTERNAL_WEIGHTS_UI) {
+    html += '<div class="gw-ai-card">';
+    html += '  <div class="gw-ai-row"><div class="gw-ai-card-title"><span>业务 / 视觉模型扩展区</span><span class="gw-ai-tag ' + (extItems.length > 0 ? "ok" : "l1") + '">' + esc(extItems.length) + ' 个已导入</span></div><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="models-toggle-import">' + (ui.showExtImport ? '收起' : '导入模型包') + '</button></div>';
+    if (ui.showExtImport) {
+      html += '  <div class="gw-ai-sub" style="margin-top:4px;">支持导入 <code>.onnx / .pt / .safetensors / .gguf / .zip</code>，导入时自动检测本机显存门槛：</div>';
+      html += '  <input id="gw-ext-model-path" class="gw-ai-input" type="text" placeholder="本机权重文件路径（如 D:/models/uav_seg.onnx）" value="' + esc(ui.drafts.extPath || "") + '"/>';
+      html += '  <div class="gw-ai-row" style="gap:6px;margin-top:4px;">';
+      html += '    <input id="gw-ext-model-name" class="gw-ai-input" type="text" placeholder="模型名称（可选）" value="' + esc(ui.drafts.extName || "") + '"/>';
+      html += '    <input id="gw-ext-model-vram" class="gw-ai-input" type="number" step="1" min="0" style="width:92px;" placeholder="显存GB" value="' + esc(ui.drafts.extVram || "6") + '"/>';
+      html += '  </div>';
+      html += '  <div class="gw-ai-actions"><button type="button" class="gw-ai-btn primary" data-gw-ai-act="models-import-submit">校验显存并导入</button></div>';
+    }
+    if (extItems.length === 0) {
+      html += '  <div class="gw-ai-sub">' + (ext.canTrainVisionFull ? '本机显存满足重型视觉模型微调要求。' : '当前为 CPU 机器：支持导入轻量化推理权重，重型微调会自动提示迁移高显存工作站。') + '</div>';
+    } else {
+      html += '  <div class="gw-lc-list">';
+      for (const em of extItems) {
+        const fitCls = em.hardwareFit === "full_ready" ? "ok" : "l2";
+        const fitText = em.hardwareFit === "full_ready" ? "显存达标" : "需高配机微调";
+        html += '  <div class="gw-lc-row" title="' + esc(em.fitNote || "") + '"><div class="gw-lc-row-main"><div class="gw-lc-row-title">' + esc(em.name || em.id) + '</div><div class="gw-lc-row-sub">' + esc((em.sizeMb || 0) + " MB · 门槛 " + (em.minVramGb || 0) + " GB · " + (em.file || "")) + '</div></div><div class="gw-lc-row-meta"><span class="gw-ai-tag ' + fitCls + '">' + esc(fitText) + '</span><button type="button" class="gw-ai-icon-btn danger" data-gw-ai-act="models-ext-remove" data-id="' + esc(em.id) + '">删</button></div></div>';
+      }
+      html += '  </div>';
+    }
+    html += '</div>';
+    }
+    return html;
+  }
+
   function renderDrawer() {
     const drawer = document.getElementById("gw-ai-drawer");
     if (!drawer) return;
@@ -1916,17 +2720,22 @@
     const pendingCnt = ui.state && Array.isArray(ui.state.pendingApprovals) ? ui.state.pendingApprovals.length : 0;
     const devReviewCnt = devOn && ui.state && Array.isArray(ui.state.devIssues)
       ? ui.state.devIssues.filter((x) => x.status === "awaiting_user_decision").length : 0;
-    const bodyHtml = ui.tab === "ops" ? renderOpsTab() : (ui.tab === "channel" ? renderChannelTab() : renderDevTab());
+    const agentRunCnt = ui.agentSummary && ui.agentSummary.stats ? (ui.agentSummary.stats.totalRuns || 0) : 0;
+    const modelReadyCnt = ui.modelsStatus ? Number(ui.modelsStatus.readyCount || 0) : 0;
+    const modelTotalCnt = ui.modelsStatus ? Number(ui.modelsStatus.totalSlots || 3) : 3;
+    const bodyHtml = ui.tab === "ops" ? renderOpsTab() : (ui.tab === "agent" ? renderAgentTab() : (ui.tab === "models" ? renderModelsTab() : (ui.tab === "channel" ? renderChannelTab() : renderDevTab())));
     const devTabHtml = devOn
       ? '  <button type="button" class="gw-ai-tab ' + (ui.tab === "dev" ? "active" : "") + '" data-gw-ai-tab="dev">开发自检' + (devReviewCnt > 0 ? '<span class="gw-ai-tab-count">' + devReviewCnt + "</span>" : "") + "</button>"
       : "";
     const nextHtml =
       '<div class="gw-ai-head">' +
       '  <div class="gw-ai-head-title"><span class="gw-ai-dot ' + getStatusClass() + '"></span><span>AI 控制台</span><span class="gw-ai-mode-pill ' + (devOn ? "dev" : "") + '">' + (devOn ? "开发模式" : "用户模式") + "</span></div>" +
-      '  <div class="gw-ai-head-actions"><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="to-mini" title="折叠为地图右上角迷你状态条">迷你条</button><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="close-drawer" title="收起 AI 控制台">收起</button></div>' +
+      '  <div class="gw-ai-head-actions"><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="to-mini" data-gw-tip-title="折叠为地图右上角迷你状态条">迷你条</button><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="close-drawer" data-gw-tip-title="收起 AI 控制台">收起</button></div>' +
       "</div>" +
       '<div class="gw-ai-tabs" role="tablist">' +
       '  <button type="button" class="gw-ai-tab ' + (ui.tab === "ops" ? "active" : "") + '" data-gw-ai-tab="ops">操作与审批' + (pendingCnt > 0 ? '<span class="gw-ai-tab-count">' + pendingCnt + "</span>" : "") + "</button>" +
+      '  <button type="button" class="gw-ai-tab ' + (ui.tab === "agent" ? "active" : "") + '" data-gw-ai-tab="agent">Agent' + (agentRunCnt > 0 ? '<span class="gw-ai-tab-count">' + agentRunCnt + "</span>" : "") + "</button>" +
+      '  <button type="button" class="gw-ai-tab ' + (ui.tab === "models" ? "active" : "") + '" data-gw-ai-tab="models">模型' + (ui.modelsStatus ? '<span class="gw-ai-tab-count">' + modelReadyCnt + "/" + modelTotalCnt + "</span>" : "") + "</button>" +
       '  <button type="button" class="gw-ai-tab ' + (ui.tab === "channel" ? "active" : "") + '" data-gw-ai-tab="channel">通道与数据</button>' +
       devTabHtml +
       "</div>" +
@@ -2012,7 +2821,7 @@
       body += '<div class="gw-ai-sub">来源：' + esc(is.source || "web") + " · 记录时间：" + esc(fmtTime(is.createdAt)) + "</div>";
       if (is.status === "awaiting_user_decision" || is.status === "awaiting_subagent_review") {
         foot += '<button type="button" class="gw-ai-btn good" data-gw-ai-act="dev-decide" data-id="' + esc(is.id) + '" data-val="approved_fix">批准修复</button>';
-        foot += '<button type="button" class="gw-ai-btn primary" disabled title="须先批准修复并经接入的 AI 复核通过后方可消除">待AI复核消除</button>';
+        foot += '<button type="button" class="gw-ai-btn primary" disabled data-gw-tip-title="须先批准修复并经接入的 AI 复核通过后方可消除">待AI复核消除</button>';
         foot += '<button type="button" class="gw-ai-btn" data-gw-ai-act="dev-decide" data-id="' + esc(is.id) + '" data-val="deferred">延期</button>';
         foot += '<button type="button" class="gw-ai-btn danger" data-gw-ai-act="dev-decide" data-id="' + esc(is.id) + '" data-val="ignored">忽略</button>';
       } else if (is.status === "approved_fix") {
@@ -2020,7 +2829,7 @@
         foot += '<button type="button" class="gw-ai-btn" data-gw-ai-act="dev-decide" data-id="' + esc(is.id) + '" data-val="deferred">延期</button>';
         foot += '<button type="button" class="gw-ai-btn danger" data-gw-ai-act="dev-decide" data-id="' + esc(is.id) + '" data-val="ignored">忽略</button>';
       } else if (is.status === "awaiting_verification") {
-        foot += '<button type="button" class="gw-ai-btn primary" disabled title="等待接入的 AI 调用 gis_dev_verify_fix 完成复核">等待AI复核中…</button>';
+        foot += '<button type="button" class="gw-ai-btn primary" disabled data-gw-tip-title="等待接入的 AI 调用 gis_dev_verify_fix 完成复核">等待AI复核中…</button>';
         foot += '<button type="button" class="gw-ai-btn" data-gw-ai-act="dev-decide" data-id="' + esc(is.id) + '" data-val="deferred">延期</button>';
         foot += '<button type="button" class="gw-ai-btn danger" data-gw-ai-act="dev-decide" data-id="' + esc(is.id) + '" data-val="ignored">忽略</button>';
       } else if (is.status === "ai_verified") {
@@ -2060,6 +2869,67 @@
         body += '<div class="gw-ai-mono">' + steps.slice(0, 30).map((rs, idx) => esc((idx + 1) + ". " + (rs.summary || rs.tool || "") + (rs.durationMs != null ? " (" + rs.durationMs + "ms)" : ""))).join("\n") + "</div>";
       }
       foot += '<button type="button" class="gw-ai-btn" data-gw-ai-act="close-flyout">关闭详情</button>';
+    } else if (ui.flyoutKind === "agent_ep") {
+      const eps = (ui.agentSummary && Array.isArray(ui.agentSummary.episodes)) ? ui.agentSummary.episodes : [];
+      const ep = eps.find((x) => x.episodeId === ui.flyoutId);
+      if (!ep) { ui.flyoutKind = ""; ui.flyoutId = ""; el.classList.remove("open"); el.hidden = true; return; }
+      const isPrep = ep.action === "prepare_context";
+      const badge = isPrep ? "开单简报" : (ep.mode === "sync_and_verify" ? "交付体检" : "只读体检");
+      title = "[" + badge + "] " + (ep.module || ep.scope || "Agent 调用详情");
+      body += '<div class="gw-ai-row"><span class="gw-ai-tag ' + (ep.ok ? "ok" : "err") + '">' + (ep.ok ? "通过" : "拦截") + '</span><span class="gw-ai-sub">' + esc(fmtTime(ep.ts)) + " · " + esc(ep.scope || "no_changes") + "</span></div>";
+      if (ep.intent) body += '<div class="gw-ai-card"><div class="gw-ai-sub"><b>任务意图：</b>' + esc(ep.intent) + "</div></div>";
+      if (ep.notes) body += '<div class="gw-ai-sub"><b>执行摘要：</b>' + esc(ep.notes) + "</div>";
+      body += '<div class="gw-ai-sub">改动文件：<b>' + esc(ep.changedCount || 0) + "</b> · 4D 告警：<b>" + esc(ep.uiAuditFindings || 0) + "</b> · 日志报错：<b>" + esc(ep.logErrorCount || 0) + "</b> · 心跳停滞：<b>" + esc(ep.heartbeatStalls || 0) + "</b></div>";
+      if (ep.acceptance && typeof ep.acceptance === "object") {
+        const acc = ep.acceptance;
+        body += '<div class="gw-ai-card"><div class="gw-ai-card-title"><span>交付验收单</span><span class="gw-ai-tag ' + (acc.syntaxPassed && acc.contractPassed ? "ok" : "err") + '">' + (acc.syntaxPassed && acc.contractPassed ? "门禁全通过" : "门禁异常") + "</span></div>";
+        body += '<div class="gw-ai-sub">同步文件：<b>' + esc(acc.syncedCount || 0) + "</b> · 日志引擎：<b>" + esc(acc.logEngine === "micro_model" ? "微型模型" : "规则兜底") + "</b>" + (acc.noiseFiltered ? "（滤噪 " + esc(acc.noiseFiltered) + " 条）" : "") + "</div>";
+        if (acc.lkgSnapshot) body += '<div class="gw-ai-sub">同步前自动快照：<code>' + esc(acc.lkgSnapshot) + "</code></div>";
+        if (acc.kbContribution && acc.kbContribution.ok) {
+          const kbLbl = acc.kbContribution.scope === "golden" ? "黄金库已更新（双写同步）" : "本机库已更新";
+          body += '<div class="gw-ai-sub"><span class="gw-ai-tag ok">' + kbLbl + "</span> " + esc(acc.kbContribution.title || "") + "</div>";
+        }
+        body += "</div>";
+      }
+      if (Array.isArray(ep.changedFiles) && ep.changedFiles.length > 0) {
+        body += '<div class="gw-ai-sub" style="font-weight:600;">变动文件 (' + ep.changedFiles.length + ")</div>";
+        body += '<div class="gw-ai-mono">' + ep.changedFiles.map((f) => esc(f)).join("\n") + "</div>";
+      }
+      if (Array.isArray(ep.uiFindingsSample) && ep.uiFindingsSample.length > 0) {
+        body += '<div class="gw-ai-sub" style="font-weight:600;">4D 审计采样</div>';
+        body += '<div class="gw-ai-mono">' + ep.uiFindingsSample.map((f) => esc(f)).join("\n") + "</div>";
+      }
+      if (Array.isArray(ep.logTopIssues) && ep.logTopIssues.length > 0) {
+        body += '<div class="gw-ai-sub" style="font-weight:600;">日志高频项</div>';
+        body += '<div class="gw-ai-mono">' + ep.logTopIssues.map((f) => esc(f)).join("\n") + "</div>";
+      }
+      body += '<div class="gw-ai-sub">轨迹编号：' + esc(ep.episodeId || "") + "</div>";
+      foot += '<button type="button" class="gw-ai-btn" data-gw-ai-act="close-flyout">关闭详情</button>';
+    } else if (ui.flyoutKind === "model") {
+      const mList = (ui.modelsStatus && Array.isArray(ui.modelsStatus.models)) ? ui.modelsStatus.models : [];
+      const m = mList.find((x) => x.id === ui.flyoutId);
+      if (!m) { ui.flyoutKind = ""; ui.flyoutId = ""; el.classList.remove("open"); el.hidden = true; return; }
+      const meta = m.meta || {};
+      const stCls = m.status === "model_ready" ? "ok" : (m.status === "disabled_fallback" ? "l2" : "l1");
+      const stText = m.status === "model_ready" ? "运行中（微型模型）" : (m.status === "disabled_fallback" ? "已停用（规则兜底）" : "未训练（规则兜底）");
+      title = "[模型] " + (m.name || m.id);
+      body += '<div class="gw-ai-row"><span class="gw-ai-tag ' + stCls + '">' + esc(stText) + '</span><span class="gw-ai-sub">' + esc(m.file || "") + '</span></div>';
+      body += '<div class="gw-ai-card"><div class="gw-ai-sub">' + esc(m.desc || "") + '</div></div>';
+      body += '<div class="gw-ai-sub">体积：<b>' + esc(m.sizeKb || 0) + ' KB</b> · 训练耗时：<b>' + esc(meta.trainMs ?? "-") + ' ms</b> · 词表维度：<b>' + esc(meta.vocabSize ?? "-") + '</b></div>';
+      if (meta.updatedAt) body += '<div class="gw-ai-sub">最近训练：<b>' + esc(meta.updatedAt) + '</b></div>';
+      if (meta.evalAccuracy != null) {
+        body += '<div class="gw-ai-sub">留出验证准确率：<b>' + (Number(meta.evalAccuracy) * 100).toFixed(2) + '%</b>（样本 ' + esc(meta.evalCount ?? "-") + ' 条）</div>';
+      }
+      if (meta.hygiene) {
+        body += '<div class="gw-ai-sub">脱敏与冲突门禁：隐私泄露 <b>' + esc(meta.hygiene.privacyLeaks ?? 0) + '</b> · 标注冲突 <b>' + esc(meta.hygiene.labelConflicts ?? 0) + '</b></div>';
+      }
+      if (meta.perClass && typeof meta.perClass === "object") {
+        const lines = Object.entries(meta.perClass).map(([k, v]) => k + ": " + v);
+        body += '<div class="gw-ai-sub" style="font-weight:600;">分类明细</div><div class="gw-ai-mono">' + esc(lines.join("\n")) + '</div>';
+      }
+      foot += '<button type="button" class="gw-ai-btn ' + (m.enabled ? '' : 'primary') + '" data-gw-ai-act="models-toggle" data-id="' + esc(m.id) + '" data-val="' + (m.enabled ? '0' : '1') + '">' + (m.enabled ? '停用（切规则兜底）' : '启用该模型') + '</button>';
+      foot += '<button type="button" class="gw-ai-btn" data-gw-ai-act="models-retrain">重新训练</button>';
+      foot += '<button type="button" class="gw-ai-btn" data-gw-ai-act="close-flyout">关闭</button>';
     }
 
     const rect = drawer.getBoundingClientRect();
@@ -2068,7 +2938,7 @@
     el.style.bottom = Math.max(8, Math.round(window.innerHeight - rect.bottom + 8)) + "px";
 
     const nextFlyoutHtml =
-      '<div class="gw-ai-flyout-head"><div class="gw-ai-flyout-title" title="' + esc(title) + '">' + esc(title) + '</div><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="close-flyout" title="关闭详情 (Esc)">×</button></div>' +
+      '<div class="gw-ai-flyout-head"><div class="gw-ai-flyout-title" title="' + esc(title) + '">' + esc(title) + '</div><button type="button" class="gw-ai-icon-btn" data-gw-ai-act="close-flyout" data-gw-tip-title="关闭详情 (Esc)">×</button></div>' +
       '<div class="gw-ai-flyout-body">' + body + "</div>" +
       (foot ? '<div class="gw-ai-flyout-foot">' + foot + "</div>" : "");
 
@@ -2159,7 +3029,7 @@
     const msg = String(err?.message || err || "");
     if (name === "AbortError" || /abort(ed)?/i.test(msg)) return true;
     if (urlStr && !isSameOriginApiUrl(urlStr)) return true;
-    if (urlStr && (urlStr.includes("/api/diagnostics/heartbeat") || urlStr.includes("/api/diagnostics/event") || urlStr.includes("/api/mcp/bridge/poll") || urlStr.includes("/api/tiles/") || urlStr.includes("/api/gis-v2/tiles/") || urlStr.includes("/api/layer-sources/tile/"))) {
+    if (urlStr && (urlStr.includes("/api/diagnostics/heartbeat") || urlStr.includes("/api/diagnostics/event") || urlStr.includes("/api/mcp/bridge/poll") || urlStr.includes("/api/mcp/state") || urlStr.includes("/api/tasks") || urlStr.includes("/api/dev-mode/status") || urlStr.includes("/api/health") || urlStr.includes("/api/tiles/") || urlStr.includes("/api/gis-v2/tiles/") || urlStr.includes("/api/layer-sources/tile/"))) {
       if (/failed to fetch|networkerror|load failed|abort/i.test(msg)) return true;
     }
     return false;
@@ -2182,6 +3052,7 @@
       if (/^(?:TypeError:\s*)?(?:Failed to fetch|Load failed|NetworkError)/i.test(msg)) {
         if (document.visibilityState === "hidden" || ui.pageUnloading || navigator.onLine === false) return;
         if (!stack || (!stack.includes(window.location.origin) && !/\/(?:web|plugins|extensions)\//i.test(stack))) return;
+        if (/gw-ai-console\.js|gw-dev-studio\.js|workstation-v02\.js/i.test(stack)) return;
       }
       reportDevAnomaly("unhandled_rejection", "未捕获异步异常", msg, stack ? { stack } : {});
     });
@@ -2365,7 +3236,120 @@
     if (act === "gd-recycle") { const r = await gwFetch("/api/gw-data/recycle", "POST", { id }); if (!r.ok) notify(r.data?.error || "移入回收站失败", true); await refreshState(true); return; }
     if (act === "gd-restore") { await gwFetch("/api/gw-data/restore", "POST", { id }); await refreshState(true); return; }
     if (act === "gd-purge") { await gwFetch("/api/gw-data/purge", "POST", { id }); await refreshState(true); return; }
-    if (act === "refresh-channel") { await refreshState(true); return; }
+    if (act === "refresh-channel" || act === "agent-refresh" || act === "models-refresh") { await refreshState(true); return; }
+    if (act === "models-retrain") {
+      if (ui.modelsTraining) return;
+      ui.modelsTraining = true; renderDrawer();
+      try {
+        const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "models_retrain" });
+        if (r.ok && r.data?.ok) {
+          if (r.data.status) ui.modelsStatus = r.data.status;
+          notify(r.data.message || "微型模型增量重训完成");
+        } else {
+          notify(r.data?.error || "重训失败", true);
+        }
+      } finally {
+        ui.modelsTraining = false;
+        await refreshState(true);
+      }
+      return;
+    }
+    if (act === "models-toggle") {
+      const en = val === "1";
+      const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "models_toggle", slot: id, enabled: en });
+      if (r.ok && r.data?.ok) {
+        if (r.data.status) ui.modelsStatus = r.data.status;
+        notify(r.data.message || (en ? "已启用模型" : "已切为规则兜底"));
+        renderDrawer(); renderFlyout();
+      } else notify(r.data?.error || "切换模型状态失败", true);
+      await refreshState(true); return;
+    }
+    if (act === "models-overlay-clear" || act === "models-overlay-del") {
+      const payload = act === "models-overlay-del" ? { action: "models_overlay_clear", index: Number(val) } : { action: "models_overlay_clear" };
+      const r = await gwFetch("/api/mcp/agent-run", "POST", payload);
+      if (r.ok && r.data?.ok) {
+        if (r.data.status) ui.modelsStatus = r.data.status;
+        notify(r.data.message || "已清理个人覆盖层");
+      } else notify(r.data?.error || "清理失败", true);
+      await refreshState(true); return;
+    }
+    if (act === "sel-model") {
+      if (ui.flyoutKind === "model" && ui.flyoutId === id) { ui.flyoutKind = ""; ui.flyoutId = ""; }
+      else { ui.flyoutKind = "model"; ui.flyoutId = id; }
+      renderDrawer(); renderFlyout(); return;
+    }
+    if (act === "models-auto-toggle") {
+      const en = val === "1";
+      const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "models_auto_toggle", enabled: en });
+      if (r.ok && r.data?.ok) {
+        if (r.data.status) ui.modelsStatus = r.data.status;
+        notify(r.data.message || (en ? "已开启对话自增长" : "已暂停对话自增长"));
+      } else notify(r.data?.error || "切换自增长失败", true);
+      renderDrawer(); return;
+    }
+    if (act === "models-toggle-import") {
+      ui.showExtImport = !ui.showExtImport;
+      renderDrawer(); return;
+    }
+    if (act === "models-import-submit") {
+      const sp = (document.getElementById("gw-ext-model-path")?.value || "").trim();
+      const nm = (document.getElementById("gw-ext-model-name")?.value || "").trim();
+      const vr = Number(document.getElementById("gw-ext-model-vram")?.value || 6);
+      if (!sp) { notify("请填写外部模型权重文件路径", true); return; }
+      const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "models_import_external", sourcePath: sp, name: nm, taskType: "vision_seg", minVramGb: vr });
+      if (r.ok && r.data?.ok) {
+        if (r.data.status) ui.modelsStatus = r.data.status;
+        ui.showExtImport = false;
+        ui.drafts.extPath = ""; ui.drafts.extName = "";
+        notify(r.data.message || "外部模型已导入");
+      } else notify(r.data?.error || "导入失败", true);
+      renderDrawer(); return;
+    }
+    if (act === "models-export-contrib") {
+      const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "models_export_contrib" });
+      if (r.ok && r.data?.ok) notify(r.data.message || "已导出脱敏贡献包");
+      else notify(r.data?.error || "导出贡献包失败", true);
+      return;
+    }
+    if (act === "models-ext-remove") {
+      const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "models_remove_external", modelId: id });
+      if (r.ok && r.data?.ok) {
+        if (r.data.status) ui.modelsStatus = r.data.status;
+        notify(r.data.message || "已移除外部模型");
+      } else notify(r.data?.error || "移除失败", true);
+      renderDrawer(); return;
+    }
+    if (act === "agent-brief") { const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "prepare_context" }); if (r.ok && r.data?.ok) notify("已生成最新开单上下文简报（KB " + (r.data.kbRulesCount || 0) + " 条）"); else notify(r.data?.error || "简报生成失败", true); await refreshState(true); return; }
+    if (act === "agent-check") { const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "check_only" }); if (r.ok && r.data?.ok) notify(r.data.verdict || "只读体检完成"); else notify(r.data?.error || "体检失败", true); await refreshState(true); return; }
+    if (act === "agent-lkg-snap") { const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "lkg_snapshot", tag: "console_manual" }); if (r.ok && r.data?.ok) notify("已创建 LKG 自愈快照：" + (r.data.name || "")); else notify(r.data?.error || "创建快照失败", true); await refreshState(true); return; }
+    if (act === "agent-lkg-rollback") {
+      if (!ui._lkgRollbackArmed || (Date.now() - ui._lkgRollbackArmed) >= 5000) {
+        ui._lkgRollbackArmed = Date.now();
+        notify("请 5 秒内再次点击「确认回滚?」执行回滚至最新 LKG 快照");
+        renderDrawer();
+        setTimeout(() => { if (ui._lkgRollbackArmed && (Date.now() - ui._lkgRollbackArmed) >= 4900) { ui._lkgRollbackArmed = 0; renderDrawer(); } }, 5100);
+        return;
+      }
+      ui._lkgRollbackArmed = 0;
+      const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "lkg_rollback" });
+      if (r.ok && r.data?.ok) notify("已回滚至快照：" + (r.data.backup || "") + "（" + (r.data.restoredCount || 0) + " 个文件，请重启生效）");
+      else notify(r.data?.error || "回滚失败", true);
+      await refreshState(true); return;
+    }
+    if (act === "agent-probe-slots") { const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "probe_slots" }); if (r.ok && r.data?.ok) notify(r.data.message || "模型插槽检测完成"); else notify(r.data?.error || "插槽检测失败", true); await refreshState(true); return; }
+    if (act === "agent-prop-adopt" || act === "agent-prop-ignore") {
+      const decision = act === "agent-prop-adopt" ? "adopt" : "ignore";
+      const scope = val || "local";
+      const r = await gwFetch("/api/mcp/agent-run", "POST", { action: "evolution_decide", proposalId: id, decision, scope });
+      if (r.ok && r.data?.ok) notify(decision === "adopt" ? ("已采纳进化建议并写入" + (scope === "golden" ? "黄金库" : "本机库")) : "已忽略该进化建议");
+      else notify(r.data?.error || "处理进化建议失败", true);
+      await refreshState(true); return;
+    }
+    if (act === "sel-agent-ep") {
+      if (ui.flyoutKind === "agent_ep" && ui.flyoutId === id) { ui.flyoutKind = ""; ui.flyoutId = ""; }
+      else { ui.flyoutKind = "agent_ep"; ui.flyoutId = id; }
+      renderDrawer(); renderFlyout(); return;
+    }
     if (act === "trust-add") {
       const inp = document.getElementById("gw-ai-trust-input");
       const p = (inp?.value || "").trim();
@@ -2442,7 +3426,7 @@
         if (act === "dev-ignore-open") return true;
         const msg = String(x.message || x.title || "");
         if (x.kind === "fetch_network") {
-          if (/\/api\/(?:gis-v2\/)?tiles\/|\/api\/layer-sources\/tile\/|\/api\/diagnostics\/(?:event|heartbeat)|\/api\/mcp\/bridge\/poll/i.test(msg)) return true;
+          if (/\/api\/(?:gis-v2\/)?tiles\/|\/api\/layer-sources\/tile\/|\/api\/diagnostics\/(?:event|heartbeat)|\/api\/mcp\/(?:bridge\/poll|state)|\/api\/tasks|\/api\/dev-mode\/status|\/api\/health/i.test(msg)) return true;
           const pm = msg.match(/127\.0\.0\.1:(\d+)/);
           if (pm && curPort && pm[1] !== curPort) return true;
         }
@@ -2485,7 +3469,7 @@
         ui.tab = tabBtn.getAttribute("data-gw-ai-tab") || "ops";
         ui.flyoutKind = ""; ui.flyoutId = "";
         renderDrawer(); renderFlyout();
-        if (ui.tab === "channel") refreshState(true);
+        if (ui.tab === "channel" || ui.tab === "agent" || ui.tab === "models") refreshState(true);
         return;
       }
       const actBtn = ev.target.closest("[data-gw-ai-act]");
@@ -2500,6 +3484,9 @@
       else if (t.id === "gw-dev-old-pwd") ui.drafts.oldPwd = t.value;
       else if (t.id === "gw-dev-new-user") ui.drafts.newUser = t.value;
       else if (t.id === "gw-dev-new-pwd") ui.drafts.newPwd = t.value;
+      else if (t.id === "gw-ext-model-path") ui.drafts.extPath = t.value;
+      else if (t.id === "gw-ext-model-name") ui.drafts.extName = t.value;
+      else if (t.id === "gw-ext-model-vram") ui.drafts.extVram = t.value;
     });
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape" && ui.flyoutKind && ui.flyoutId) {

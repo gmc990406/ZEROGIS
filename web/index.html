@@ -44,7 +44,7 @@
 <link rel="stylesheet" href="/gw-analysis-extract.css?v=20261214-fieldlist1"/>
 <link rel="stylesheet" href="/gw-color-picker.css?v=20261216-audit1"/>
 <link rel="stylesheet" href="/gw-layout-workspace.css?v=20261217-layoutfix4"/>
-<link rel="stylesheet" href="/gw-ai-console.css?v=20261217-mcp15"/>
+<link rel="stylesheet" href="/gw-ai-console.css?v=20261224-models1"/>
 <link rel="stylesheet" href="/gw-dev-studio.css?v=20261218-studio4"/>
 <link rel="stylesheet" href="/gw-plugin-center.css?v=20261218-pc3"/>
 <script src="/diagnostics-v11.js?v=20261217-mcp18" defer></script>
@@ -80,7 +80,7 @@
 <script src="/interaction-v05.js?v=20261126-ui-readiness" defer></script>
 <script src="/gw-field-management.js?v=20261201-column-tools-v2" defer></script>
 <script src="/editor-workspace-v1.js?v=20261221-ed1" defer></script>
-<script src="/gw-right-dock.js?v=20261130-doc-bind" defer></script>
+<script src="/gw-right-dock.js?v=20261224-rdock10" defer></script>
 <script src="/gw-editor-attributes.js?v=20261221-ed1" defer></script>
 <script src="/gw-editor-feature-panels.js?v=20261130-feature-edit" defer></script>
 <script src="/gw-editor-adv-panels.js?v=20261221-ed1" defer></script>
@@ -115,8 +115,10 @@
 <script src="/gw-analysis-raster.js?v=20261215-filter1" defer></script>
 <script src="/gw-analysis-extra.js?v=20261215-filter1" defer></script>
 <script src="/gw-plugin-center.js?v=20261218-pc2" defer></script>
-<script src="/gw-dev-studio.js?v=20261219-studio6" defer></script>
-<script src="/gw-ai-console.js?v=20261221-ed1" defer></script>
+<script src="/gw-dev-studio.js?v=20261224-studio9" defer></script>
+<link rel="stylesheet" href="/gw-symbol-workbench.css?v=20261221-sym1"/>
+<script src="/gw-symbol-workbench.js?v=20261221-sym1" defer></script>
+<script src="/gw-ai-console.js?v=20261224-agent12" defer></script>
 
 </head>
 <body>
@@ -200,14 +202,14 @@
    <div class="zg-login-top">
     <span class="zg-status-badge"><span class="zg-local-dot"></span><span>本地工作站已就绪</span></span>
     <div id="zg-login-theme-switch" class="gw-theme-picker gw-theme-segmented zg-login-theme-picker" role="group" aria-label="登录和主界面外观主题" title="登录及工作站统一外观">
-     <button type="button" class="gw-theme-opt" data-gw-theme-option="light" title="切换为日间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>日间</span></button>
-     <button type="button" class="gw-theme-opt" data-gw-theme-option="dark" title="切换为夜间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>夜间</span></button>
+     <button type="button" class="gw-theme-opt" data-gw-theme-option="light" data-gw-tip-title="日间主题" data-gw-tip-desc="切换工作站为明亮日间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>日间</span></button>
+     <button type="button" class="gw-theme-opt" data-gw-theme-option="dark" data-gw-tip-title="夜间主题" data-gw-tip-desc="切换工作站为深色护眼主题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>夜间</span></button>
     </div>
     <div id="zg-login-window-controls" class="zg-login-window-controls" role="group" aria-label="登录窗口操作">
-     <button type="button" data-zg-window-action="minimize" title="最小化" aria-label="最小化窗口">
+     <button type="button" data-zg-window-action="minimize" data-gw-tip-title="最小化" aria-label="最小化窗口">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>
      </button>
-     <button type="button" class="zg-win-close" data-zg-window-action="close" title="关闭 ZEROGIS" aria-label="关闭 ZEROGIS">
+     <button type="button" class="zg-win-close" data-zg-window-action="close" data-gw-tip-title="关闭 ZEROGIS" aria-label="关闭 ZEROGIS">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
      </button>
     </div>
@@ -227,7 +229,7 @@
      </div>
      <div class="zg-field-group">
       <div class="label-row"><label for="login-pass">登录密码</label><span>本地安全会话</span></div>
-      <div class="input-wrap"><i data-icon="lock-keyhole"></i><input id="login-pass" name="password" autocomplete="current-password" type="password" placeholder="请输入密码" required/><button class="password-toggle" id="reveal-password" aria-label="显示或隐藏密码" title="显示或隐藏密码" type="button"><svg class="zg-eye-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="zg-eye-closed" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></div>
+      <div class="input-wrap"><i data-icon="lock-keyhole"></i><input id="login-pass" name="password" autocomplete="current-password" type="password" placeholder="请输入密码" required/><button class="password-toggle" id="reveal-password" aria-label="显示或隐藏密码" data-gw-tip-title="显示或隐藏密码" type="button"><svg class="zg-eye-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="zg-eye-closed" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button></div>
      </div>
      <div class="zg-login-options">
       <label class="zg-remember-label" for="login-remember">
@@ -300,23 +302,23 @@
   <button id="global-search-trigger" class="global-search"><i data-icon="search"></i><span>搜索工具、数据、命令...</span><kbd>Ctrl K</kbd></button>
 </div>
 <div class="zg-title-actions" aria-label="外观与窗口工具">
-  <div class="title-right"><div class="gw-theme-picker gw-theme-segmented" role="group" aria-label="软件外观主题"><button type="button" class="gw-theme-opt" data-gw-theme-option="light" title="切换为日间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>日间</span></button><button type="button" class="gw-theme-opt" data-gw-theme-option="dark" title="切换为夜间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>夜间</span></button></div><span class="engine-status"><span class="online-dot"></span> 本地服务正常</span><div class="gw-mode-switch" role="group" aria-label="运行模式切换"><button type="button" class="gw-mode-opt active" data-gw-mode="user" aria-pressed="true" title="用户模式：专注业务使用，零诊断开销">使用</button><button type="button" class="gw-mode-opt" data-gw-mode="dev" aria-pressed="false" title="开发模式：需口令解锁，开启自检与子进程审核">开发</button></div><button type="button" class="gw-ai-trigger" id="gw-ai-open-btn" title="打开右侧 AI 控制台（MCP 通道、操作记录、审批与自检）" aria-label="打开 AI 控制台"><span class="gw-ai-dot idle" id="gw-ai-dot"></span><span>AI 控制台</span><span class="gw-ai-badge" id="gw-ai-badge" hidden>0</span></button><button class="title-icon" id="gw-plugin-center-open" title="插件中心：导入、启停与热重载外置插件" aria-label="打开插件中心"><i data-icon="layers-3"></i></button><button class="title-icon" id="gw-diag-open" title="系统诊断中心：心跳与日志" aria-label="打开系统诊断中心"><i data-icon="activity"></i></button><button class="title-icon" id="notifications" title="通知"><i data-icon="bell"></i></button>
+  <div class="title-right"><div class="gw-theme-picker gw-theme-segmented" role="group" aria-label="软件外观主题"><button type="button" class="gw-theme-opt" data-gw-theme-option="light" data-gw-tip-title="切换为日间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>日间</span></button><button type="button" class="gw-theme-opt" data-gw-theme-option="dark" data-gw-tip-title="切换为夜间主题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>夜间</span></button></div><span class="engine-status"><span class="online-dot"></span> 本地服务正常</span><div class="gw-mode-switch" role="group" aria-label="运行模式切换"><button type="button" class="gw-mode-opt active" data-gw-mode="user" aria-pressed="true" data-gw-tip-title="使用模式" data-gw-tip-desc="专注日常 GIS 业务使用，零额外开发诊断开销">使用</button><button type="button" class="gw-mode-opt" data-gw-mode="dev" aria-pressed="false" data-gw-tip-title="开发模式" data-gw-tip-desc="口令解锁后持久化保持，开启 4D 自检、本地研发 Agent 与插件创造模式">开发</button></div><button type="button" class="gw-ai-trigger" id="gw-ai-open-btn" data-gw-tip-title="AI 控制台" data-gw-tip-desc="打开右侧 AI 控制台（MCP 通道、操作记录、审批、自检、Agent 与微模型）" aria-label="打开 AI 控制台"><span class="gw-ai-dot idle" id="gw-ai-dot"></span><span>AI 控制台</span><span class="gw-ai-badge" id="gw-ai-badge" hidden>0</span></button><button class="title-icon" id="gw-plugin-center-open" data-gw-tip-title="插件中心" data-gw-tip-desc="导入、启停与热重载外置插件" aria-label="打开插件中心"><i data-icon="layers-3"></i></button><button class="title-icon" id="gw-diag-open" data-gw-tip-title="系统诊断中心" data-gw-tip-desc="查看引擎心跳、运行日志与健康状态" aria-label="打开系统诊断中心"><i data-icon="activity"></i></button><button class="title-icon" id="notifications" data-gw-tip-title="通知中心" data-gw-tip-desc="查看任务进度、系统提醒与操作通知" aria-label="打开通知中心"><i data-icon="bell"></i></button>
     <button class="account-button" id="account-menu-btn"><span class="avatar">A</span><span>admin</span><i data-icon="chevron-down"></i></button>
   </div>
    <div id="zg-window-controls" role="group" aria-label="ZEROGIS 窗口操作">
     <button type="button" id="zg-win-min" data-zg-window-action="minimize"
-            title="最小化" aria-label="最小化窗口">
+            data-gw-tip-title="最小化" aria-label="最小化窗口">
      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>
     </button>
     <button type="button" id="zg-win-max" data-zg-window-action="toggle-maximize"
-            title="还原窗口" aria-label="还原窗口">
+            data-gw-tip-title="还原窗口" aria-label="还原窗口">
      <svg viewBox="0 0 16 16" aria-hidden="true">
       <path class="zg-icon-restore" d="M5 3.5h7.5v7.5H11M3.5 6H10v6.5H3.5z"/>
       <path class="zg-icon-maximize" d="M3.5 3.5h9v9h-9z"/>
      </svg>
     </button>
     <button type="button" class="zg-win-close" id="zg-win-close" data-zg-window-action="close"
-            title="关闭 ZEROGIS" aria-label="关闭 ZEROGIS 并释放应用进程">
+            data-gw-tip-title="关闭 ZEROGIS" aria-label="关闭 ZEROGIS 并释放应用进程">
      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
     </button>
    </div>
@@ -329,7 +331,7 @@
  </section>
  <div class="workbody">
   <aside id="left-dock" class="dock left-dock">
-   <div class="dock-head"><span><i data-icon="panel-left"></i> 资源管理器</span><div class="dock-head-actions"><button id="left-collapse" title="折叠资源管理器"><i data-icon="panel-left-close"></i></button></div></div>
+   <div class="dock-head"><span><i data-icon="panel-left"></i> 资源管理器</span><div class="dock-head-actions"><button id="left-collapse" aria-label="折叠资源管理器" data-gw-tip-title="折叠资源管理器" data-gw-tip-desc="收起或展开左侧图层、标记与目录面板"><i data-icon="panel-left-close"></i></button></div></div>
    <div class="dock-tabs"><button class="dock-tab active" data-lefttab="layers">图层</button><button class="dock-tab" data-lefttab="markers">标记</button><button class="dock-tab" data-lefttab="catalog">目录</button><button class="dock-tab" data-lefttab="toolbox" hidden aria-hidden="true">工具</button></div>
    <div class="dock-content" id="left-layers">
         <div class="tree-group-heading"><i data-icon="chevron-down"></i><span>图层列表</span><span id="layer-count">0</span></div>
@@ -360,7 +362,7 @@
   </aside>
   <div class="resize-handle" id="left-resize" title="拖动调整资源管理器宽度"></div>
   <div class="center-work">
-   <div class="document-tabs"><button class="doc-tab active" data-doc="map"><i data-icon="map"></i> 地图视图 <i data-icon="x" class="doc-close"></i></button><span class="doc-spacer"></span><button id="toggle-right" hidden title="恢复已隐藏的右侧详情面板"><i data-icon="panel-right"></i></button></div>
+   <div class="document-tabs"><button class="doc-tab active" data-doc="map"><i data-icon="map"></i> 地图视图 <i data-icon="x" class="doc-close"></i></button><span class="doc-spacer"></span><button id="toggle-right" hidden data-gw-tip-title="恢复已隐藏的右侧详情面板"><i data-icon="panel-right"></i></button></div>
    <div class="map-stage" id="map-stage">
     <div class="map-view" id="map"></div>
     
@@ -377,19 +379,19 @@
   </div>
   <div class="resize-handle" id="right-resize" title="拖动调整属性检查器宽度" hidden></div>
   <aside id="right-dock" class="dock right-dock" hidden>
-   <div class="dock-head"><span><i data-icon="sliders-horizontal"></i> 属性与地图内容</span><div class="dock-head-actions"><button id="right-collapse" title="隐藏属性检查器"><i data-icon="panel-right-close"></i></button></div></div>
+   <div class="dock-head"><span><i data-icon="sliders-horizontal"></i> 属性与地图内容</span><div class="dock-head-actions"><button id="right-collapse" data-gw-tip-title="隐藏属性检查器"><i data-icon="panel-right-close"></i></button></div></div>
    <div class="dock-tabs gw-v5-dock-tabs"><button class="dock-tab active" data-righttab="details">属性</button><button class="dock-tab" data-righttab="symbol">符号</button><button class="dock-tab" data-righttab="quality">质检</button></div>
    <div class="inspector-body" id="inspector-body"><div class="inspector-placeholder"><i data-icon="mouse-pointer-2"></i><b>尚未选择要素</b><p>点击地图上的要素，查看属性与详细信息</p></div></div>
   </aside>
   <aside id="gw-ai-drawer" class="dock gw-ai-drawer" hidden aria-label="AI 控制台"></aside>
  </div>
- <footer class="statusbar"><div><span class="status-ok"><i data-icon="check-circle-2"></i> 就绪</span><span class="status-divider"></span><span id="status-msg">系统已启动</span></div><div><span id="status-features">0 要素</span><span class="status-divider"></span><span id="map-coordinates">经度 --　纬度 --</span><span class="status-divider"></span><span>EPSG:4326</span><span class="status-divider"></span><span id="status-scale">缩放 --</span><span class="status-divider"></span><span><i data-icon="cpu"></i> C++ GIS Core · WebGL</span><button type="button" class="task-status-button gw-diag-status-entry" id="gw-diag-status-open" title="查看系统心跳与日志"><i data-icon="heart-pulse"></i><span>系统诊断</span></button><button type="button" class="task-status-button" id="task-center-trigger" aria-haspopup="dialog" aria-expanded="false"><i data-icon="list-check"></i><span>任务中心</span><span id="task-running" class="task-running" hidden>0</span></button></div></footer>
+ <footer class="statusbar"><div><span class="status-ok"><i data-icon="check-circle-2"></i> 就绪</span><span class="status-divider"></span><span id="status-msg">系统已启动</span></div><div><span id="status-features">0 要素</span><span class="status-divider"></span><span id="map-coordinates">经度 --　纬度 --</span><span class="status-divider"></span><span>EPSG:4326</span><span class="status-divider"></span><span id="status-scale">缩放 --</span><span class="status-divider"></span><span><i data-icon="cpu"></i> C++ GIS Core · WebGL</span><button type="button" class="task-status-button gw-diag-status-entry" id="gw-diag-status-open" data-gw-tip-title="查看系统心跳与日志"><i data-icon="heart-pulse"></i><span>系统诊断</span></button><button type="button" class="task-status-button" id="task-center-trigger" aria-haspopup="dialog" aria-expanded="false"><i data-icon="list-check"></i><span>任务中心</span><span id="task-running" class="task-running" hidden>0</span></button></div></footer>
  <div class="rail-reopen" id="left-reopen" hidden><button id="left-show"><i data-icon="panel-left-open"></i></button></div>
 </div>
 <div class="toast-stack" id="toasts" aria-live="polite"></div>
 <div id="gis-context-menu" class="gis-context-menu" role="menu" hidden></div>
 <section id="task-center" class="task-center" role="dialog" aria-label="后台任务中心" hidden>
-  <header class="task-center-header"><div><strong>任务中心</strong><small>本地 GIS 计算任务</small></div><button id="task-center-close" title="关闭任务面板"><i data-icon="x"></i></button></header>
+  <header class="task-center-header"><div><strong>任务中心</strong><small>本地 GIS 计算任务</small></div><button id="task-center-close" data-gw-tip-title="关闭任务面板"><i data-icon="x"></i></button></header>
   <div class="task-center-toolbar"><span id="task-summary">暂无任务</span><button id="task-history" type="button">历史</button><button id="task-start-inventory">运行图层统计</button><button id="task-clear">清理已结束</button></div>
   <div id="task-history-pager" class="task-center-toolbar" hidden>
    <button type="button" id="task-history-prev">上一页</button>

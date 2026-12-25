@@ -54,6 +54,7 @@ import dev_mode_auth
 import tailscale_manager
 import mcp_gateway
 import plugin_host
+import symbol_library
 import plugin_creator
 import skill_manager
 import mcp_optimizer
@@ -573,9 +574,12 @@ class App(BaseHTTPRequestHandler):
                                                   "scopeLocked":DIAGNOSTICS.sealed}})
         if p=="/api/session":
             s=self._session()
+            rem=None if s else _load_remembered_login()
+            auto_login_allowed=bool((not s) and rem and dev_mode_auth.has_valid_restart_auto_login_token())
             return self._json(200,{"authenticated":bool(s),"username":s["name"] if s else None,
                                    "csrf":s["csrf"] if s else None,
-                                   "remembered":None if s else _load_remembered_login()})
+                                   "remembered":rem,
+                                   "autoLoginAllowed":auto_login_allowed})
         if p.startswith("/api/"):
             s=self._session(recover=p!="/api/startup/status")
             if not s:return self._json(401,{"error":"请先登录"})
@@ -802,10 +806,76 @@ class App(BaseHTTPRequestHandler):
                 return self._json(200,dev_mode_auth.get_status(self._owner()))
             if p=="/api/mcp/state":
                 return self._json(200,mcp_gateway.get_console_state(self._owner(),PORT))
+            if p=="/api/mcp/agent-summary":
+                import dev_agent
+                return self._json(200,dev_agent.get_agent_dashboard_summary(limit=30))
+            if p=="/api/mcp/models-status":
+                import dev_agent
+                return self._json(200,dev_agent.get_models_console_status())
             if p=="/api/gw-data/list":
                 if "autoGc=1" in (url.query or "") or "autoGc=true" in (url.query or ""):
                     gw_data_manager.ensure_auto_gc(min_interval_sec=180.0)
                 return self._json(200,gw_data_manager.summary_and_list())
+            if p=="/api/symbols/libraries":
+                return self._json(200,symbol_library.list_libraries())
+            if p=="/api/symbols/query":
+                q=parse_qs(url.query)
+                return self._json(200,symbol_library.query_symbols(
+                    library_id=q.get("libraryId",[""])[0],
+                    symbol_type=q.get("type",[""])[0],
+                    category=q.get("category",[""])[0],
+                    q=q.get("q",[""])[0],
+                    favorite_only=q.get("favorite",["0"])[0] in ("1","true"),
+                    missing_fonts_only=q.get("missingFontsOnly",["0"])[0] in ("1","true"),
+                    missing_font=q.get("missingFont",[""])[0],
+                    page=int(q.get("page",["1"])[0] or 1),
+                    page_size=int(q.get("pageSize",["48"])[0] or 48),
+                ))
+            if p=="/api/symbols/schemes":
+                return self._json(200,symbol_library.list_rule_schemes())
+            if p=="/api/symbols/rules":
+                q=parse_qs(url.query)
+                return self._json(200,symbol_library.query_mapping_rules(
+                    library_id=q.get("libraryId",[""])[0],
+                    scheme_id=q.get("schemeId",[""])[0],
+                    q=q.get("q",[""])[0],
+                    geom_type=q.get("geomType",[""])[0],
+                    page=int(q.get("page",["1"])[0] or 1),
+                    page_size=int(q.get("pageSize",["50"])[0] or 50),
+                ))
+            if p=="/api/symbols/rules/export":
+                q=parse_qs(url.query)
+                return self._json(200,symbol_library.export_rules_file(
+                    scheme_id=q.get("schemeId",[""])[0],
+                    fmt=q.get("format",["xml"])[0],
+                ))
+            if p=="/api/symbols/fonts":
+                return self._json(200,symbol_library.list_fonts())
+            if p=="/api/symbols/font-glyphs":
+                q=parse_qs(url.query)
+                return self._json(200,symbol_library.list_font_glyphs(
+                    q.get("font",[""])[0],
+                    max_glyphs=int(q.get("limit",["400"])[0] or 400),
+                ))
+            if p.startswith("/api/symbols/fonts/"):
+                fname=unquote(p[len("/api/symbols/fonts/"):])
+                res=symbol_library.get_font_file(fname)
+                if not res:
+                    return self._json(404,{"ok":False,"error":"字体文件不存在"})
+                raw_b,ctype=res
+                self.send_response(200)
+                self.send_header("Content-Type",ctype)
+                self.send_header("Content-Length",str(len(raw_b)))
+                self.send_header("Cache-Control","public, max-age=86400")
+                self.end_headers()
+                self.wfile.write(raw_b)
+                return
+            if p=="/api/symbols/export":
+                q=parse_qs(url.query)
+                return self._json(200,symbol_library.export_zstyle(q.get("libraryId",[""])[0]))
+            if p=="/api/symbols/export-qgis-xml":
+                q=parse_qs(url.query)
+                return self._json(200,symbol_library.export_qgis_xml(q.get("libraryId",[""])[0]))
             if p=="/api/tailscale/status":
                 return self._json(200,tailscale_manager.get_status(PORT))
             if p=="/api/creator/status":
@@ -985,6 +1055,9 @@ class App(BaseHTTPRequestHandler):
             _clear_remembered_login()
             return self._json(200,{"ok":True})
         if p=="/api/session/relogin-remembered":
+            is_auto=bool(data.get("autoRestart"))
+            if is_auto and not dev_mode_auth.has_valid_restart_auto_login_token():
+                return self._json(403,{"ok":False,"error":"受控重启自动登录令牌无效或已过期"})
             rem=_load_remembered_login()
             if not rem:
                 return self._json(400,{"ok":False,"error":"本机未保存记住密码凭据，请先在登录页勾选「记住密码」完成一次手动登录"})
@@ -993,18 +1066,10 @@ class App(BaseHTTPRequestHandler):
             sid=secrets.token_urlsafe(32)
             token=secrets.token_urlsafe(24)
             with LOCK:SESSIONS[sid]={"name":USER,"csrf":token,"expires":time.time()+8*3600}
-            return self._json(200,{"ok":True,"username":USER,"csrf":token,"reloggedIn":True,"startup":TASKS.startup_status()},
-                  {"Set-Cookie":f"GIS_SESSION={sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800"})
-        if p=="/api/session/relogin-remembered":
-            rem=_load_remembered_login()
-            if not rem:
-                return self._json(400,{"ok":False,"error":"本机未保存记住密码凭据，请先在登录页勾选「记住密码」完成一次手动登录"})
-            if not (hmac.compare_digest(str(rem.get("username","")),USER) and hmac.compare_digest(str(rem.get("password","")),PASSWORD)):
-                return self._json(401,{"ok":False,"error":"本机已保存的凭据已失效，请重新手动登录"})
-            sid=secrets.token_urlsafe(32)
-            token=secrets.token_urlsafe(24)
-            with LOCK:SESSIONS[sid]={"name":USER,"csrf":token,"expires":time.time()+8*3600}
-            return self._json(200,{"ok":True,"username":USER,"csrf":token,"reloggedIn":True,"startup":TASKS.startup_status()},
+            if is_auto:
+                try:dev_mode_auth.try_consume_restart_resume_token(sid)
+                except Exception:pass
+            return self._json(200,{"ok":True,"username":USER,"csrf":token,"reloggedIn":True,"autoRestarted":is_auto,"startup":TASKS.startup_status()},
                   {"Set-Cookie":f"GIS_SESSION={sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800"})
         if p=="/api/login":
             username=str(data.get("username","")).strip()
@@ -1027,6 +1092,32 @@ class App(BaseHTTPRequestHandler):
             TASKS.prewarm_startup()
             TASKS.prewarm_analysis()
             return self._json(202,TASKS.startup_status())
+        if p=="/api/layout/raw-features":
+            import layout_export
+            try:
+                res=layout_export.extract_raw_vector_features(
+                    data.get("path"),
+                    data.get("layer") or "",
+                    data.get("bounds"),
+                    data.get("fields") or data.get("field") or "",
+                    int(data.get("maxFeatures") or 120000),
+                )
+                return self._json(200,res)
+            except (ValueError,TypeError,OSError) as ex:
+                return self._json(400,{"error":str(ex)})
+        if p=="/api/layout/visible-legend-values":
+            import layout_export
+            try:
+                res=layout_export.get_visible_legend_values(
+                    data.get("path"),
+                    data.get("layer") or "",
+                    data.get("bounds"),
+                    data.get("field") or "",
+                    int(data.get("maxScan") or 80000),
+                )
+                return self._json(200,res)
+            except (ValueError,TypeError,OSError) as ex:
+                return self._json(400,{"error":str(ex)})
         if p=="/api/layout/export":
             import layout_export
             try:
@@ -1876,6 +1967,69 @@ class App(BaseHTTPRequestHandler):
                 return self._json(400,{"ok":False,"error":str(ex)})
         if p=="/api/mcp/emergency-stop":
             return self._json(200,mcp_gateway.emergency_stop(str(data.get("reason") or "用户紧急停止")))
+        if p=="/api/mcp/agent-run":
+            import dev_agent
+            act_name=str(data.get("action") or "check_only").strip().lower()
+            if act_name=="prepare_context":
+                res=mcp_gateway._execute_tool("gis_agent_prepare_context",{"module":str(data.get("module") or ""),"intent":str(data.get("intent") or "AI 控制台手动触发开单简报"),"includeLogs":True})
+                return self._json(200,res)
+            if act_name=="lkg_snapshot":
+                return self._json(200,dev_agent.create_lkg_snapshot(tag=str(data.get("tag") or "console_manual")))
+            if act_name=="lkg_rollback":
+                if not dev_mode_auth.is_dev_mode(self._owner()):
+                    return self._json(403,{"ok":False,"error":"仅开发模式下允许回滚 LKG 快照"})
+                rb=dev_agent.rollback_lkg_snapshot(backup_name=str(data.get("backupName") or ""))
+                if rb.get("ok"):
+                    try:
+                        tok=dev_mode_auth.create_restart_resume_token_for_active(ttl_sec=90, allow_auto_login=True)
+                        rb["restartTokenIssued"]=bool(tok.get("ok"))
+                    except Exception:
+                        rb["restartTokenIssued"]=False
+                    rb["restartRequired"]=True
+                return self._json(200,rb)
+            if act_name=="probe_slots":
+                return self._json(200,dev_agent.probe_model_slots())
+            if act_name=="models_retrain":
+                return self._json(200,dev_agent.retrain_micro_models())
+            if act_name=="models_toggle":
+                return self._json(200,dev_agent.toggle_model_slot(
+                    slot_id=str(data.get("slot") or ""),
+                    enabled=bool(data.get("enabled", True)),
+                ))
+            if act_name=="models_overlay_clear":
+                raw_idx=data.get("index")
+                idx=int(raw_idx) if raw_idx is not None and str(raw_idx).strip()!="" else None
+                return self._json(200,dev_agent.clear_local_overlay(index=idx))
+            if act_name=="models_auto_toggle":
+                return self._json(200,dev_agent.set_auto_retrain_enabled(bool(data.get("enabled", True))))
+            if act_name=="models_import_external":
+                try:
+                    min_vram=float(data.get("minVramGb") or 6.0)
+                except Exception:
+                    min_vram=6.0
+                return self._json(200,dev_agent.import_external_model(
+                    source_path=str(data.get("sourcePath") or ""),
+                    name=str(data.get("name") or ""),
+                    task_type=str(data.get("taskType") or "vision_seg"),
+                    min_vram_gb=min_vram,
+                ))
+            if act_name=="models_remove_external":
+                return self._json(200,dev_agent.remove_external_model(str(data.get("modelId") or "")))
+            if act_name=="models_export_contrib":
+                return self._json(200,dev_agent.export_contribution_bundle())
+            if act_name=="evolution_decide":
+                scope=str(data.get("scope") or "local").strip().lower()
+                if scope=="golden" and not dev_mode_auth.is_dev_mode(self._owner()):
+                    return self._json(403,{"ok":False,"error":"仅开发模式下允许写入黄金知识库"})
+                return self._json(200,dev_agent.decide_evolution_proposal(
+                    proposal_id=str(data.get("proposalId") or ""),
+                    decision=str(data.get("decision") or ""),
+                    scope=scope,
+                ))
+            if not dev_mode_auth.is_dev_mode(self._owner()):
+                return self._json(403,{"ok":False,"error":"仅开发模式下允许从控制台运行研发交付体检 Agent"})
+            res=mcp_gateway._execute_tool("gis_agent_deliver_and_verify",{"mode":"check_only","runUiAudit":True,"runContractGate":False,"recordEpisode":True})
+            return self._json(200,res)
         if p=="/api/mcp/pacing":
             try:
                 return self._json(200,{"ok":True,"pacing":mcp_gateway.set_pacing(str(data.get("pacing") or "demo"),dev_active=dev_mode_auth.is_dev_mode(self._owner()))})
@@ -1998,6 +2152,92 @@ class App(BaseHTTPRequestHandler):
                 return self._json(400,{"ok":False,"error":str(ex)})
         if p=="/api/plugins/reload":
             return self._json(200,{"ok":True,"apiVersion":1,"plugins":plugin_host.reload_plugins()})
+        if p=="/api/symbols/import-style":
+            try:
+                return self._json(200,symbol_library.import_style_file(str(data.get("path") or ""),str(data.get("name") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/symbols/import-zstyle":
+            try:
+                return self._json(200,symbol_library.import_zstyle(data.get("payload") if isinstance(data.get("payload"),dict) else data))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/symbols/auto-match":
+            try:
+                return self._json(200,symbol_library.auto_match_symbology(
+                    data.get("layers") if isinstance(data.get("layers"),list) else [],
+                    str(data.get("libraryId") or ""),
+                    str(data.get("schemeId") or "")
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/symbols/schemes/create":
+            return self._json(200,symbol_library.create_rule_scheme(str(data.get("name") or ""),str(data.get("description") or ""),str(data.get("libraryId") or "")))
+        if p=="/api/symbols/schemes/delete":
+            return self._json(200,symbol_library.delete_rule_scheme(str(data.get("schemeId") or "")))
+        if p=="/api/symbols/schemes/set-default":
+            return self._json(200,symbol_library.set_default_rule_scheme(str(data.get("schemeId") or "")))
+        if p=="/api/symbols/rules/upsert":
+            return self._json(200,symbol_library.upsert_mapping_rule(data if isinstance(data,dict) else {}))
+        if p=="/api/symbols/rules/delete":
+            return self._json(200,symbol_library.delete_mapping_rule(str(data.get("id") or "")))
+        if p=="/api/symbols/rules/import":
+            try:
+                import base64
+                raw_b=base64.b64decode(str(data.get("dataBase64") or ""))
+                return self._json(200,symbol_library.import_rules_file(
+                    str(data.get("schemeId") or ""),
+                    str(data.get("filename") or ""),
+                    raw_b,
+                    bool(data.get("replace")),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/symbols/favorite":
+            return self._json(200,symbol_library.toggle_favorite(str(data.get("id") or "")))
+        if p=="/api/symbols/upsert":
+            return self._json(200,symbol_library.upsert_symbol(data if isinstance(data,dict) else {}))
+        if p=="/api/symbols/delete":
+            return self._json(200,symbol_library.delete_symbol(str(data.get("id") or data.get("symbolId") or "")))
+        if p=="/api/symbols/schemes/sync-from-layer":
+            return self._json(200,symbol_library.sync_layer_to_scheme(
+                str(data.get("schemeId") or ""),
+                str(data.get("field") or ""),
+                data.get("items") if isinstance(data.get("items"),list) else [],
+                str(data.get("geomType") or "面"),
+                str(data.get("fcCode") or ""),
+            ))
+        if p=="/api/symbols/library/delete":
+            return self._json(200,symbol_library.delete_library(str(data.get("libraryId") or "")))
+        if p=="/api/symbols/fonts/upload":
+            try:
+                import base64
+                raw_b=base64.b64decode(str(data.get("dataBase64") or ""))
+                return self._json(200,symbol_library.upload_font(str(data.get("filename") or ""),raw_b,str(data.get("fontName") or "")))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
+        if p=="/api/symbols/fonts/toggle":
+            return self._json(200,symbol_library.toggle_font(str(data.get("id") or data.get("fontName") or ""),bool(data.get("enabled"))))
+        if p=="/api/symbols/fonts/delete":
+            return self._json(200,symbol_library.delete_font(str(data.get("id") or data.get("fontName") or "")))
+        if p=="/api/symbols/image-to-font":
+            try:
+                import base64
+                b64=str(data.get("dataBase64") or data.get("dataUrl") or "")
+                if "," in b64 and b64.lstrip().lower().startswith("data:"):
+                    b64=b64.split(",",1)[1]
+                raw_b=base64.b64decode(b64)
+                return self._json(200,symbol_library.convert_image_to_font(
+                    raw_b,
+                    filename=str(data.get("filename") or "icon.png"),
+                    font_family=str(data.get("fontFamily") or data.get("fontName") or "GWCustomSymbols"),
+                    glyph_name=str(data.get("glyphName") or ""),
+                    threshold=int(data.get("threshold") if data.get("threshold") is not None else 128),
+                    invert=bool(data.get("invert", False)),
+                    simplify_eps=float(data.get("simplifyEps") if data.get("simplifyEps") is not None else 1.6),
+                ))
+            except Exception as ex:
+                return self._json(400,{"ok":False,"error":str(ex)})
         if p=="/api/plugins/toggle":
             try:
                 return self._json(200,plugin_host.toggle_plugin(str(data.get("pluginId") or ""),bool(data.get("enabled"))))

@@ -267,7 +267,10 @@ async function showApp(name,csrf,animate=true,initialStartup={}){
   await zgAwaitNativeWorkspaceReady();
   window.ZGEntrance?.nativeReady();
   if(animate && typeof window.chrome?.webview?.postMessage==="function"){
-   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+   await Promise.race([
+    new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))),
+    new Promise(r=>setTimeout(r,120))
+   ]);
    try{window.chrome.webview.postMessage({type:"zg-entrance-painted"});}catch(_){}
   }
   const plugins=await (window.GWExtensionLoader?.ready||Promise.resolve({error:"扩展加载器未启动"}));
@@ -511,7 +514,7 @@ function renderRibbonItems(tab,title,items){
 /* Scheme B: single-band Ribbon with 54px major buttons and adaptive
    three-row compact columns. Preserve the *original button nodes*, commands,
    menu attributes and delegated listeners when visually rearranging. */
-const gwHybridTabs=new Set(["地图","分析","质检","制图","编辑","视图","拓展"]);
+const gwHybridTabs=new Set(["地图","符号与注记","分析","质检","制图","编辑","视图","拓展"]);
 const gwHybridStates=new WeakMap();
 const gwHybridLabelMeasure=document.createElement("canvas").getContext("2d");
 function gwHybridPaint(state,demoted,rows){
@@ -703,7 +706,7 @@ function ribbon(tab){
   if(ribbonTabsSignature!==nextTabsSig||!tabsEl.children.length){
    ribbonTabsSignature=nextTabsSig;
    ribbonTrackCache.clear();
-   const coreTabSet=new Set(["地图","分析","制图","编辑","视图","质检","开始"]);
+   const coreTabSet=new Set(["地图","符号与注记","分析","制图","编辑","视图","质检","开始"]);
    let sepInserted=false;
    tabsEl.innerHTML=tabKeys.map(t=>{
     const isAddin=!coreTabSet.has(t);
@@ -1184,7 +1187,7 @@ async function legacyCommand(c){
   if(window.GWInteraction?.dispatch(c))return;
   if(window.GWSystem?.route(c)){window.GWInteraction?.afterCommand(c);return;}
  switch(c){
- case"demo":return loadDemo();case"fit":return fit();case"zoomin":return S.map?.zoomIn();case"zoomout":return S.map?.zoomOut();
+ case"demo":return loadDemo();case"fit":return fit();case"zoomin":S.map?.zoomIn();return true;case"zoomout":S.map?.zoomOut();return true;
  case"grid":return; // Legacy call intentionally disabled: map canvas is always solid.
  case"quality":return quality();case"qualityTab":return bottomTab("quality");case"query":window.GWSystem?.route("selectattr");window.GWInteraction?.dialogOpened("query");return;
  case"uimanager":return window.GWUIManager?.open();
@@ -1335,8 +1338,14 @@ document.addEventListener("gw:extensions-changed",()=>{
   if(built)ribbon(currentRibbonTab);
   if(!$("command-scrim").hidden)filterCommands();
  });
- api("/api/session").then(r=>{
+ api("/api/session").then(async r=>{
  if(r.authenticated)return showApp(r.username,r.csrf);
+ if(r.autoLoginAllowed){
+  try{
+   const ar=await api("/api/session/relogin-remembered","POST",{autoRestart:true});
+   if(ar&&ar.ok&&ar.username)return showApp(ar.username,ar.csrf);
+  }catch(_){}
+ }
  showLogin();
  if(r.remembered)applyRememberedCreds(r.remembered);
 }).catch(()=>showLogin());

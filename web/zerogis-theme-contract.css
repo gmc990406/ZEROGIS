@@ -1,5 +1,10 @@
-/* ZEROGIS v3.4: shared geometry, isolated light/dark color tokens */
-:root{--zg-form-radius:12px;--zg-ui-font:"Segoe UI","Microsoft YaHei",Arial,sans-serif}
+/* ZEROGIS v3.4: shared geometry, isolated light/dark color tokens & unified z-index contract */
+:root{
+ --zg-form-radius:12px;--zg-ui-font:"Segoe UI","Microsoft YaHei",Arial,sans-serif;
+ --zg-z-base:1;--zg-z-dock:100;--zg-z-header:300;
+ --zg-z-backdrop:12000;--zg-z-modal:12050;--zg-z-modal-nested:12150;--zg-z-ai-console:14000;--zg-z-ai-flyout:14100;
+ --zg-z-popover:25000;--zg-z-menu:25200;--zg-z-tooltip:25500;--zg-z-toast:26000;
+}
 :root[data-gw-theme=light]{
  --zg-ink:#1D374B;--zg-muted:#536D80;--zg-border:#BDCEDA;--zg-panel:#FFFFFF;
  --zg-raised:#F0F6FA;--zg-hover:#DBEDF4;--zg-focus:#147B9F;

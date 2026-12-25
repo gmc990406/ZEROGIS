@@ -282,6 +282,7 @@
   activeBackdrop = null;
   node.remove();
   window.GWInteraction?.dialogClosed?.();
+  document.dispatchEvent(new CustomEvent("gw:dialog-closed"));
  }
 
  function openDialog(mode) {
@@ -296,8 +297,9 @@
   closeActiveDialog();
   window.GWInteraction?.dialogOpened?.(meta.cmdId);
 
-  const activeLayer = g()?.state?.layers?.find(l => l.id === g()?.state?.activeId && !l.missing && l.kind !== "raster" && l.sourcePath) || layers[0];
-  const defaultRef = layers.find(l => l.id !== activeLayer.id) || activeLayer;
+  const curActiveId = g()?.state?.layer?.id || g()?.state?.activeId;
+  const activeLayer = layers.find(l => l.id === curActiveId) || layers.find(l => Number(l.count ?? l.featureCount ?? l.sourceCount ?? 0) > 0) || layers[0];
+  const defaultRef = layers.find(l => l.id !== activeLayer.id && Number(l.count ?? l.featureCount ?? l.sourceCount ?? 0) > 0) || layers.find(l => l.id !== activeLayer.id) || activeLayer;
 
   const state = {
    mode,
@@ -364,7 +366,7 @@
        <div class="gw-extract-subtitle">${esc(meta.subtitle)}</div>
       </div>
      </div>
-     <button type="button" class="gw-x" data-act="close" title="关闭">✕</button>
+     <button type="button" class="gw-x" data-act="close" data-gw-tip-desc="关闭">✕</button>
     </div>
     <div class="gw-dialog-body gw-extract-body" data-slot="body"></div>
     <div class="gw-dialog-foot gw-extract-foot">
@@ -415,7 +417,7 @@
     const typeText = f.typeName || f.type || "";
     return `<button type="button" class="gw-field-list-row" ${insertAttr}="${esc(`"${f.name}"`)}">
      <span class="gw-extract-uv-dot" aria-hidden="true"></span>
-     <span class="gw-field-list-name" title="${esc(f.name)}">${esc(f.name)}</span>
+     <span class="gw-field-list-name" data-gw-tip-desc="${esc(f.name)}">${esc(f.name)}</span>
      ${typeText ? `<span class="gw-field-list-type">${esc(typeText)}</span>` : ""}
     </button>`;
    }).join("");
@@ -686,7 +688,7 @@
       <label class="gw-field">
        <span>${dualOutput ? "符合结果的要素输出路径" : "输出文件路径"}</span>
        <div class="gw-path-row">
-        <input type="text" data-bind="outputPath" value="${esc(state.outputPath)}" title="${esc(state.outputPath)}" placeholder="选择或输入输出文件绝对路径" />
+        <input type="text" data-bind="outputPath" value="${esc(state.outputPath)}" data-gw-tip-desc="${esc(state.outputPath)}" placeholder="选择或输入输出文件绝对路径" />
         <button type="button" class="gw-btn gw-extract-path-btn" data-act="pick-output">浏览…</button>
        </div>
       </label>
@@ -694,7 +696,7 @@
        <details class="gw-extract-details" ${state.failOutputPath ? "open" : ""}>
         <summary>${esc(dualLabel)}</summary>
         <div class="gw-path-row">
-         <input type="text" data-bind="failOutputPath" value="${esc(state.failOutputPath)}" title="${esc(state.failOutputPath)}" placeholder="留空则不导出不符合要素" />
+         <input type="text" data-bind="failOutputPath" value="${esc(state.failOutputPath)}" data-gw-tip-desc="${esc(state.failOutputPath)}" placeholder="留空则不导出不符合要素" />
          <button type="button" class="gw-btn gw-extract-path-btn" data-act="pick-fail-output">浏览…</button>
         </div>
        </details>` : ""}
@@ -707,7 +709,7 @@
        <details class="gw-extract-details" ${state.failOutputPath ? "open" : ""}>
         <summary>${esc(dualLabel)}</summary>
         <div class="gw-path-row">
-         <input type="text" data-bind="failOutputPath" value="${esc(state.failOutputPath)}" title="${esc(state.failOutputPath)}" placeholder="留空则不导出不符合要素" />
+         <input type="text" data-bind="failOutputPath" value="${esc(state.failOutputPath)}" data-gw-tip-desc="${esc(state.failOutputPath)}" placeholder="留空则不导出不符合要素" />
          <button type="button" class="gw-btn gw-extract-path-btn" data-act="pick-fail-output">浏览…</button>
         </div>
        </details>` : ""}`}
@@ -773,7 +775,7 @@
    const rows = state.sampleItems.map(it => {
     const valStr = String(it.value ?? "");
     const active = curVal !== "" && curVal === valStr;
-    return `<button type="button" class="gw-extract-uv-item ${active ? "is-active" : ""}" role="option" aria-selected="${active ? "true" : "false"}" data-pick-val="${esc(valStr)}" title="${esc(valStr)}">
+    return `<button type="button" class="gw-extract-uv-item ${active ? "is-active" : ""}" role="option" aria-selected="${active ? "true" : "false"}" data-pick-val="${esc(valStr)}" data-gw-tip-desc="${esc(valStr)}">
      <span class="gw-extract-uv-dot" aria-hidden="true"></span>
      <span class="gw-extract-uv-val">${esc(valStr)}</span>
      <span class="gw-extract-uv-meta">${Number(it.count ?? 1).toLocaleString()} 条</span>
@@ -1091,11 +1093,11 @@
    });
    bodyEl.querySelector('[data-bind="outputPath"]')?.addEventListener("input", e => {
     state.outputPath = e.target.value;
-    e.target.title = state.outputPath;
+    e.target.setAttribute("data-gw-tip-desc", state.outputPath || "");
    });
    bodyEl.querySelector('[data-bind="failOutputPath"]')?.addEventListener("input", e => {
     state.failOutputPath = e.target.value;
-    e.target.title = state.failOutputPath;
+    e.target.setAttribute("data-gw-tip-desc", state.failOutputPath || "");
    });
    bodyEl.querySelector('[data-bind="overwrite"]')?.addEventListener("change", e => { state.overwrite = e.target.checked; });
    bodyEl.querySelector('[data-act="pick-output"]')?.addEventListener("click", async () => {

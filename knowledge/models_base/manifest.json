@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-25 14:17:27",
+  "engine": "pure_numpy_cpu_v1",
+  "hardware": {
+    "cpuCores": 8,
+    "ramGb": 15.9,
+    "gpuName": "CPU Only",
+    "vramGb": 0.0,
+    "canTrainCpuLight": true,
+    "canTrainVisionFull": false,
+    "recommendedMode": "cpu_light_only"
+  },
+  "slots": {
+    "log_triage": {
+      "file": "log_triage_base.npz",
+      "metaFile": "log_triage_meta.json",
+      "evalAccuracy": 0.8824,
+      "sizeKb": 61.7
+    },
+    "kb_ranker": {
+      "file": "kb_ranker_base.npz",
+      "metaFile": "kb_ranker_meta.json",
+      "docCount": 42,
+      "sizeKb": 59.2
+    },
+    "mcp_selector": {
+      "file": "mcp_selector_base.npz",
+      "metaFile": "mcp_selector_meta.json",
+      "hintCount": 156,
+      "sizeKb": 22.2
+    },
+    "error_recipe_matcher": {
+      "file": "error_recipe_matcher_base.npz",
+      "metaFile": "error_recipe_matcher_meta.json",
+      "recipeCount": 46,
+      "sizeKb": 109.8
+    },
+    "change_impact_ranker": {
+      "file": "change_impact_ranker_base.npz",
+      "metaFile": "change_impact_ranker_meta.json",
+      "trackedFiles": 29,
+      "episodeCount": 30,
+      "sizeKb": 12.3
+    },
+    "ui_flow_anomaly_scorer": {
+      "file": "ui_flow_anomaly_scorer_base.npz",
+      "metaFile": "ui_flow_anomaly_scorer_meta.json",
+      "evalAccuracy": 0.9333,
+      "sampleCount": 45,
+      "sizeKb": 10.6
+    }
+  }
+}

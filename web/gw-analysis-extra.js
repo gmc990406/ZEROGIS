@@ -295,7 +295,8 @@
 
  let activeDialog = null;
  function closeActiveDialog() {
-  if (activeDialog) { activeDialog.remove(); activeDialog = null; }
+  if (activeDialog) { activeDialog.remove(); activeDialog = null;
+  document.dispatchEvent(new CustomEvent("gw:dialog-closed")); }
  }
 
  function openDialog(mode) {
@@ -309,7 +310,8 @@
   const isRasterInput = mode === "raster_pixels_to_points" || mode === "raster_pixels_to_polygons";
   const formats = meta.outKind === "raster" ? RASTER_FORMATS : VECTOR_FORMATS;
   const defaultFmt = formats[0].key;
-  const initVec = vectors[0] || null;
+  const activeMapLayer = window.GWSystem?.state?.layer;
+  const initVec = (activeMapLayer && vectors.find(v => v.path === (activeMapLayer.sourcePath || activeMapLayer.path) && (!activeMapLayer.sourceLayer || v.layer === activeMapLayer.sourceLayer))) || vectors.find(v => Number(v.count ?? v.featureCount ?? v.sourceCount ?? 0) > 0) || vectors[0] || null;
   const initRas = rasters[0] || null;
   const initPath = isRasterInput ? (initRas?.path || "") : (initVec?.path || "");
   const initLayer = isRasterInput ? "" : (initVec?.layer || "");
@@ -380,7 +382,7 @@
        <div class="gwx-header-sub">${esc(meta.subtitle)}</div>
       </div>
      </div>
-     <button type="button" class="gwx-close" title="关闭">✕</button>
+     <button type="button" class="gwx-close" data-gw-tip-desc="关闭">✕</button>
     </div>
     <div class="gwx-body"></div>
     <div class="gwx-status" style="display:none"></div>
@@ -968,7 +970,7 @@
   closeBtn.addEventListener("click", () => { stopPolling(); closeActiveDialog(); });
   const onKeyDown = e => {
    if (e.key === "Escape" && activeDialog === backdrop && !state.running && !document.querySelector(".zg-path-picker-backdrop,.gw-crs-backdrop")) {
-    stopPolling(); closeActiveDialog(); document.removeEventListener("keydown", onKeyDown);
+    e.preventDefault(); stopPolling(); closeActiveDialog(); document.removeEventListener("keydown", onKeyDown);
    }
   };
   document.addEventListener("keydown", onKeyDown);

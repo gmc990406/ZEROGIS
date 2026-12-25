@@ -762,15 +762,15 @@
         const row = document.createElement("div");
         row.className = "gw-pro-outline-row" + (selSet.has(el.id) ? " is-selected" : "") + (!vis ? " is-hidden" : "");
         row.innerHTML = `
-          <span class="gw-pro-outline-ico" title="${meta.label}">${meta.icon}</span>
-          <button type="button" class="gw-pro-outline-name gw-pro-outline-name-btn" data-act="select" data-outline-select="${el.id}" aria-label="选中 ${escHtml(el.name || meta.label)}" title="单击选中，双击重命名">${escHtml(el.name || meta.label)}${el.state?.group_id ? '<em class="gw-pro-grp-tag">组</em>' : ""}</button>
+          <span class="gw-pro-outline-ico" data-gw-tip-desc="${meta.label}">${meta.icon}</span>
+          <button type="button" class="gw-pro-outline-name gw-pro-outline-name-btn" data-act="select" data-outline-select="${el.id}" aria-label="选中 ${escHtml(el.name || meta.label)}" data-gw-tip-desc="单击选中，双击重命名">${escHtml(el.name || meta.label)}${el.state?.group_id ? '<em class="gw-pro-grp-tag">组</em>' : ""}</button>
           <div class="gw-pro-outline-btns">
-            <button type="button" data-act="props" title="打开元素属性">⚙</button>
-            <button type="button" data-act="up" title="上移一层">↑</button>
-            <button type="button" data-act="down" title="下移一层">↓</button>
-            <button type="button" data-act="vis" title="${vis ? "隐藏" : "显示"}">${vis ? "👁" : "⊘"}</button>
-            <button type="button" data-act="lock" title="${locked ? "解锁" : "锁定"}">${locked ? "🔒" : "🔓"}</button>
-            <button type="button" data-act="del" title="删除">✕</button>
+            <button type="button" data-act="props" data-gw-tip-desc="打开元素属性">⚙</button>
+            <button type="button" data-act="up" data-gw-tip-desc="上移一层">↑</button>
+            <button type="button" data-act="down" data-gw-tip-desc="下移一层">↓</button>
+            <button type="button" data-act="vis" data-gw-tip-desc="${vis ? "隐藏" : "显示"}">${vis ? "👁" : "⊘"}</button>
+            <button type="button" data-act="lock" data-gw-tip-desc="${locked ? "解锁" : "锁定"}">${locked ? "🔒" : "🔓"}</button>
+            <button type="button" data-act="del" data-gw-tip-desc="删除">✕</button>
           </div>
         `;
         const selectFromOutline = (ev) => {
@@ -1823,7 +1823,7 @@
           <div class="gw-pro-tpl-info"><b>${escHtml(tpl.name)}</b><span>${escHtml(tpl.desc)}</span></div>
           <div style="display:flex;gap:4px;">
             <button type="button" data-u="apply">套用</button>
-            <button type="button" data-u="del" title="删除">✕</button>
+            <button type="button" data-u="del" data-gw-tip-desc="删除">✕</button>
           </div>
         `;
         item.querySelector('[data-u="apply"]').addEventListener("click", () => applyTemplateToActivePage(tpl));

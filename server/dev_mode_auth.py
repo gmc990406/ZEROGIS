@@ -15,6 +15,7 @@ import gw_data_manager
 
 CRED_FILE = gw_data_manager.GW_DATA_ROOT / ".dev_cred.dpapi"
 RESUME_TOKEN_FILE = gw_data_manager.GW_DATA_ROOT / ".dev_resume.dpapi"
+PERSIST_DEV_FILE = gw_data_manager.GW_DATA_ROOT / ".dev_mode_persist.dpapi"
 
 _DEFAULT_USER = os.environ.get("ZEROGIS_DEV_USER", "admin").strip() or "admin"
 _DEFAULT_SALT = os.environ.get("ZEROGIS_DEV_SALT", "zerogis-dev-v2-salt-20261217")
@@ -106,12 +107,57 @@ def _save_dpapi_credential(username: str, password: str) -> None:
     tmp.replace(CRED_FILE)
 
 
+def _save_persist_dev_state(owner_id: str, dev_user: str) -> None:
+    try:
+        gw_data_manager.ensure_dirs()
+        payload = json.dumps(
+            {"ownerId": str(owner_id), "devUser": str(dev_user or _DEFAULT_USER), "savedAt": time.time()},
+            ensure_ascii=False,
+        ).encode("utf-8")
+        tmp = PERSIST_DEV_FILE.with_suffix(".tmp")
+        tmp.write_bytes(_dpapi_protect(payload))
+        tmp.replace(PERSIST_DEV_FILE)
+    except Exception:
+        pass
+
+
+def _clear_persist_dev_state() -> None:
+    try:
+        PERSIST_DEV_FILE.unlink(missing_ok=True)
+    except Exception:
+        pass
+
+
+def _try_restore_persist_dev_state(owner_id: str = "") -> bool:
+    """Restore persistent DPAPI dev-mode state onto the current session cookie (GIS_SESSION rotates on restart)."""
+    if not PERSIST_DEV_FILE.exists():
+        return False
+    try:
+        data = json.loads(_dpapi_unprotect(PERSIST_DEV_FILE.read_bytes()).decode("utf-8"))
+        dev_u = str(data.get("devUser") or _DEFAULT_USER).strip() or _DEFAULT_USER
+        target_owner = str(owner_id or "").strip() or str(data.get("ownerId") or "").strip() or "__dpapi_persist__"
+        now = time.time()
+        _DEV_SESSIONS[target_owner] = {
+            "devUser": dev_u,
+            "unlockedAt": now,
+            "lastActive": now,
+            "expiresAt": (now + IDLE_TIMEOUT_SEC) if IDLE_TIMEOUT_SEC > 0 else 0,
+            "source": "dpapi_persist",
+        }
+        return True
+    except Exception:
+        return False
+
+
 def get_status(owner_id: str) -> dict:
     now = time.time()
     with _LOCK:
         sess = _DEV_SESSIONS.get(owner_id)
         if sess is None and RESUME_TOKEN_FILE.exists():
             if try_consume_restart_resume_token(owner_id):
+                sess = _DEV_SESSIONS.get(owner_id)
+        if sess is None and PERSIST_DEV_FILE.exists():
+            if _try_restore_persist_dev_state(owner_id):
                 sess = _DEV_SESSIONS.get(owner_id)
         if sess and IDLE_TIMEOUT_SEC > 0 and sess.get("expiresAt", 0) <= now:
             _DEV_SESSIONS.pop(owner_id, None)
@@ -143,6 +189,8 @@ def any_dev_mode_active() -> bool:
         for oid in list(_DEV_SESSIONS.keys()):
             if IDLE_TIMEOUT_SEC > 0 and _DEV_SESSIONS[oid].get("expiresAt", 0) <= now:
                 _DEV_SESSIONS.pop(oid, None)
+        if not _DEV_SESSIONS and PERSIST_DEV_FILE.exists():
+            _try_restore_persist_dev_state("")
         return bool(_DEV_SESSIONS)
 
 
@@ -174,12 +222,18 @@ def unlock(owner_id: str, username: str, password: str) -> dict:
             "expiresAt": (now + IDLE_TIMEOUT_SEC) if IDLE_TIMEOUT_SEC > 0 else 0,
             "source": source,
         }
+        _save_persist_dev_state(owner_id, exp_user)
         return get_status(owner_id)
 
 
 def lock(owner_id: str) -> dict:
     with _LOCK:
-        _DEV_SESSIONS.pop(owner_id, None)
+        _DEV_SESSIONS.clear()
+        _clear_persist_dev_state()
+        try:
+            RESUME_TOKEN_FILE.unlink(missing_ok=True)
+        except Exception:
+            pass
         return get_status(owner_id)
 
 
@@ -207,58 +261,112 @@ def clear_all_sessions() -> None:
         _DEV_SESSIONS.clear()
 
 
-def create_restart_resume_token(owner_id: str, dev_user: str = "", ttl_sec: int = 60) -> dict:
+def create_restart_resume_token(owner_id: str, dev_user: str = "", ttl_sec: int = 60, allow_auto_login: bool = False) -> dict:
     """Create a short-lived DPAPI-encrypted single-use token so a dev-mode restart resumes seamlessly."""
     now = time.time()
     ttl = max(10, min(120, int(ttl_sec or 60)))
     with _LOCK:
+        eff_auto_login = bool(allow_auto_login)
+        eff_expires = now + ttl
+        # Preserve an existing valid controlled-restart auto-login token if _shutdown() writes a plain 60s token
+        if not eff_auto_login and RESUME_TOKEN_FILE.exists():
+            try:
+                existing = json.loads(_dpapi_unprotect(RESUME_TOKEN_FILE.read_bytes()).decode("utf-8"))
+                ex_exp = float(existing.get("expiresAt") or 0)
+                if ex_exp > now and bool(existing.get("allowAutoLogin")):
+                    eff_auto_login = True
+                    eff_expires = max(eff_expires, ex_exp)
+            except Exception:
+                pass
         sess = _DEV_SESSIONS.get(owner_id) or {}
         user = str(dev_user or sess.get("devUser") or _DEFAULT_USER).strip() or _DEFAULT_USER
         payload = json.dumps(
-            {"ownerId": str(owner_id), "devUser": user, "expiresAt": now + ttl, "createdAt": now},
+            {
+                "ownerId": str(owner_id),
+                "devUser": user,
+                "expiresAt": eff_expires,
+                "createdAt": now,
+                "allowAutoLogin": eff_auto_login,
+            },
             ensure_ascii=False,
         ).encode("utf-8")
         gw_data_manager.ensure_dirs()
         RESUME_TOKEN_FILE.write_bytes(_dpapi_protect(payload))
-        return {"ok": True, "expiresAt": now + ttl, "ttlSec": ttl}
+        return {"ok": True, "expiresAt": eff_expires, "ttlSec": ttl, "allowAutoLogin": eff_auto_login}
+
+
+def has_valid_restart_auto_login_token() -> bool:
+    """Read-only check whether a valid, unexpired controlled-restart auto-login DPAPI token exists."""
+    with _LOCK:
+        if not RESUME_TOKEN_FILE.exists():
+            return False
+        try:
+            data = json.loads(_dpapi_unprotect(RESUME_TOKEN_FILE.read_bytes()).decode("utf-8"))
+        except Exception:
+            try:
+                RESUME_TOKEN_FILE.unlink(missing_ok=True)
+            except Exception:
+                pass
+            return False
+        if float(data.get("expiresAt") or 0) <= time.time():
+            try:
+                RESUME_TOKEN_FILE.unlink(missing_ok=True)
+            except Exception:
+                pass
+            return False
+        return bool(data.get("allowAutoLogin"))
 
 
 def try_consume_restart_resume_token(owner_id: str) -> bool:
-    """Consume a valid single-use restart resume token if present (auto-deletes file immediately)."""
+    """Consume a valid single-use restart resume token if owner matches (never eaten by mismatched caller)."""
     with _LOCK:
         if not RESUME_TOKEN_FILE.exists():
             return False
         try:
             raw = RESUME_TOKEN_FILE.read_bytes()
-        finally:
+            data = json.loads(_dpapi_unprotect(raw).decode("utf-8"))
+        except Exception:
             try:
                 RESUME_TOKEN_FILE.unlink(missing_ok=True)
             except Exception:
                 pass
-        try:
-            data = json.loads(_dpapi_unprotect(raw).decode("utf-8"))
-        except Exception:
             return False
         now = time.time()
         if float(data.get("expiresAt") or 0) <= now:
+            try:
+                RESUME_TOKEN_FILE.unlink(missing_ok=True)
+            except Exception:
+                pass
             return False
-        tok_owner = str(data.get("ownerId") or "")
-        if tok_owner and tok_owner != str(owner_id):
+        if not str(owner_id or "").strip():
             return False
+        try:
+            RESUME_TOKEN_FILE.unlink(missing_ok=True)
+        except Exception:
+            pass
+        dev_u = str(data.get("devUser") or _DEFAULT_USER)
         _DEV_SESSIONS[owner_id] = {
-            "devUser": str(data.get("devUser") or _DEFAULT_USER),
+            "devUser": dev_u,
             "unlockedAt": now,
             "lastActive": now,
             "expiresAt": (now + IDLE_TIMEOUT_SEC) if IDLE_TIMEOUT_SEC > 0 else 0,
             "source": "restart_resume",
         }
+        _save_persist_dev_state(owner_id, dev_u)
         return True
 
 
-def create_restart_resume_token_for_active(ttl_sec: int = 60) -> dict:
-    """If any dev session is currently active, issue a 60s DPAPI single-use token for seamless restart."""
+def create_restart_resume_token_for_active(ttl_sec: int = 60, allow_auto_login: bool = False) -> dict:
+    """If any dev session (or persisted DPAPI dev state) is active, issue a DPAPI single-use token for restart."""
     with _LOCK:
+        if not _DEV_SESSIONS:
+            _try_restore_persist_dev_state()
         if not _DEV_SESSIONS:
             return {"ok": False, "reason": "no_active_dev_session"}
         oid, sess = next(iter(_DEV_SESSIONS.items()))
-        return create_restart_resume_token(oid, dev_user=str(sess.get("devUser") or ""), ttl_sec=ttl_sec)
+        return create_restart_resume_token(
+            oid,
+            dev_user=str(sess.get("devUser") or ""),
+            ttl_sec=ttl_sec,
+            allow_auto_login=allow_auto_login,
+        )

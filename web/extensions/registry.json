@@ -6,6 +6,7 @@
     "/extensions/gis.ref-quality/plugin.js",
     "/extensions/gis.ref-cartography/plugin.js",
     "/extensions/gis.ref-editor/plugin.js",
+    "/extensions/gis.ref-symbology/plugin.js",
     "/extensions/gis.ref-view/plugin.js",
     "/extensions/gis.layer-overview/plugin.js"
   ]

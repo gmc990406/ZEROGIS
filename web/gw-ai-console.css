@@ -119,8 +119,9 @@
   background: var(--gw-panel, #111827);
   color: var(--gw-text, #f1f5f9);
   border-left: 1px solid var(--gw-line, rgba(148, 163, 184, 0.22));
+  position: relative;
   box-shadow: -6px 0 20px rgba(15, 23, 42, 0.14);
-  z-index: 25;
+  z-index: var(--zg-z-ai-console, 14000);
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -192,23 +193,27 @@
   align-items: stretch;
   border-bottom: 1px solid var(--gw-line, rgba(148, 163, 184, 0.2));
   background: var(--gw-panel, #111827);
-  padding: 0 8px;
-  gap: 4px;
+  padding: 0 6px;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.gw-ai-tabs::-webkit-scrollbar { display: none; }
 .gw-ai-tab {
   appearance: none;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--gw-subtext, #94a3b8);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
-  padding: 8px 9px;
+  padding: 8px 6px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .gw-ai-tab:hover { color: var(--gw-text, #f1f5f9); }
 .gw-ai-tab.active {
@@ -376,7 +381,7 @@
   position: absolute;
   top: 10px;
   right: 12px;
-  z-index: 45;
+  z-index: var(--zg-z-ai-console, 14000);
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -410,7 +415,7 @@
 .gw-dev-modal-scrim {
   position: fixed;
   inset: 0;
-  z-index: 2600;
+  z-index: var(--zg-z-modal-nested);
   backdrop-filter: blur(4px);
   background: rgba(15, 23, 42, 0.48);
   display: flex;
@@ -791,7 +796,7 @@
   background: var(--gw-panel, #ffffff);
   color: var(--gw-text, #0f172a);
   box-shadow: -10px 8px 32px rgba(15, 23, 42, 0.22);
-  z-index: 38;
+  z-index: var(--zg-z-ai-flyout, 14100);
   overflow: hidden;
   opacity: 0;
   transform: translateX(14px);
@@ -838,4 +843,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+:root[data-gw-theme="dark"] .gw-gd-filter.active {
+  background: #1d4ed8;
+  border-color: #3b82f6;
+  color: #f8fafc;
 }

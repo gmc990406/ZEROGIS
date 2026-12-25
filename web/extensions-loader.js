@@ -4,12 +4,30 @@
  "use strict";
  const state={status:"discovering",total:null,loaded:0,failed:0,activeId:null,lastError:null};
  let readyPromise=null;
+ let inflightBoot=null;
  const announce=(extra={})=>document.dispatchEvent(
   new CustomEvent("zg:plugin-progress",{detail:{...state,...extra}}));
+ async function fetchWithRetry(url,init,attempts=5,baseDelayMs=250){
+  let lastErr=null;
+  for(let i=0;i<attempts;i++){
+   try{
+    const resp=await fetch(url,init);
+    if(resp.ok||(resp.status>=400&&resp.status<500))return resp;
+    lastErr=Error("HTTP "+resp.status);
+   }catch(err){
+    lastErr=err;
+   }
+   if(i<attempts-1)await new Promise(r=>setTimeout(r,baseDelayMs*(i+1)));
+  }
+  throw lastErr||Error("Failed to fetch");
+ }
  async function boot(){
+  if(inflightBoot)return inflightBoot;
+  inflightBoot=(async()=>{
+   state.status="discovering";state.loaded=0;state.failed=0;state.lastError=null;
   try{
-   const response=await fetch("/extensions/registry.json",
-    {credentials:"same-origin",cache:"no-store"});
+   const response=await fetchWithRetry("/extensions/registry.json",
+    {credentials:"same-origin",cache:"no-store"},5,250);
    if(!response.ok)throw Error("扩展清单 HTTP "+response.status);
    const doc=await response.json();
    if(doc.apiVersion!==1||!Array.isArray(doc.bundled)||doc.bundled.length>32)
@@ -26,12 +44,12 @@
     state.activeId=path.split("/")[2];
     announce();
     const metadataUrl=path.replace(/\/plugin\.js$/,"/manifest.json");
-    const metadataResponse=await fetch(metadataUrl,{credentials:"same-origin",cache:"no-store"});
+    const metadataResponse=await fetchWithRetry(metadataUrl,{credentials:"same-origin",cache:"no-store"},4,200);
     if(!metadataResponse.ok)throw Error("插件元数据不存在："+path);
     const metadata=await metadataResponse.json();
     if(metadata.apiVersion!==1||!metadata.id||!path.includes("/"+metadata.id+"/"))
       throw Error("插件路径与元数据身份不一致："+path);
-    await new Promise((resolve,reject)=>{
+    if(!window.GWExtensions.plugins.some(item=>item.id===metadata.id))await new Promise((resolve,reject)=>{
      let done=false;
      const finish=error=>{
       if(done)return;
@@ -69,12 +87,16 @@
     String(error.message||error));
    window.GeoWorkspace?.toast?.("预装插件加载失败："+String(error.message||error),true);
    throw error;
+  }finally{
+   inflightBoot=null;
   }
+  })();
+  return inflightBoot;
  }
  const loadedDropIn=new Map();
  async function loadDropInPlugins(){
   try{
-   const resp=await fetch("/plugins/registry.json",{credentials:"same-origin",cache:"no-store"});
+   const resp=await fetchWithRetry("/plugins/registry.json",{credentials:"same-origin",cache:"no-store"},3,250);
    if(!resp.ok)return [];
    const doc=await resp.json();
    const list=Array.isArray(doc?.plugins)?doc.plugins:[];
@@ -143,14 +165,19 @@
    return res;
   }
  });
+ function startBoot(){
+  readyPromise=boot().catch(error=>({
+   error:String(error?.message||error),
+   plugins:window.GWExtensions?.plugins||[]
+  }));
+  return readyPromise;
+ }
  window.GWExtensionLoader=Object.freeze({
   boot,
+  ensureReady:()=>state.status==="error"?startBoot():readyPromise,
   get progress(){return {...state};},
-  get ready(){return readyPromise;}
+  get ready(){return state.status==="error"?startBoot():readyPromise;}
  });
  // Do not swallow errors silently: a typed error result survives to startup UI.
- readyPromise=window.GWExtensionLoader.boot().catch(error=>({
-  error:String(error?.message||error),
-  plugins:window.GWExtensions?.plugins||[]
- }));
+ startBoot();
 })();

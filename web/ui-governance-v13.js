@@ -256,7 +256,8 @@ function syncSelTrigger(select){
  const lbl=trig.querySelector(".gw-sel-label");
  if(lbl)lbl.textContent=opt?opt.textContent:"—";
  trig.disabled=Boolean(select.disabled);
- trig.title=opt?.textContent||select.title||"";
+ const tipVal=opt?.textContent||select.getAttribute("data-gw-tip-desc")||"";
+ if(tipVal)trig.dataset.gwTipDesc=tipVal;else delete trig.dataset.gwTipDesc;
 }
 function openSelMenu(select,trig){
  if(openSel===select){closeSelMenu();return;}
@@ -378,9 +379,12 @@ bind();
 scheduleSelectScan();
 const observer=new MutationObserver(mutations=>{
  let sawSelect=false;
- for(const record of mutations)for(const child of record.addedNodes)if(child instanceof Element){
-  bind(child);
-  if(child.tagName==="SELECT"||child.querySelector?.("select"))sawSelect=true;
+ for(const record of mutations){
+  if(record.target instanceof HTMLSelectElement)sawSelect=true;
+  for(const child of record.addedNodes)if(child instanceof Element){
+   bind(child);
+   if(child.tagName==="SELECT"||child.tagName==="OPTION"||child.tagName==="OPTGROUP"||child.querySelector?.("select"))sawSelect=true;
+  }
  }
  if(sawSelect)scheduleSelectScan();
 });

@@ -47,8 +47,10 @@ SDE_EXE=ROOT/"native"/"bin"/"SDE1"/"geoworkspace_gis_core.exe"
 EDIT_EXE=ROOT/"native"/"bin"/"EditV1b"/"geoworkspace_gis_core.exe"
 PREVIOUS_EDIT_CORE_EXE=ROOT/"native"/"bin"/"EditCoreV4GdbFlow"/"geoworkspace_gis_core.exe"
 LAYER_DELTA_EXE=ROOT/"native"/"bin"/"FileGdbLayerDelta"/"geoworkspace_gis_core.exe"
+LABEL_ALL_EXE=ROOT/"native"/"bin"/"LabelAllV1"/"geoworkspace_gis_core.exe"
 EDIT_CORE_EXE=ROOT/"native"/"bin"/"FieldWorkbenchV1"/"geoworkspace_gis_core.exe"
-EXE=(LAYER_DELTA_EXE if LAYER_DELTA_EXE.is_file() else
+EXE=(LABEL_ALL_EXE if LABEL_ALL_EXE.is_file() else
+      LAYER_DELTA_EXE if LAYER_DELTA_EXE.is_file() else
       PREVIOUS_EDIT_CORE_EXE if PREVIOUS_EDIT_CORE_EXE.is_file() else
       EDIT_EXE if EDIT_EXE.is_file() else
       SDE_EXE if SDE_EXE.is_file() else

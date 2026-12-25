@@ -42,6 +42,7 @@ $bundles = [ordered]@{
     'server' = Join-Path $source 'server'
     'knowledge' = Join-Path $source 'knowledge'
     'skills' = Join-Path $source 'skills'
+    'plugins' = Join-Path $source 'plugins'
     'native/bin' = Join-Path $dependencies 'native/bin'
     'runtime' = Join-Path $dependencies 'runtime'
     'third_party/gdal' = Join-Path $dependencies 'third_party/gdal'

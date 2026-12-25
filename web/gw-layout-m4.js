@@ -5,7 +5,7 @@
 
   const L = () => window.GWLayouts;
   const MM_PER_INCH = 25.4;
-  const MAX_CANVAS_SIDE = 6400;
+  const MAX_CANVAS_SIDE = 10240;
 
   let currentFormat = "pdf";
   let currentDpi = 300;
@@ -451,7 +451,15 @@
           if (ry > gh - 1.5) return;
           const sw = Math.max(0.25, Number(it.lineWidth || 1.4) * 0.28);
           const dash = it.dash ? ` stroke-dasharray="${it.dash.split(",").map((v) => (Number(v) * 0.28).toFixed(2)).join(",")}"` : "";
-          if (it.kind === "jzd") {
+          const hasRichSwatch = Boolean(it.symbolIR?.layers?.length && window.GWDecor07?.renderSwatchDataUrl);
+          if (hasRichSwatch) {
+            if (!opts.omitRasterImages) {
+              const swUrl = window.GWDecor07.renderSwatchDataUrl(it.symbolIR, it.kind || "polygon", 24, 14, it.fill || it.color || "", it.fillOpacity ?? 0.72, 4);
+              if (swUrl) {
+                rowsSvg += `<image x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="5.0" height="2.8" preserveAspectRatio="none" href="${escXml(swUrl)}" xlink:href="${escXml(swUrl)}"/>`;
+              }
+            }
+          } else if (it.kind === "jzd") {
             rowsSvg += `<circle cx="${(rx + 2.4).toFixed(2)}" cy="${(ry + 1.4).toFixed(2)}" r="1.15" fill="${escXml(it.fill || "#ffffff")}" stroke="${escXml(it.stroke || "#000000")}" stroke-width="0.25"/>`;
             rowsSvg += `<circle cx="${(rx + 2.4).toFixed(2)}" cy="${(ry + 1.4).toFixed(2)}" r="0.3" fill="${escXml(it.stroke || "#000000")}"/>`;
           } else if (it.kind === "line") {
@@ -513,6 +521,306 @@
     });
   }
 
+  const MERC_MAX = 20037508.342789244;
+  function lngToMercX(lng) {
+    return (Number(lng) * MERC_MAX) / 180.0;
+  }
+  function latToMercY(lat) {
+    const clamped = Math.max(-85.05112878, Math.min(85.05112878, Number(lat)));
+    const rad = (clamped * Math.PI) / 180.0;
+    return (Math.log(Math.tan(Math.PI / 4 + rad / 2)) * MERC_MAX) / Math.PI;
+  }
+
+  function traceMercRing(ctx, ring, mercW, mercN, sx, sy, x0, y0) {
+    if (!Array.isArray(ring) || ring.length < 2) return;
+    for (let i = 0; i < ring.length; i++) {
+      const pt = ring[i];
+      const px = x0 + (pt[0] - mercW) * sx;
+      const py = y0 + (mercN - pt[1]) * sy;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function traceMercGeom(ctx, geom, mercW, mercN, sx, sy, x0, y0) {
+    const t = geom?.type;
+    const coords = geom?.coordinates;
+    if (!t || !coords) return false;
+    if (t === "Polygon") {
+      for (const ring of coords) traceMercRing(ctx, ring, mercW, mercN, sx, sy, x0, y0);
+      return true;
+    }
+    if (t === "MultiPolygon") {
+      for (const poly of coords) {
+        for (const ring of poly) traceMercRing(ctx, ring, mercW, mercN, sx, sy, x0, y0);
+      }
+      return true;
+    }
+    if (t === "LineString") {
+      for (let i = 0; i < coords.length; i++) {
+        const px = x0 + (coords[i][0] - mercW) * sx;
+        const py = y0 + (mercN - coords[i][1]) * sy;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      return true;
+    }
+    if (t === "MultiLineString") {
+      for (const line of coords) {
+        for (let i = 0; i < line.length; i++) {
+          const px = x0 + (line[i][0] - mercW) * sx;
+          const py = y0 + (mercN - line[i][1]) * sy;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function projectGeoJsonToMerc(geom) {
+    if (!geom || !geom.type) return null;
+    const convPt = (p) => [lngToMercX(p[0]), latToMercY(p[1])];
+    const convRing = (r) => r.map(convPt);
+    if (geom.type === "Point") return { type: "Point", coordinates: convPt(geom.coordinates) };
+    if (geom.type === "MultiPoint") return { type: "MultiPoint", coordinates: geom.coordinates.map(convPt) };
+    if (geom.type === "LineString") return { type: "LineString", coordinates: convRing(geom.coordinates) };
+    if (geom.type === "MultiLineString") return { type: "MultiLineString", coordinates: geom.coordinates.map(convRing) };
+    if (geom.type === "Polygon") return { type: "Polygon", coordinates: geom.coordinates.map(convRing) };
+    if (geom.type === "MultiPolygon") return { type: "MultiPolygon", coordinates: geom.coordinates.map((p) => p.map(convRing)) };
+    return null;
+  }
+
+  async function fetchRawLayerFeatures(sourcePath, sourceLayer, bounds, field) {
+    const payload = { path: sourcePath, layer: sourceLayer || "", bounds, field: field || "", maxFeatures: 120000 };
+    if (typeof window.GWSystem?.api === "function") {
+      return await window.GWSystem.api("/api/layout/raw-features", { method: "POST", data: payload });
+    }
+    const resp = await fetch("/api/layout/raw-features", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return await resp.json();
+  }
+
+  async function renderMapFrameOriginalVectors(ctx, el, x, y, w, h, dpi) {
+    const api = L();
+    const entry = api?.mapFrameRenderers?.get?.(el.id);
+    const glMap = entry?.glMap;
+    const b = glMap?.getBounds?.();
+    if (!b) return false;
+    const west = b.getWest(), south = b.getSouth(), east = b.getEast(), north = b.getNorth();
+    if (!(east > west && north > south)) return false;
+
+    const doc = el.props?.map_id ? window.GWDocuments?.getDocument?.(el.props.map_id) : window.GWDocuments?.getDocument?.();
+    const overrides = el.props?.layer_overrides || {};
+    const visibleLayers = (doc?.layers || []).filter((lyr) => {
+      if (!lyr || lyr.kind === "table") return false;
+      const ov = overrides[lyr.id];
+      return ov && Object.hasOwn(ov, "visible") ? Boolean(ov.visible) : Boolean(lyr.visible);
+    });
+    if (!visibleLayers.length) return false;
+    // If there are raster/basemap layers, let fallback or composite handle them
+    const hasRaster = visibleLayers.some((lyr) => lyr.kind === "raster");
+    const vectorLayers = visibleLayers.filter((lyr) => lyr.kind !== "raster");
+    if (!vectorLayers.length) return false;
+
+    const mercW = lngToMercX(west);
+    const mercE = lngToMercX(east);
+    const mercS = latToMercY(south);
+    const mercN = latToMercY(north);
+    if (!(mercE > mercW && mercN > mercS)) return false;
+
+    const sx = w / (mercE - mercW);
+    const sy = h / (mercN - mercS);
+    const dpiScale = Math.max(1, (Number(dpi) || 300) / 96);
+    const scaleDenom = Number(el.props?.scale_denominator || 10000);
+    // Apply bespoke vector motifs & hatches on high-DPI print at 1:25,000 or finer
+    const enablePrintPatterns = scaleDenom <= 26000;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+
+    // If raster exists underneath, draw live canvas base first
+    if (hasRaster) {
+      const snapUrl = frameSnapshots.get(el.id);
+      if (snapUrl) {
+        try {
+          const baseImg = await loadImageAsync(snapUrl);
+          ctx.drawImage(baseImg, x, y, w, h);
+        } catch (_) {}
+      }
+    }
+
+    let drewAny = false;
+    // Draw in exact same bottom-to-top z-order as MapLibre (doc.layers forward order 0 -> n-1)
+    for (let li = 0; li < vectorLayers.length; li++) {
+      const lyr = vectorLayers[li];
+      // Skip known-empty native layers to avoid spawning useless ogr2ogr subprocesses
+      if (Number.isFinite(Number(lyr.count)) && Number(lyr.count) === 0 && !(Array.isArray(lyr.features) && lyr.features.length)) {
+        continue;
+      }
+      const rb = lyr.ruleBased?.enabled && Array.isArray(lyr.ruleBased.rules) && lyr.ruleBased.rules.length ? lyr.ruleBased : null;
+      const rbFields = rb ? (window.GWRuleEngine?.extractFieldsFromRules?.(rb.rules) || []) : [];
+      const cat = !rb && lyr.categorized && Array.isArray(lyr.categorized.items) && lyr.categorized.items.length ? lyr.categorized : null;
+      const queryField = rb ? rbFields.join(",") : (cat?.field || "");
+      const srcPath = lyr.sourcePath || lyr.path || lyr.nativeRegistration?.sourcePath || "";
+      const srcLayer = lyr.sourceLayer || lyr.nativeRegistration?.sourceLayer || lyr.name || "";
+
+      let rawFeats = null;
+      if (srcPath) {
+        try {
+          const resp = await fetchRawLayerFeatures(srcPath, srcLayer, [west, south, east, north], queryField);
+          if (resp?.ok && Array.isArray(resp.features)) {
+            rawFeats = resp.features;
+          }
+        } catch (_) {}
+      } else if (Array.isArray(lyr.features) && lyr.features.length) {
+        rawFeats = lyr.features.map((f) => ({
+          v: cat?.field ? String(f.properties?.[cat.field] ?? "") : "",
+          p: rb ? (f.properties || {}) : undefined,
+          g: projectGeoJsonToMerc(f.geometry),
+        })).filter((f) => f.g);
+      }
+      if (!rawFeats) {
+        ctx.restore();
+        return false;
+      }
+
+      const ov = overrides[lyr.id] || {};
+      const layerOp = Math.max(0.05, Math.min(1, Number(ov.opacity ?? lyr.opacity ?? 1)));
+      const fallbackCol = cat?.fallback || lyr.color || "#64748b";
+      const colorMap = new Map();
+      const patMap = new Map();
+      const strokeMap = new Map();
+      if (rb) {
+        for (let ri = 0; ri < rb.rules.length; ri++) {
+          const r = rb.rules[ri];
+          if (!r || r.enabled === false) continue;
+          const rk = `rule_${ri}`;
+          colorMap.set(rk, r.color || fallbackCol);
+          if (r.strokeColor) strokeMap.set(rk, { color: r.strokeColor, width: 0.9 });
+        }
+      } else if (cat) {
+        for (const it of cat.items) {
+          const val = String(it.value ?? "");
+          colorMap.set(val, it.color || fallbackCol);
+          const ir = lyr.categorizedSymbols?.[val];
+          if (ir?.layers?.length) {
+            const ln = ir.layers.find((l) => l.kind === "simple_line" && !l.nullColor);
+            if (ln?.color) strokeMap.set(val, { color: ln.color, width: Number(ln.width || 0.7) });
+            if (enablePrintPatterns && window.GWDecor07?.buildExportPatternCanvas) {
+              const pc = window.GWDecor07.buildExportPatternCanvas(ir, it.color || fallbackCol, layerOp);
+              if (pc) {
+                const pat = ctx.createPattern(pc, "repeat");
+                if (pat && typeof pat.setTransform === "function" && typeof DOMMatrix === "function") {
+                  // Pattern canvas is 2x DPR; scale to crisp physical print size (proportionate to DPI)
+                  const pScale = dpiScale * 0.42;
+                  pat.setTransform(new DOMMatrix().translate(x, y).scale(pScale, pScale));
+                }
+                if (pat) patMap.set(val, pat);
+              }
+            }
+          }
+        }
+      }
+
+      const kind = lyr.kind || "polygon";
+      if (kind === "polygon") {
+        // Group features by category value to batch fill + pattern + stroke super fast!
+        const buckets = new Map();
+        for (const f of rawFeats) {
+          let k = "__single__";
+          if (rb) {
+            const props = f.p || (rbFields.length === 1 ? { [rbFields[0]]: f.v } : {});
+            const m = window.GWRuleEngine?.matchRule?.(props, rb.rules, scaleDenom);
+            if (!m) continue;
+            k = `rule_${m.index}`;
+          } else if (cat) {
+            k = colorMap.has(f.v) ? f.v : "__fallback__";
+          }
+          let arr = buckets.get(k);
+          if (!arr) { arr = []; buckets.set(k, arr); }
+          arr.push(f.g);
+        }
+        const defaultStroke = lyr.strokeColor || "rgba(71,85,105,0.55)";
+        // Physical hairline border width: ~0.09 mm at target DPI (crisp vector lines at 600 DPI!)
+        const borderPx = Math.max(0.6, (0.09 / MM_PER_INCH) * (Number(dpi) || 300));
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        const CHUNK = 250;
+        for (const [key, geoms] of buckets.entries()) {
+          const fillCol = key === "__single__" ? (lyr.color || "#1684b8") : (key === "__fallback__" ? fallbackCol : (colorMap.get(key) || fallbackCol));
+          const pat = patMap.get(key) || null;
+          const stInfo = strokeMap.get(key);
+          const strokeCol = stInfo?.color || defaultStroke;
+          const strokeW = stInfo ? Math.max(0.55, borderPx * Math.min(1.6, Math.max(0.7, stInfo.width))) : borderPx;
+          for (let ci = 0; ci < geoms.length; ci += CHUNK) {
+            const end = Math.min(geoms.length, ci + CHUNK);
+            ctx.beginPath();
+            for (let j = ci; j < end; j++) traceMercGeom(ctx, geoms[j], mercW, mercN, sx, sy, x, y);
+            ctx.save();
+            ctx.globalAlpha = layerOp;
+            ctx.fillStyle = fillCol;
+            ctx.fill("evenodd");
+            if (pat) {
+              ctx.fillStyle = pat;
+              ctx.fill("evenodd");
+            }
+            ctx.globalAlpha = Math.min(1, layerOp * 0.82);
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = strokeW;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        drewAny = true;
+      } else if (kind === "line") {
+        const lwPx = Math.max(0.8, (Math.max(0.15, Number(lyr.weight || 1.2) * 0.16) / MM_PER_INCH) * (Number(dpi) || 300));
+        ctx.save();
+        ctx.globalAlpha = layerOp;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.lineWidth = lwPx;
+        ctx.strokeStyle = lyr.color || "#0f172a";
+        ctx.beginPath();
+        for (const f of rawFeats) traceMercGeom(ctx, f.g, mercW, mercN, sx, sy, x, y);
+        ctx.stroke();
+        ctx.restore();
+        drewAny = true;
+      } else if (kind === "point") {
+        const rPx = Math.max(1.8, (Math.max(0.35, Number(lyr.radius || 4) * 0.18) / MM_PER_INCH) * (Number(dpi) || 300));
+        ctx.save();
+        ctx.globalAlpha = layerOp;
+        ctx.fillStyle = lyr.color || "#0284c7";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = Math.max(0.5, rPx * 0.25);
+        for (const f of rawFeats) {
+          const pts = f.g?.type === "Point" ? [f.g.coordinates] : (f.g?.type === "MultiPoint" ? f.g.coordinates : []);
+          for (const p of pts) {
+            const px = x + (p[0] - mercW) * sx;
+            const py = y + (mercN - p[1]) * sy;
+            ctx.beginPath();
+            ctx.arc(px, py, rPx, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+        drewAny = true;
+      }
+    }
+
+    ctx.restore();
+    return drewAny;
+  }
+
   async function rasterizePage(layout, page, dpi) {
     await waitForMapFrames(layout, page);
     const widthMm = Number(page.width_mm) || 297;
@@ -530,7 +838,8 @@
     const canvas = document.createElement("canvas");
     canvas.width = pxW;
     canvas.height = pxH;
-    const ctx = canvas.getContext("2d");
+    // Use CPU software rasterizer (willReadFrequently) so 600 DPI 9921x7016 never crashes WebView2 GPU process!
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     ctx.fillStyle = page.background || "#ffffff";
     ctx.fillRect(0, 0, pxW, pxH);
 
@@ -556,34 +865,38 @@
         }
         ctx.fillStyle = el.frame_style?.background || "#ffffff";
         ctx.fillRect(x, y, w, h);
-        const snapUrl = frameSnapshots.get(el.id);
-        const glCanvas = getLiveMapCanvas(el);
-        if (snapUrl) {
-          try {
-            const mapImg = await loadImageAsync(snapUrl);
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(x, y, w, h);
-            ctx.clip();
-            ctx.drawImage(mapImg, x, y, w, h);
-            ctx.restore();
-          } catch (_) {
-            if (glCanvas) {
+        // True high-DPI original-geometry vector rendering (zero MVT simplification / zero 512 cap)
+        const renderedRaw = await renderMapFrameOriginalVectors(ctx, el, x, y, w, h, dpi);
+        if (!renderedRaw) {
+          const snapUrl = frameSnapshots.get(el.id);
+          const glCanvas = getLiveMapCanvas(el);
+          if (snapUrl) {
+            try {
+              const mapImg = await loadImageAsync(snapUrl);
               ctx.save();
               ctx.beginPath();
               ctx.rect(x, y, w, h);
               ctx.clip();
-              try { ctx.drawImage(glCanvas, x, y, w, h); } catch (__) {}
+              ctx.drawImage(mapImg, x, y, w, h);
               ctx.restore();
+            } catch (_) {
+              if (glCanvas) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(x, y, w, h);
+                ctx.clip();
+                try { ctx.drawImage(glCanvas, x, y, w, h); } catch (__) {}
+                ctx.restore();
+              }
             }
+          } else if (glCanvas) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(x, y, w, h);
+            ctx.clip();
+            try { ctx.drawImage(glCanvas, x, y, w, h); } catch (_) {}
+            ctx.restore();
           }
-        } else if (glCanvas) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(x, y, w, h);
-          ctx.clip();
-          try { ctx.drawImage(glCanvas, x, y, w, h); } catch (_) {}
-          ctx.restore();
         }
         ctx.restore();
       } else if (el.type === "image" && el.props?.src) {
@@ -627,6 +940,69 @@
       ctx.drawImage(svgImg, 0, 0, pxW, pxH);
     } finally {
       URL.revokeObjectURL(url);
+    }
+
+    // Pass 2.5: Draw crisp high-DPI rich symbol swatches for Legend items directly onto 2D canvas
+    // (Chromium drops nested data:image/png inside SVG-as-Image, so drawing them directly guarantees 100% parity with UI!)
+    if (window.GWDecor07?.renderSwatchDataUrl) {
+      const swatchDpr = dpi >= 500 ? 6 : (dpi >= 250 ? 4 : 2);
+      for (const el of els) {
+        if (el.type !== "legend") continue;
+        let renderItems = [];
+        if (window.GWLayoutM3?.resolveLegendItems) {
+          renderItems = window.GWLayoutM3.resolveLegendItems(layout, el);
+        } else {
+          renderItems = Array.isArray(el.props?.custom_items) ? el.props.custom_items : [];
+        }
+        if (!renderItems.length) continue;
+        const gx = Number(el.geometry.x_mm) || 0;
+        const gy = Number(el.geometry.y_mm) || 0;
+        const gw = Number(el.geometry.width_mm) || 20;
+        const gh = Number(el.geometry.height_mm) || 20;
+        const rotRad = (Number(el.geometry.rotation_deg) || 0) * Math.PI / 180;
+        const titlePos = el.props?.title_pos || "top";
+        const title = el.props?.title ?? "图 例";
+        const fsMm = Math.max(1.8, (Number(el.props?.font_size_pt) || 8.5) * 0.352778);
+        let startX = 2.0, startY = 2.4;
+        if (titlePos === "top" && title) startY = 4.6 + fsMm;
+        else if (titlePos === "left" && title) startX = Math.max(12, title.length * fsMm * 1.3 + 4);
+        const cols = Math.max(1, Math.min(8, Number(el.props?.columns) || 1));
+        const colW = Math.max(12, (gw - startX - 2) / cols);
+        const rowH = Math.max(4.2, fsMm * 1.65);
+
+        ctx.save();
+        if (rotRad) {
+          const cx = (gx + gw / 2) * scaleX;
+          const cy = (gy + gh / 2) * scaleY;
+          ctx.translate(cx, cy);
+          ctx.rotate(rotRad);
+          ctx.translate(-cx, -cy);
+        }
+        for (let i = 0; i < renderItems.length; i++) {
+          const it = renderItems[i];
+          if (!it.symbolIR?.layers?.length) continue;
+          const c = i % cols;
+          const r = Math.floor(i / cols);
+          const rx = startX + c * colW;
+          const ry = startY + r * rowH;
+          if (ry > gh - 1.5) continue;
+          const swUrl = window.GWDecor07.renderSwatchDataUrl(
+            it.symbolIR,
+            it.kind || "polygon",
+            24,
+            14,
+            it.fill || it.color || "",
+            it.fillOpacity ?? 0.72,
+            swatchDpr
+          );
+          if (!swUrl) continue;
+          try {
+            const swImg = await loadImageAsync(swUrl);
+            ctx.drawImage(swImg, (gx + rx) * scaleX, (gy + ry) * scaleY, 5.0 * scaleX, 2.8 * scaleY);
+          } catch (_) {}
+        }
+        ctx.restore();
+      }
     }
 
     return {

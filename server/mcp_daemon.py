@@ -231,17 +231,57 @@ def _launch_workstation(wait_sec: float = 25.0) -> dict:
     }
 
 
+def _stop_workstation_process(wait_sec: float = 5.0) -> bool:
+    if os.name != "nt":
+        return True
+    try:
+        subprocess.run(["taskkill", "/IM", "GeoWorkspaceStudio.exe", "/T", "/F"], capture_output=True, timeout=8)
+    except Exception:
+        pass
+    deadline = time.time() + max(1.0, wait_sec)
+    while time.time() < deadline:
+        if not _has_running_workstation_process():
+            with _LOCK:
+                _STATE["online"] = False
+                _STATE["updatedAt"] = time.time()
+            _save_state()
+            return True
+        time.sleep(0.3)
+    return not _has_running_workstation_process()
+
+
+def _safe_restart_with_lkg(wait_sec: float = 28.0) -> dict:
+    """Cross-restart self-healing: restart release EXE; auto-rollback LKG if startup fails."""
+    _stop_workstation_process(wait_sec=5.0)
+    first = _launch_workstation(wait_sec=wait_sec)
+    if first.get("ok") and first.get("online"):
+        return {**first, "rolledBack": False}
+    # Startup failed/timed out -> attempt automatic LKG rollback
+    rollback_info = None
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import dev_agent
+        rollback_info = dev_agent.rollback_lkg_snapshot()
+    except Exception as ex:
+        rollback_info = {"ok": False, "error": str(ex)}
+    if isinstance(rollback_info, dict) and rollback_info.get("ok"):
+        _stop_workstation_process(wait_sec=4.0)
+        second = _launch_workstation(wait_sec=wait_sec)
+        return {**second, "rolledBack": True, "rollbackInfo": rollback_info}
+    return {**first, "ok": False, "rolledBack": False, "rollbackInfo": rollback_info}
+
+
 OFFLINE_TOOLS = [
     {
         "name": "gis_session_control",
-        "description": "【开发模式常驻守护】查看工作站在线状态、启动或重启 GeoWorkspaceStudio 工作站（工作站关闭时隧道保持在线）。",
+        "description": "【开发模式常驻守护】查看工作站在线状态、启动或安全重启 GeoWorkspaceStudio 工作站（启动失败时自动 LKG 回滚）。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": ["status", "launch_app", "restart_app"],
-                    "description": "status 查询守护与工作站状态；launch_app / restart_app 启动工作站并等待重连",
+                    "enum": ["status", "launch_app", "restart_app", "safe_restart_app"],
+                    "description": "status 查询状态；launch_app / restart_app 启动；safe_restart_app 安全重启并在失败时自动回滚 LKG",
                 },
             },
             "required": ["action"],
@@ -270,8 +310,12 @@ def _handle_offline_mcp(payload: dict) -> tuple[int, dict | None]:
             "result": {
                 "protocolVersion": neg_ver,
                 "capabilities": {"tools": {"listChanged": True}},
-                "serverInfo": {"name": "GeoWorkspaceStudio-MCP-Daemon", "version": "1.0.0"},
-                "instructions": "GeoWorkspaceStudio 工作站当前已关闭，开发模式常驻 MCP 隧道保持在线。可调用 gis_session_control(action='launch_app') 启动工作站。",
+                "serverInfo": {"name": "GeoWorkspaceStudio-MCP-Daemon", "version": "1.1.0"},
+                "instructions": (
+                    "【GeoWorkspaceStudio 通用接入·软件专属 MCP（开发模式常驻守护 · 拒绝盲写软件）】\n"
+                    "当前工作站未启动，但本软件 MCP 常驻隧道在线，适配所有标准 MCP 接入方（ChatGPT、Gemini、Claude、Codex、Grok CLI、Harness、IDE Agent 及各类外部本机 MCP）。我独有工作站实时运行态、黄金避坑知识库（gis_kb_query）、架构规范 Skill 中心（gis_skill_list）、真机 UI/画布操控、插件沙箱与 4D 主动自检能力。\n"
+                    "严禁任何接入方在未获取软件 MCP 知识库与运行态前盲写源码！请先调用 gis_session_control(action='launch_app') 启动工作站并接管完整软件 MCP 能力。"
+                ),
             },
         }
     if method == "tools/list":
@@ -285,7 +329,12 @@ def _handle_offline_mcp(payload: dict) -> tuple[int, dict | None]:
                 res = _launch_workstation(wait_sec=25.0)
             else:
                 with _LOCK:
-                    res = {"ok": True, "daemon": True, **dict(_STATE)}
+                    res = {
+                        "ok": True,
+                        "daemon": True,
+                        **dict(_STATE),
+                        "antiBlindCodingNotice": "工作站当前离线。严禁任何接入方（AI / Agent / Codex / Grok CLI / Harness / IDE 或外部本机 MCP）跳过软件 MCP 盲写源码；请先调用 gis_session_control(action='launch_app') 启动工作站，再依次查询 gis_kb_query / gis_get_state / gis_skill_list 后动工。",
+                    }
         else:
             res = {
                 "ok": False,
@@ -457,6 +506,9 @@ class DaemonHandler(BaseHTTPRequestHandler):
                     st = dict(_STATE)
                 _save_state()
                 return self._send_json(200, {"ok": True, **st})
+            if path == "/_control/safe_restart":
+                res = _safe_restart_with_lkg(wait_sec=float(data.get("waitSec") or 28.0))
+                return self._send_json(200, res)
             if path == "/_control/shutdown":
                 self._send_json(200, {"ok": True, "stopping": True})
                 _SHUTDOWN_EVT.set()

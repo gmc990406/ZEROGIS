@@ -151,3 +151,50 @@
 .gw-cat-submenu-group{
  padding:4px 9px 2px;font-size:10.5px;font-weight:700;color:var(--gw-subtext,#64748b);
 }
+
+/* ─── ArcGIS-Style Expandable Layer Symbol Sub-Tree ─── */
+.gw-layer-sym-toggle{
+ width:15px;min-width:15px;height:20px;padding:0;margin:0 -2px 0 -1px;
+ display:inline-flex;align-items:center;justify-content:center;
+ background:transparent;border:0;border-radius:3px;
+ color:var(--gw-subtext,var(--muted,#64748b));font-size:11px;cursor:pointer;flex:0 0 auto;
+}
+.gw-layer-sym-toggle:hover{background:rgba(30,115,184,0.12);color:var(--gw-brand,#1e73b8);}
+.gw-layer-sym-spacer{width:13px;min-width:13px;flex:0 0 auto;}
+.layer-row.has-sym-open{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0;}
+.gw-layer-sym-tree{
+ margin:0 2px 6px 14px;padding:5px 7px 6px 10px;
+ border-left:1.5px solid var(--gw-line,var(--border,#cbd5e1));
+ background:var(--gw-surface-subtle,rgba(148,163,184,0.06));
+ border-radius:0 0 6px 6px;
+ display:flex;flex-direction:column;gap:3px;
+}
+.gw-layer-sym-head{
+ font-size:10.5px;color:var(--gw-subtext,var(--muted,#64748b));
+ padding:1px 0 3px;margin-bottom:1px;
+ border-bottom:1px dashed var(--gw-line,var(--border,rgba(148,163,184,0.3)));
+}
+.gw-layer-sym-head b{font-weight:600;color:var(--gw-text,var(--text));}
+.gw-layer-sym-item{
+ display:flex;align-items:center;gap:7px;min-height:22px;
+ padding:2px 4px;border-radius:4px;font-size:11.5px;
+ color:var(--gw-text,var(--text));cursor:pointer;
+}
+.gw-layer-sym-item:hover{background:rgba(30,115,184,0.08);}
+.gw-layer-sym-swatch{
+ width:26px;height:15px;flex:0 0 auto;display:block;
+ border-radius:2px;box-shadow:0 0 0 0.5px rgba(15,23,42,0.16);
+}
+.gw-layer-sym-chip{
+ width:26px;height:15px;flex:0 0 auto;display:block;
+ border-radius:2px;border:1px solid rgba(15,23,42,0.22);box-sizing:border-box;
+}
+.gw-layer-sym-name{
+ flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.gw-layer-sym-code{
+ font-family:Consolas,"Courier New",monospace;font-size:10px;
+ color:var(--gw-subtext,var(--muted,#64748b));
+ background:var(--gw-surface,rgba(148,163,184,0.14));
+ padding:0 4px;border-radius:3px;flex:0 0 auto;
+}

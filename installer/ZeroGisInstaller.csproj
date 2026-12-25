@@ -10,9 +10,9 @@
     <AssemblyName>ZEROGIS-Setup</AssemblyName>
     <Product>ZEROGIS 安装程序</Product>
     <Description>ZEROGIS Windows 桌面空间工作站离线安装程序</Description>
-    <Version>3.8.0</Version>
-    <FileVersion>3.8.0.1221</FileVersion>
-    <AssemblyVersion>3.8.0.0</AssemblyVersion>
+    <Version>3.9.0</Version>
+    <FileVersion>3.9.0.1221</FileVersion>
+    <AssemblyVersion>3.9.0.0</AssemblyVersion>
     <ApplicationIcon>..\desktop\Assets\zerogis.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RootNamespace>ZeroGisInstaller</RootNamespace>

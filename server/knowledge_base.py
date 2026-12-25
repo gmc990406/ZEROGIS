@@ -51,13 +51,43 @@ def _load_json_entries(path: Path, tier: str) -> list[dict]:
         return []
 
 
-def _save_json_entries(path: Path, entries: list[dict]) -> None:
+def _mirror_golden_kb_path() -> Path | None:
+    """Return the paired dev<->release golden_kb.json path so golden updates never diverge."""
+    try:
+        if PROJECT_ROOT.name.lower() == "release":
+            cand = PROJECT_ROOT.parent / "knowledge" / "golden_kb.json"
+            if cand.parent.is_dir() and cand.resolve() != GOLDEN_KB_PATH.resolve():
+                return cand
+        else:
+            cand = PROJECT_ROOT / "release" / "knowledge" / "golden_kb.json"
+            if cand.parent.is_dir() and cand.resolve() != GOLDEN_KB_PATH.resolve():
+                return cand
+    except Exception:
+        pass
+    return None
+
+
+def _save_json_entries(path: Path, entries: list[dict], *, mirror_golden: bool = False) -> bool:
     path.parent.mkdir(parents=True, exist_ok=True)
     clean = [{k: v for k, v in it.items() if k != "tier"} for it in entries]
     payload = {"version": 1, "updatedAt": time.time(), "entries": clean}
+    text = json.dumps(payload, ensure_ascii=False, indent=2)
     tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.write_text(text, encoding="utf-8")
     tmp.replace(path)
+    mirrored = False
+    if mirror_golden:
+        mpath = _mirror_golden_kb_path()
+        if mpath is not None:
+            try:
+                mpath.parent.mkdir(parents=True, exist_ok=True)
+                mtmp = mpath.with_suffix(".json.tmp")
+                mtmp.write_text(text, encoding="utf-8")
+                mtmp.replace(mpath)
+                mirrored = True
+            except Exception:
+                mirrored = False
+    return mirrored
 
 
 def _fingerprint(module: str, kind: str, title: str) -> str:
@@ -259,9 +289,9 @@ def save_kb_entry(
             }
             entries.insert(0, rec)
             updated = False
-        _save_json_entries(target_path, entries)
+        mirrored = _save_json_entries(target_path, entries, mirror_golden=(sc == "golden"))
         rec["tier"] = sc
-        return {"ok": True, "updated": updated, "entry": rec, "totalInTier": len(entries)}
+        return {"ok": True, "updated": updated, "entry": rec, "totalInTier": len(entries), "syncedMirror": mirrored}
 
 
 def set_kb_status(entry_id: str, status: str = "archived", scope: str = "local") -> dict:
@@ -277,7 +307,7 @@ def set_kb_status(entry_id: str, status: str = "archived", scope: str = "local")
             raise KeyError(f"未找到知识库词条：{entry_id}")
         hit["status"] = st
         hit["updatedAt"] = time.time()
-        _save_json_entries(target_path, entries)
+        mirrored = _save_json_entries(target_path, entries, mirror_golden=(sc == "golden"))
         rec = dict(hit)
         rec["tier"] = sc
-        return {"ok": True, "entry": rec}
+        return {"ok": True, "entry": rec, "syncedMirror": mirrored}

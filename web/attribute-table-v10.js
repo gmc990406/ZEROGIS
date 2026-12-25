@@ -720,13 +720,13 @@ function markup(layer,data,filter){
   '<div class="gw-attr-count">'+range+(total===null?" · 总数未知":" · 共 "+formatted(total)+" 条")+'</div>'+
   '<strong class="gw-attr-selected-total"></strong><div class="gw-attr-selection-count"></div></div>'+
   '<div class="gw-page-actions">'+
-  '<button type="button" data-page="first" aria-label="首页" title="首页" '+(!state.page?'disabled':'')+'>«</button>'+
-  '<button type="button" data-page="prev" aria-label="上一页" title="上一页" '+(!state.page?'disabled':'')+'>‹</button>'+
+  '<button type="button" data-page="first" aria-label="首页" data-gw-tip-desc="首页" '+(!state.page?'disabled':'')+'>«</button>'+
+  '<button type="button" data-page="prev" aria-label="上一页" data-gw-tip-desc="上一页" '+(!state.page?'disabled':'')+'>‹</button>'+
   pageControl+
-  '<button type="button" data-page="next" aria-label="下一页" title="下一页" '+(!more?'disabled':'')+'>›</button>'+
-  '<button type="button" data-page="last" aria-label="末页" title="末页" '+(total===null||!more?'disabled':'')+'>»</button>'+
+  '<button type="button" data-page="next" aria-label="下一页" data-gw-tip-desc="下一页" '+(!more?'disabled':'')+'>›</button>'+
+  '<button type="button" data-page="last" aria-label="末页" data-gw-tip-desc="末页" '+(total===null||!more?'disabled':'')+'>»</button>'+
   '<label class="gw-page-size"><select data-page-size aria-label="每页显示条数">'+[50,100,200,500].map(v=>'<option value="'+v+'"'+(state.size===v?' selected':'')+'>'+v+' 条/页</option>').join("")+'</select></label>'+
-  '<button type="button" data-attr-selection-action="refresh" aria-label="刷新当前页" title="刷新当前页">↻</button></div></div>';
+  '<button type="button" data-attr-selection-action="refresh" aria-label="刷新当前页" data-gw-tip-desc="刷新当前页">↻</button></div></div>';
  const note=filter&&isRemote(layer)?'<div class="gw-table-note">当前筛选仅在这一页内生效，翻页可查看其他记录。</div>':"";
  const corrupt=data.encodingWarning?'<div class="gw-table-note gw-attr-warning">源数据中发现无法按 UTF-8 还原的属性字节，已替换异常文本；原始 GIS 文件未被修改。</div>':"";
  const prefs=presentation(layer),frozenSet=prefs.frozen,sortSpecs=prefs.sortSpecs;
@@ -744,13 +744,13 @@ function markup(layer,data,filter){
    const join=i?joinCols.get(col):null;
    const title=i?(join?"连接字段："+join.joinLayerName+"."+join.rawField:col):"原始 FID";
    const sortMeta=sortIndexMap.get(i?col:"__fid__");
-   const sortBadge=sortMeta?'<em class="gw-th-sort" title="'+(sortMeta.asc?"升序":"降序")+'">'+(sortMeta.asc?"▲":"▼")+(sortSpecs.length>1?(sortMeta.idx+1):"")+'</em>':"";
-   const freezeBadge=i&&frozenSet.has(col)?'<em class="gw-th-freeze-pin" title="已冻结列" aria-hidden="true">◆</em>':"";
+   const sortBadge=sortMeta?'<em class="gw-th-sort" data-gw-tip-desc="'+(sortMeta.asc?"升序":"降序")+'">'+(sortMeta.asc?"▲":"▼")+(sortSpecs.length>1?(sortMeta.idx+1):"")+'</em>':"";
+   const freezeBadge=i&&frozenSet.has(col)?'<em class="gw-th-freeze-pin" data-gw-tip-desc="已冻结列" aria-hidden="true">◆</em>':"";
    const thCls=[join?"gw-attr-join-col":"",freezeClass(i)].filter(Boolean).join(" ");
    const sortAria=sortMeta?.idx===0?' aria-sort="'+(sortMeta.asc?"ascending":"descending")+'"':"";
-   return '<th scope="col"'+(thCls?' class="'+thCls+'"':'')+' title="'+esc(title)+'" data-col-index="'+i+'"'+(i?' data-field="'+esc(col)+'"':'')+freezeStyle(i)+sortAria+'>'+
+   return '<th scope="col"'+(thCls?' class="'+thCls+'"':'')+' data-gw-tip-desc="'+esc(title)+'" data-col-index="'+i+'"'+(i?' data-field="'+esc(col)+'"':'')+freezeStyle(i)+sortAria+'>'+
     '<button type="button" class="gw-th-label" data-field-menu="'+(i?esc(col):"__fid__")+'" aria-haspopup="menu"><span>'+(i?esc(fieldLabel(col,layer)):"FID")+'</span>'+sortBadge+freezeBadge+'<i aria-hidden="true">⌄</i></button>'+
-    '<span class="gw-col-resize" title="拖动调整列宽" data-col-index="'+i+'"></span></th>';
+    '<span class="gw-col-resize" data-gw-tip-desc="拖动调整列宽" data-col-index="'+i+'"></span></th>';
   }).join("")+'</tr></thead>'+
   '<tbody>'+rows.map((row,i)=>{
    const fid=String(row.id),values=row.properties||{};
@@ -758,14 +758,14 @@ function markup(layer,data,filter){
    return '<tr data-feature="'+esc(fid)+'" '+(isRemote(layer)?'data-remote="true" ':'')+
     (fid===currentFid?'aria-current="true" ':'')+
     (!state.selectedOnly&&selection.has(fid)?'class="selected"':'')+'>'+
-    '<td tabindex="0" class="'+fidCls+'"'+freezeStyle(0)+' title="FID '+esc(fid)+' · 第 '+formatted(start+i+1)+' 条">'+esc(fid)+'</td>'+
+    '<td tabindex="0" class="'+fidCls+'"'+freezeStyle(0)+' data-gw-tip-desc="FID '+esc(fid)+' · 第 '+formatted(start+i+1)+' 条">'+esc(fid)+'</td>'+
     fields.map((f,fi)=>{const colIdx=fi+1;const join=joinCols.get(f);const v=join?window.GWTableRelations.joinedCellValue(layer,row,f):values[f];const content=cellText(v),option=settings?.get(f),decimal=option?.decimals;
      const decimalValue=Number.isInteger(decimal)&&(typeof v==="number"||
       typeof v==="string"&&/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(v))?Number(v):NaN;
      const painted=Number.isFinite(decimalValue)?decimalValue.toFixed(decimal):content;
      const cls=[join?"gw-attr-join-cell":"",(typeof v==="number"||Number.isFinite(decimalValue))?"gw-attr-number":"",freezeClass(colIdx)].filter(Boolean).join(" ");
      return '<td tabindex="0" data-field="'+esc(f)+'" '+(cls?'class="'+cls+'" ':'')+freezeStyle(colIdx)+
-      (join||option?.readonly?'aria-readonly="true" ':'')+'title="'+esc(content)+'">'+
+      (join||option?.readonly?'aria-readonly="true" ':'')+'data-gw-tip-desc="'+esc(content)+'">'+
       (v===null&&!join&&window.GWEditor?.sessionFor(layer)?'<span class="gw-editor-null">NULL</span>':esc(painted))+'</td>';}).join("")+'</tr>';
   }).join("")+(rows.length?"":'<tr class="gw-attr-empty"><td colspan="'+columns.length+'">'+
    (state.selectedOnly?"当前图层没有已选记录":filter?"没有符合筛选条件的记录":"没有记录")+'</td></tr>')+'</tbody></table>';
@@ -801,7 +801,7 @@ function patchJoinedCellsDOM(host=state.host?.isConnected?state.host:document.ge
   for(const td of tr.querySelectorAll("td.gw-attr-join-cell")){
    const v=window.GWTableRelations.joinedCellValue(layer,row,td.dataset.field);
    const txt=cellText(v);
-   td.textContent=txt;td.title=txt;
+   td.textContent=txt;td.setAttribute("data-gw-tip-desc",txt);
    td.classList.toggle("gw-attr-number",typeof v==="number"&&Number.isFinite(v));
   }
  }

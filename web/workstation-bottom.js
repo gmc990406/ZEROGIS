@@ -21,12 +21,12 @@
     el.className = "bottom-dock dynamic-results-dock";
     el.setAttribute("aria-label", "当前打开的 GIS 结果面板");
     el.innerHTML = [
-      '<div class="result-resize-grip" id="result-resize-grip" title="拖动调整结果面板高度"></div>',
+      '<div class="result-resize-grip" id="result-resize-grip" data-gw-tip-desc="拖动调整结果面板高度"></div>',
       '<div class="bottom-tabs">',
-      '<button type="button" data-bottom="attributes" title="当前图层属性表"><i data-icon="table-2"></i> 属性表 <span id="attribute-count">0</span></button>',
+      '<button type="button" data-bottom="attributes" data-gw-tip-desc="当前图层属性表"><i data-icon="table-2"></i> 属性表 <span id="attribute-count">0</span></button>',
       '',
       '<div class="bottom-spacer"></div>',
-      '<button type="button" class="result-close" id="bottom-close" aria-label="关闭并移除结果面板" title="关闭结果面板"><i data-icon="x"></i> 关闭</button>',
+      '<button type="button" class="result-close" id="bottom-close" aria-label="关闭并移除结果面板" data-gw-tip-desc="关闭结果面板"><i data-icon="x"></i> 关闭</button>',
       '</div>',
       '<div class="bottom-body" id="bottom-body">',
       '<div class="table-toolbar" id="result-table-toolbar">',
@@ -125,9 +125,16 @@
     return expanded;
   }
 
+  let lastDialogClosedAt = 0;
+  document.addEventListener("gw:dialog-closed", () => { lastDialogClosedAt = Date.now(); });
+
   document.addEventListener("keydown",e=>{
-    if(e.key==="Escape" && panel &&
-       !document.querySelector("#modal-scrim:not([hidden]),#command-scrim:not([hidden])"))close();
+    if(e.key!=="Escape" || e.defaultPrevented || !panel) return;
+    if(Date.now()-lastDialogClosedAt<150) return;
+    if(document.querySelector('#modal-scrim:not([hidden]),#command-scrim:not([hidden]),.gw-backdrop:not([hidden]),.gwx-backdrop:not([hidden]),.gw-symwb-backdrop:not([hidden]),.gw-layout-dialog-backdrop:not([hidden]),.zg-path-picker-backdrop:not([hidden]),.gw-crs-backdrop:not([hidden]),[role="dialog"]:not([hidden]),.gw-context-menu,.gw-dropdown-menu:not([hidden]),.b3-more-menu:not([hidden]),#b3-table-menu:not([hidden])')) return;
+    const active=document.activeElement;
+    if(active && (active.tagName==="INPUT" || active.tagName==="TEXTAREA" || active.tagName==="SELECT" || active.isContentEditable)) return;
+    close();
   });
 
   window.GeoWorkspaceBottom={

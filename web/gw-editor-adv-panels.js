@@ -490,7 +490,7 @@
           <span class="gw-efp-title">${esc(title)}</span>
           <span class="gw-efp-pill ${isLive ? "is-live" : ""}">${esc(pill)}</span>
           <div class="gw-efp-head-right">
-            <button type="button" class="gw-efp-icon-btn" data-adv-refresh title="刷新状态">${ICO.refresh}</button>
+            <button type="button" class="gw-efp-icon-btn" data-adv-refresh data-gw-tip-desc="刷新状态">${ICO.refresh}</button>
           </div>
         </div>
         <div class="gw-efp-body ${fixedBody ? "is-fixed-layout" : ""}">${bodyHtml}</div>
@@ -741,8 +741,8 @@
         <div class="gw-efp-card-head">
           <span class="gw-efp-opt-label">折点坐标</span>
           <div class="gw-eattr-nav" style="margin-left:auto;display:flex;gap:3px">
-            <button type="button" data-vtx-prev disabled title="上一个选中要素">‹</button>
-            <button type="button" data-vtx-next disabled title="下一个选中要素">›</button>
+            <button type="button" data-vtx-prev disabled data-gw-tip-desc="上一个选中要素">‹</button>
+            <button type="button" data-vtx-next disabled data-gw-tip-desc="下一个选中要素">›</button>
           </div>
         </div>
         <div class="gw-efp-pane-scroll" data-vtx-vlist></div>`;
@@ -760,8 +760,8 @@
         <span class="gw-efp-opt-label" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">FID ${esc(activeItem.fid)} · ${esc(activeItem.layer.name)}</span>
         <span class="gw-efp-geom-tag" style="margin-left:auto;flex:none">${vs.loading ? "加载中..." : `${totalVtx} 折点`}</span>
         <div class="gw-eattr-nav" style="display:flex;gap:3px;flex:none">
-          <button type="button" data-vtx-prev ${curIdx <= 0 ? "disabled" : ""} title="上一个选中要素">‹</button>
-          <button type="button" data-vtx-next ${curIdx >= flat.length - 1 ? "disabled" : ""} title="下一个选中要素">›</button>
+          <button type="button" data-vtx-prev ${curIdx <= 0 ? "disabled" : ""} data-gw-tip-desc="上一个选中要素">‹</button>
+          <button type="button" data-vtx-next ${curIdx >= flat.length - 1 ? "disabled" : ""} data-gw-tip-desc="下一个选中要素">›</button>
         </div>
       </div>
       <div class="gw-eattr-detail-body" data-vtx-vlist style="flex:1;min-height:0;overflow:auto;margin:0 -10px -9px;border-radius:0 0 8px 8px">
@@ -1158,7 +1158,7 @@
             ${flatTargets.slice(0, 120).map(item => {
               const active = item.key === rs.activeKey;
               return `
-                <div class="gw-efp-layer-item ${active ? "active" : ""}" data-rsh-target="${esc(item.key)}" title="单击平滑定位并设为修整目标">
+                <div class="gw-efp-layer-item ${active ? "active" : ""}" data-rsh-target="${esc(item.key)}" data-gw-tip-desc="单击平滑定位并设为修整目标">
                   <span class="gw-efp-layer-dot" style="background:${esc(item.layer.color || "#197cae")}"></span>
                   <span class="gw-efp-layer-name">FID ${esc(item.fid)} · ${esc(item.layer.name)}</span>
                   <span class="gw-efp-geom-tag">${item.layer.kind === "line" ? "线" : "面"}</span>
@@ -1463,7 +1463,7 @@
               <span>属性保留区</span>
               <span class="gw-mrg-keep-hint">拖入或双击下方卡片可切换保留对象</span>
             </div>
-            <div class="gw-efp-layer-item active" data-adv-merge-keep="${esc(mg.preserveFid)}" title="当前属性保留要素，单击定位">
+            <div class="gw-efp-layer-item active" data-adv-merge-keep="${esc(mg.preserveFid)}" data-gw-tip-desc="当前属性保留要素，单击定位">
               <span class="gw-efp-layer-dot" style="background:${esc(sel.layer.color || "#197cae")}"></span>
               <span class="gw-efp-layer-name">FID ${esc(mg.preserveFid)} · ${esc(sel.layer.name)}</span>
               <span class="gw-efp-geom-tag">属性保留</span>
@@ -1478,11 +1478,11 @@
       const featListHtml = activeFids.length
         ? `<div class="gw-efp-pane-scroll" data-mrg-list>
             ${listFids.map(fid => `
-              <div class="gw-efp-layer-item" draggable="${mg.mode === "existing" ? "true" : "false"}" data-adv-merge-keep="${esc(fid)}" title="${mg.mode === "existing" ? "拖动到上方「属性保留区」或双击加入属性保留区；单击平滑定位" : "单击平滑定位"}">
+              <div class="gw-efp-layer-item" draggable="${mg.mode === "existing" ? "true" : "false"}" data-adv-merge-keep="${esc(fid)}" data-gw-tip-desc="${mg.mode === "existing" ? "拖动到上方「属性保留区」或双击加入属性保留区；单击平滑定位" : "单击平滑定位"}">
                 ${mg.mode === "existing" ? '<span class="gw-mrg-drag-handle" aria-hidden="true">⋮⋮</span>' : ""}
                 <span class="gw-efp-layer-dot" style="background:${esc(sel.layer.color || "#197cae")}"></span>
                 <span class="gw-efp-layer-name">FID ${esc(fid)} · ${esc(sel.layer.name)}</span>
-                <button type="button" class="gw-efp-vis-btn" data-adv-merge-drop="${esc(fid)}" title="移出本次合并">×</button>
+                <button type="button" class="gw-efp-vis-btn" data-adv-merge-drop="${esc(fid)}" data-gw-tip-desc="移出本次合并">×</button>
               </div>`).join("")}
           </div>`
         : '<div class="gw-efp-pane-scroll" data-mrg-list></div>';
@@ -1505,7 +1505,7 @@
                         const curVal = Object.prototype.hasOwnProperty.call(mg.attrEdits, f.name) ? mg.attrEdits[f.name] : baseVal;
                         const label = f.alias && f.alias !== f.name ? f.alias : f.name;
                         return `<tr>
-                          <td class="gw-eattr-field-name" title="${esc(f.name)}">${esc(label)}</td>
+                          <td class="gw-eattr-field-name" data-gw-tip-desc="${esc(f.name)}">${esc(label)}</td>
                           <td style="padding:3px 6px"><input class="gw-eattr-inline-input" data-mrg-field="${esc(f.name)}" value="${esc(curVal)}" placeholder="${mg.mode === "new" ? "留空用默认值" : "空"}"></td>
                         </tr>`;
                       }).join("")}
@@ -1804,7 +1804,7 @@
       const targetListHtml = activeFids.length
         ? `<div class="gw-efp-pane-scroll">
             ${activeFids.slice(0, 120).map(fid => `
-              <div class="gw-efp-layer-item" data-div-target="${esc(fid)}" title="单击平滑定位">
+              <div class="gw-efp-layer-item" data-div-target="${esc(fid)}" data-gw-tip-desc="单击平滑定位">
                 <span class="gw-efp-layer-dot" style="background:${esc(sel.layer.color || "#197cae")}"></span>
                 <span class="gw-efp-layer-name">FID ${esc(fid)} · ${esc(sel.layer.name)}</span>
                 <span class="gw-efp-geom-tag">${sel.layer.kind === "line" ? "线" : "面"}</span>
@@ -1835,7 +1835,7 @@
                   const val = Object.prototype.hasOwnProperty.call(curEdits, f.name) ? curEdits[f.name] : baseVal;
                   const label = f.alias && f.alias !== f.name ? f.alias : f.name;
                   return `<tr>
-                    <td class="gw-eattr-field-name" title="${esc(f.name)}">${esc(label)}</td>
+                    <td class="gw-eattr-field-name" data-gw-tip-desc="${esc(f.name)}">${esc(label)}</td>
                     <td style="padding:3px 6px"><input class="gw-eattr-inline-input" data-div-field="${esc(f.name)}" value="${esc(val)}" placeholder="空"></td>
                   </tr>`;
                 }).join("")}
@@ -1852,7 +1852,7 @@
             ${keepParts.map(p => {
               const gIdx = flatParts.indexOf(p);
               return `
-                <div class="gw-efp-layer-item active" data-div-part="${gIdx}" title="保留原 FID ${esc(p.fid)} · 单击定位高亮">
+                <div class="gw-efp-layer-item active" data-div-part="${gIdx}" data-gw-tip-desc="保留原 FID ${esc(p.fid)} · 单击定位高亮">
                   <span class="gw-efp-layer-dot" style="background:${esc(p.color)}"></span>
                   <span class="gw-efp-layer-name">子块 #${gIdx + 1} · FID ${esc(p.fid)}（第 ${p.partIdx + 1} 段）</span>
                   <span class="gw-efp-geom-tag">原要素</span>
@@ -1863,11 +1863,11 @@
             ${newParts.map(p => {
               const gIdx = flatParts.indexOf(p);
               return `
-                <div class="gw-efp-layer-item ${gIdx === dv.activePartIdx ? "active" : ""}" draggable="true" data-div-part="${gIdx}" data-div-new-key="${esc(p.key)}" title="拖动到上方「原要素保留区」或双击切换为原要素；单击定位高亮">
+                <div class="gw-efp-layer-item ${gIdx === dv.activePartIdx ? "active" : ""}" draggable="true" data-div-part="${gIdx}" data-div-new-key="${esc(p.key)}" data-gw-tip-desc="拖动到上方「原要素保留区」或双击切换为原要素；单击定位高亮">
                   <span class="gw-mrg-drag-handle" aria-hidden="true">⋮⋮</span>
                   <span class="gw-efp-layer-dot" style="background:${esc(p.color)}"></span>
                   <span class="gw-efp-layer-name">子块 #${gIdx + 1} · FID ${esc(p.fid)}（第 ${p.partIdx + 1} 段）</span>
-                  <button type="button" class="gw-efp-btn sm" data-div-edit-part="${esc(p.key)}" title="修改此新建要素的字段属性" style="height:20px;padding:0 6px;font-size:10.5px">${p.editCount ? `属性(${p.editCount})` : "属性"}</button>
+                  <button type="button" class="gw-efp-btn sm" data-div-edit-part="${esc(p.key)}" data-gw-tip-desc="修改此新建要素的字段属性" style="height:20px;padding:0 6px;font-size:10.5px">${p.editCount ? `属性(${p.editCount})` : "属性"}</button>
                 </div>`;
             }).join("")}
           </div>`;
@@ -2183,7 +2183,7 @@
       const targetListHtml = targetItems.length
         ? `<div class="gw-efp-pane-scroll">
             ${targetItems.slice(0, 120).map(item => `
-              <div class="gw-efp-layer-item ${item.key === rp.activeKey ? "active" : ""}" data-rep-target="${esc(item.key)}" title="单击设为替换目标并平滑定位">
+              <div class="gw-efp-layer-item ${item.key === rp.activeKey ? "active" : ""}" data-rep-target="${esc(item.key)}" data-gw-tip-desc="单击设为替换目标并平滑定位">
                 <span class="gw-efp-layer-dot" style="background:${esc(item.layer.color || "#197cae")}"></span>
                 <span class="gw-efp-layer-name">FID ${esc(item.fid)} · ${esc(item.layer.name)}</span>
                 <span class="gw-efp-geom-tag">${item.key === rp.activeKey ? "目标" : (item.layer.kind === "point" ? "点" : item.layer.kind === "line" ? "线" : "面")}</span>
@@ -2553,10 +2553,10 @@
       const featListHtml = activeFids.length
         ? `<div class="gw-efp-pane-scroll">
             ${activeFids.slice(0, 120).map(fid => `
-              <div class="gw-efp-layer-item" data-mt-target="${esc(fid)}" title="单击平滑定位">
+              <div class="gw-efp-layer-item" data-mt-target="${esc(fid)}" data-gw-tip-desc="单击平滑定位">
                 <span class="gw-efp-layer-dot" style="background:${esc(sel.layer.color || "#197cae")}"></span>
                 <span class="gw-efp-layer-name">FID ${esc(fid)} · ${esc(sel.layer.name)}</span>
-                <button type="button" class="gw-efp-vis-btn" data-mt-drop="${esc(fid)}" title="移出本次移动">×</button>
+                <button type="button" class="gw-efp-vis-btn" data-mt-drop="${esc(fid)}" data-gw-tip-desc="移出本次移动">×</button>
               </div>`).join("")}
           </div>`
         : '<div class="gw-efp-pane-scroll"></div>';
@@ -2774,7 +2774,7 @@
       const inListHtml = inSel.length
         ? `<div class="gw-efp-pane-scroll">
             ${inSel.slice(0, 80).map(s => `
-              <div class="gw-efp-layer-item" data-align-loc="in:${esc(s.feature?.id)}" title="单击平滑定位">
+              <div class="gw-efp-layer-item" data-align-loc="in:${esc(s.feature?.id)}" data-gw-tip-desc="单击平滑定位">
                 <span class="gw-efp-layer-dot" style="background:${esc(inLayer.color || "#0ea5e9")}"></span>
                 <span class="gw-efp-layer-name">FID ${esc(s.feature?.id)} · ${esc(inLayer.name)}</span>
                 <span class="gw-efp-geom-tag">输入</span>
@@ -2785,7 +2785,7 @@
       const refListHtml = refSel.length
         ? `<div class="gw-efp-pane-scroll">
             ${refSel.slice(0, 80).map(s => `
-              <div class="gw-efp-layer-item" data-align-loc="ref:${esc(s.feature?.id)}" title="单击平滑定位">
+              <div class="gw-efp-layer-item" data-align-loc="ref:${esc(s.feature?.id)}" data-gw-tip-desc="单击平滑定位">
                 <span class="gw-efp-layer-dot" style="background:${esc(refLayer.color || "#10b981")}"></span>
                 <span class="gw-efp-layer-name">FID ${esc(s.feature?.id)} · ${esc(refLayer.name)}</span>
                 <span class="gw-efp-geom-tag">参考</span>
@@ -2994,7 +2994,7 @@
       const featListHtml = activeFids.length
         ? `<div class="gw-efp-pane-scroll">
             ${activeFids.slice(0, 120).map(fid => `
-              <div class="gw-efp-layer-item" data-tf-target="${esc(fid)}" title="单击平滑定位">
+              <div class="gw-efp-layer-item" data-tf-target="${esc(fid)}" data-gw-tip-desc="单击平滑定位">
                 <span class="gw-efp-layer-dot" style="background:${esc(sel.layer.color || "#197cae")}"></span>
                 <span class="gw-efp-layer-name">FID ${esc(fid)} · ${esc(sel.layer.name)}</span>
                 <span class="gw-efp-geom-tag">${sel.layer.kind === "point" ? "点" : sel.layer.kind === "line" ? "线" : "面"}</span>
@@ -3007,11 +3007,11 @@
               <thead><tr><th style="width:32px">#</th><th>源 → 目标</th><th style="width:52px">残差</th><th style="width:26px"></th></tr></thead>
               <tbody>
                 ${ds.links.map((lk, i) => `
-                  <tr class="${i === ds.activeLinkIdx ? "selected" : ""}" data-adv-cp-row="${i}" title="单击定位该控制链接">
+                  <tr class="${i === ds.activeLinkIdx ? "selected" : ""}" data-adv-cp-row="${i}" data-gw-tip-desc="单击定位该控制链接">
                     <td>${i + 1}</td>
                     <td style="font-size:10.5px;white-space:nowrap">${lk.src[0].toFixed(4)},${lk.src[1].toFixed(4)} → ${lk.dst[0].toFixed(4)},${lk.dst[1].toFixed(4)}</td>
                     <td>${ds.residuals[i] != null ? ds.residuals[i] + "m" : "—"}</td>
-                    <td style="padding:2px"><button type="button" class="gw-efp-vis-btn" data-adv-cp-del="${i}" title="删除链接">×</button></td>
+                    <td style="padding:2px"><button type="button" class="gw-efp-vis-btn" data-adv-cp-del="${i}" data-gw-tip-desc="删除链接">×</button></td>
                   </tr>`).join("")}
               </tbody>
             </table>

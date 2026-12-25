@@ -136,14 +136,14 @@
         <span>详情</span>
       </span>
       <div class="rdock-tabs" id="rdock-tabs" role="tablist" aria-label="已打开的右侧详情面板"></div>
-      <button type="button" class="rdock-menu-btn" id="rdock-menu-btn" title="切换已打开的详情面板" aria-label="切换已打开的详情面板" aria-haspopup="menu" aria-expanded="false">
+      <button type="button" class="rdock-menu-btn" id="rdock-menu-btn" aria-label="切换已打开的详情面板" data-gw-tip-title="切换详情面板" aria-label="切换已打开的详情面板" aria-haspopup="menu" aria-expanded="false">
         <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <div class="rdock-actions">
-        <button type="button" class="rdock-action-btn" id="right-collapse" title="隐藏右侧面板（保留状态并延迟释放资源）" aria-label="隐藏右侧面板">
+        <button type="button" class="rdock-action-btn" id="right-collapse" aria-label="隐藏右侧面板" data-gw-tip-title="隐藏右侧面板" data-gw-tip-desc="保留状态并延迟释放资源" aria-label="隐藏右侧面板">
           <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/><path d="m10 9 3 3-3 3"/></svg>
         </button>
-        <button type="button" class="rdock-action-btn rdock-close-all" id="right-close-all" title="关闭右侧面板（完全释放资源）" aria-label="关闭右侧面板并释放资源">
+        <button type="button" class="rdock-action-btn rdock-close-all" id="right-close-all" aria-label="关闭右侧面板" data-gw-tip-title="关闭右侧面板" data-gw-tip-desc="完全释放资源" aria-label="关闭右侧面板并释放资源">
           <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>

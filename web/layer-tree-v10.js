@@ -4,7 +4,67 @@
 const G=()=>window.GeoWorkspace,S=()=>G()?.state;
 const types=["graphics","vector","table","raster"],titles={graphics:"图形图层",vector:"矢量图层",table:"属性数据",raster:"栅格影像"};
 const foldedGroups=new Set();
+const expandedSymbols=new Set();
+const autoExpandedOnce=new Set();
 const folded=new Set(),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function hasSymbolSubtree(layer){
+ if(!layer||layer.kind==="table"||layer.kind==="raster")return false;
+ if(layer.categorized&&Array.isArray(layer.categorized.items)&&layer.categorized.items.length)return true;
+ if(layer.symbolIR&&Array.isArray(layer.symbolIR.layers)&&layer.symbolIR.layers.length)return true;
+ return false;
+}
+function renderLayerRowSwatch(layer){
+ const isCat=Boolean(layer.categorized&&Array.isArray(layer.categorized.items)&&layer.categorized.items.length);
+ if(isCat){
+  const cs=layer.categorized.items.slice(0,4).map(it=>it.color||"#94a3b8");
+  while(cs.length<4)cs.push(cs[cs.length-1]||"#cbd5e1");
+  return '<span class="layer-symbol gw-sym-multi" data-gw-tip-desc="多分类符号（点击左侧三角展开查看全部）" style="display:inline-grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px;padding:1px;background:rgba(15,23,42,0.12);border-radius:3px;width:16px;height:16px;flex:0 0 auto;">'+
+   cs.map(c=>'<i style="display:block;border-radius:1px;background:'+esc(c)+'"></i>').join("")+
+  '</span>';
+ }
+ if(layer.symbolIR?.layers?.length&&window.GWDecor07?.renderSwatchDataUrl){
+  const symFillOp=Number.isFinite(layer.symbolFillOpacity)?layer.symbolFillOpacity:1;
+  const effOp=Number.isFinite(layer.opacity)?layer.opacity*symFillOp:0.7;
+  const url=window.GWDecor07.renderSwatchDataUrl(layer.symbolIR,layer.kind||"polygon",20,14,layer.color||"",effOp);
+  if(url){
+   return '<img class="layer-symbol gw-sym-img" src="'+url+'" alt="" data-gw-tip-desc="'+esc(layer.symbolName||"SLYR 符号")+'" style="width:20px;height:14px;flex:0 0 auto;border-radius:2px;display:block;"/>';
+  }
+ }
+ return '<span class="layer-symbol" data-gw-tip-desc="矢量符号"></span>';
+}
+function renderSymbolSubtree(layer){
+ const isCat=Boolean(layer.categorized&&Array.isArray(layer.categorized.items)&&layer.categorized.items.length);
+ if(isCat){
+  const items=layer.categorized.items.slice(0,64);
+  const field=layer.categorized.field||"";
+  const header='<div class="gw-layer-sym-head">分类字段：<b>'+esc(field)+'</b> · '+items.length+' 类</div>';
+  const rows=items.map(it=>{
+   const val=String(it.value??"");
+   const ir=layer.categorizedSymbols?.[val]||null;
+   let swatch="";
+   if(ir?.layers?.length&&window.GWDecor07?.renderSwatchDataUrl){
+    const url=window.GWDecor07.renderSwatchDataUrl(ir,layer.kind||"polygon",26,15,it.color||"#cbd5e1",0.62);
+    if(url)swatch='<img class="gw-layer-sym-swatch" src="'+url+'" alt=""/>';
+   }
+   if(!swatch){
+    swatch='<span class="gw-layer-sym-chip" style="background:'+esc(it.color||"#94a3b8")+'"></span>';
+   }
+   const label=it.label||val;
+   const showCode=it.label&&it.label!==val?'<code class="gw-layer-sym-code">'+esc(val)+'</code>':"";
+   return '<div class="gw-layer-sym-item" data-sym-layer="'+esc(layer.id)+'" title="'+esc(label+' ('+val+')')+'">'+swatch+'<span class="gw-layer-sym-name">'+esc(label)+'</span>'+showCode+'</div>';
+  }).join("");
+  return '<div class="gw-layer-sym-tree" data-sym-tree="'+esc(layer.id)+'">'+header+rows+'</div>';
+ }
+ if(layer.symbolIR?.layers?.length){
+  const symFillOp=Number.isFinite(layer.symbolFillOpacity)?layer.symbolFillOpacity:1;
+  const effOp=Number.isFinite(layer.opacity)?layer.opacity*symFillOp:0.7;
+  const url=window.GWDecor07?.renderSwatchDataUrl?.(layer.symbolIR,layer.kind||"polygon",26,15,layer.color||"",effOp)||"";
+  const swatch=url?'<img class="gw-layer-sym-swatch" src="'+url+'" alt=""/>':'<span class="gw-layer-sym-chip" style="background:'+esc(layer.color||"#94a3b8")+'"></span>';
+  const label=layer.symbolName||"当前符号";
+  return '<div class="gw-layer-sym-tree" data-sym-tree="'+esc(layer.id)+'"><div class="gw-layer-sym-item" data-sym-layer="'+esc(layer.id)+'">'+swatch+'<span class="gw-layer-sym-name">'+esc(label)+'</span></div></div>';
+ }
+ return "";
+}
 const category=l=>l?.graphicsStorage?"graphics":l?.kind==="table"?"table":l?.kind==="raster"?"raster":"vector";
 const groupPath=l=>Array.isArray(l?.groupPath)?l.groupPath.map(x=>String(x||"").trim()).filter(Boolean).join("/"):String(l?.groupPath||"");
 let moving=null;
@@ -55,7 +115,7 @@ function render(){
    function heading(path){
     const key=path.join("/");if(emitted.has(key))return "";emitted.add(key);
     const count=targetLayers.filter(l=>groupPath(l)===key||groupPath(l).startsWith(key+"/")).length;
-    return '<button type="button" class="gw-layer-group" data-layer-group="'+esc(key)+'" data-layer-class="'+type+'" aria-label="选择分组 '+esc(key)+'" title="单击选择完整分组；双击展开或折叠"><span aria-hidden="true">▦</span><b>'+esc(path.join(" / "))+'</b><small>'+count+'</small></button>';
+    return '<button type="button" class="gw-layer-group" data-layer-group="'+esc(key)+'" data-layer-class="'+type+'" aria-label="选择分组 '+esc(key)+'" data-gw-tip-desc="单击选择完整分组；双击展开或折叠"><span aria-hidden="true">▦</span><b>'+esc(path.join(" / "))+'</b><small>'+count+'</small></button>';
    }
    function card(layer){
     const vector=type==="vector"||type==="graphics",count=layer.features?.length||0;
@@ -65,14 +125,26 @@ function render(){
      layer.stream?("已显示 "+count.toLocaleString()+" / "+(Number.isFinite(layer.sourceCount)?layer.sourceCount.toLocaleString():"未知")):count.toLocaleString()+" 条";
     const more=type==="table"?"table-2":"maximize",path=groupPath(layer),checked=isLayerVisible(layer);
     const visControl=type==="table"
-     ?'<span class="layer-table-badge" aria-hidden="true" title="纯属性表（无地图几何）" style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;font-size:11px;color:var(--gw-muted,#64748b);flex:0 0 auto;">▦</span>'
+     ?'<span class="layer-table-badge" aria-hidden="true" data-gw-tip-desc="纯属性表（无地图几何）" style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;font-size:11px;color:var(--gw-muted,#64748b);flex:0 0 auto;">▦</span>'
      :'<input type="checkbox" class="layer-check" aria-label="图层显隐" '+(checked?'checked':'')+'>';
- return '<div class="layer-row'+(st.layer?.id===layer.id?' active':'')+'" data-layer="'+esc(layer.id)+'" data-kind="'+esc(layer.kind)+'" data-layer-class="'+type+'" data-group-path="'+esc(path)+'" style="--layer-color:'+esc(layer.color||"#88a4ba")+'">'+
+    const canExpandSym=vector&&hasSymbolSubtree(layer);
+    if(canExpandSym&&layer.categorized?.items?.length&&!autoExpandedOnce.has(layer.id)){
+     autoExpandedOnce.add(layer.id);
+     expandedSymbols.add(layer.id);
+    }
+    const symOpen=canExpandSym&&expandedSymbols.has(layer.id);
+    const symToggle=canExpandSym
+     ?'<button type="button" class="gw-layer-sym-toggle'+(symOpen?' is-open':'')+'" data-sym-toggle="'+esc(layer.id)+'" aria-expanded="'+symOpen+'" aria-label="展开或折叠图层符号" data-gw-tip-desc="'+(symOpen?'折叠符号图例':'展开查看具体符号')+'">'+(symOpen?'▾':'▸')+'</button>'
+     :(vector?'<span class="gw-layer-sym-spacer" aria-hidden="true"></span>':'');
+    const symBadge=layer.categorized?.items?.length?' · '+layer.categorized.items.length+'类符号':'';
+    const subTree=symOpen?renderSymbolSubtree(layer):'';
+ return '<div class="layer-row'+(st.layer?.id===layer.id?' active':'')+(symOpen?' has-sym-open':'')+'" data-layer="'+esc(layer.id)+'" data-kind="'+esc(layer.kind)+'" data-layer-class="'+type+'" data-group-path="'+esc(path)+'" style="--layer-color:'+esc(layer.color||"#88a4ba")+'">'+
+    symToggle+
     visControl+
-    '<button type="button" class="gw-layer-grip" aria-label="拖动排序 '+esc(layer.name)+'" title="拖动改变显示优先级，或用上下方向键">⠿</button>'+
-    (vector?'<span class="layer-symbol" title="矢量符号"></span>':'')+
-    '<span class="layer-info"><b title="'+esc(layer.name)+'">'+esc(layer.name)+'</b><small>'+detail+(type==="graphics"?"":" · "+(type==="raster"?"栅格":type==="table"?"属性表":layer.kind==="line"?"线":layer.kind==="point"?"点":"面"))+'</small></span>'+
-    '<button type="button" class="layer-more" aria-label="'+(type==="table"?"打开属性表":"缩放到图层")+'" title="'+(type==="table"?"打开属性表":"缩放到图层")+'"><i data-icon="'+more+'"></i></button></div>';
+    '<button type="button" class="gw-layer-grip" aria-label="拖动排序 '+esc(layer.name)+'" data-gw-tip-desc="拖动改变显示优先级，或用上下方向键">⠿</button>'+
+    (vector?renderLayerRowSwatch(layer):'')+
+    '<span class="layer-info"><b data-gw-tip-desc="'+esc(layer.name)+'">'+esc(layer.name)+'</b><small>'+detail+(type==="graphics"?"":" · "+(type==="raster"?"栅格":type==="table"?"属性表":layer.kind==="line"?"线":layer.kind==="point"?"点":"面"))+symBadge+'</small></span>'+
+    '<button type="button" class="layer-more" aria-label="'+(type==="table"?"打开属性表":"缩放到图层")+'" data-gw-tip-desc="'+(type==="table"?"打开属性表":"缩放到图层")+'"><i data-icon="'+more+'"></i></button></div>'+subTree;
    }
    function children(parent){
     const key=parent.join("/");
@@ -105,6 +177,15 @@ function wire(){
  const node=document.getElementById("layer-list");if(!node)return;
  // Capture category and grip clicks so the default active-layer click doesn't run.
  node.addEventListener("click",e=>{
+  const symToggle=e.target.closest("[data-sym-toggle]");
+  if(symToggle){e.preventDefault();e.stopImmediatePropagation();const lid=symToggle.dataset.symToggle;
+   if(expandedSymbols.has(lid))expandedSymbols.delete(lid);else expandedSymbols.add(lid);render();return;}
+  const symItem=e.target.closest("[data-sym-layer]");
+  if(symItem){e.stopImmediatePropagation();const lid=symItem.dataset.symLayer;
+   const st=S(),lyr=st?.layers?.find(x=>x.id===lid);
+   if(lyr){st.layer=lyr;G()?.refresh?.();}
+   if(e.target.closest(".gw-layer-sym-swatch,.gw-layer-sym-chip"))window.GWSymbolWorkbench?.open?.();
+   return;}
   const head=e.target.closest("[data-layer-category]");
   if(head){e.stopImmediatePropagation();const key=head.dataset.layerCategory;
    if(folded.has(key))folded.delete(key);else folded.add(key);render();}
@@ -205,8 +286,8 @@ root.innerHTML=
  '<div class="gw-cat-toolbar">'+
   '<div class="gw-cat-toolbar-row">'+
    '<input id="gw-cat-search" class="gw-cat-search" type="search" placeholder="筛选目录树中的文件夹/数据库/图层…" aria-label="筛选目录">'+
-   '<button type="button" class="gw-cat-tbtn" id="gw-cat-new-btn" title="新建本地数据库或矢量文件">＋ 新建</button>'+
-   '<button type="button" class="gw-cat-tbtn" id="gw-cat-refresh-btn" title="刷新目录树">↻</button>'+
+   '<button type="button" class="gw-cat-tbtn" id="gw-cat-new-btn" data-gw-tip-desc="新建本地数据库或矢量文件">＋ 新建</button>'+
+   '<button type="button" class="gw-cat-tbtn" id="gw-cat-refresh-btn" data-gw-tip-desc="刷新目录树" aria-label="刷新目录树">↻</button>'+
   '</div>'+
   '<div class="gw-cat-toolbar-row">'+
    '<button type="button" class="gw-cat-tbtn" style="flex:1" data-command="adddata">添加数据</button>'+
@@ -409,7 +490,7 @@ function renderNodeHtml(node,depth){
  const titleAttr=node.path?(node.layer?`${node.path} | ${node.layer}`:node.path):node.name;
  let html=
   `<div class="gw-cat-node${node.kind==="section"?" is-section":""}${selectedKey===node.key?" is-selected":""}" `+
-  `style="--depth:${depth}" data-cat-key="${esc(node.key)}" title="${esc(titleAttr)}" role="treeitem" aria-expanded="${node.expandable?String(isOpen):"false"}">`+
+  `style="--depth:${depth}" data-cat-key="${esc(node.key)}" data-gw-tip-desc="${esc(titleAttr)}" role="treeitem" aria-expanded="${node.expandable?String(isOpen):"false"}">`+
   `<span class="gw-cat-arrow${node.expandable?(isOpen?" is-open":""):" is-leaf"}" data-cat-toggle="${esc(node.key)}">▸</span>`+
   `<span class="gw-cat-ico">${nodeIcon(node)}</span>`+
   `<span class="gw-cat-label">${esc(node.name)}</span>`+

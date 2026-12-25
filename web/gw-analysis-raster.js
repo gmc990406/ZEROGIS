@@ -333,6 +333,7 @@
   if (activeDialog) {
    activeDialog.remove();
    activeDialog = null;
+  document.dispatchEvent(new CustomEvent("gw:dialog-closed"));
   }
  }
 
@@ -414,7 +415,7 @@
        <div class="gwx-header-sub">${esc(meta.subtitle)}</div>
       </div>
      </div>
-     <button type="button" class="gwx-close" title="关闭">✕</button>
+     <button type="button" class="gwx-close" data-gw-tip-desc="关闭">✕</button>
     </div>
     <div class="gwx-body"></div>
     <div class="gwx-status" style="display:none"></div>
@@ -1043,7 +1044,7 @@
   closeBtn.addEventListener("click", () => { stopPolling(); closeActiveDialog(); });
   const onKeyDown = e => {
    if (e.key === "Escape" && activeDialog === backdrop && !state.running && !document.querySelector(".zg-path-picker-backdrop,.gw-crs-backdrop")) {
-    stopPolling(); closeActiveDialog(); document.removeEventListener("keydown", onKeyDown);
+    e.preventDefault(); stopPolling(); closeActiveDialog(); document.removeEventListener("keydown", onKeyDown);
    }
   };
   document.addEventListener("keydown", onKeyDown);

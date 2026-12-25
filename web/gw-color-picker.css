@@ -297,7 +297,7 @@
 /* Floating Popover wrapper for unified <input type="color"> interception */
 .gw-cp-popover {
   position: fixed;
-  z-index: 10050;
+  z-index: var(--zg-z-popover, 25000);
   width: 252px;
   padding: 10px;
   border-radius: 10px;

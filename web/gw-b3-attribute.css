@@ -108,27 +108,38 @@ background:transparent;color:var(--b3-ink);font-size:11px;text-align:left;cursor
 .b3-close-tab svg{width:12px;height:12px}
 .b3-dock #b3-table-name{min-width:26px;width:26px;padding:2px;display:grid;place-items:center;margin-left:4px}
 .b3-tabbar .b3-dock-button,.b3-tabbar #bottom-close{display:grid;place-items:center;padding:4px 6px;min-width:26px}
-.b3-workbar{justify-content:space-between;gap:6px 8px;flex-wrap:wrap;padding:5px 8px 5px 12px;background:var(--gw-panel)}
-.b3-work-main{flex-wrap:wrap}
-.b3-workbar button{display:inline-flex;align-items:center;gap:4px;min-height:26px;font-size:12px;padding:2px 5px}
+.b3-workbar{justify-content:space-between;gap:6px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:4px 8px 4px 10px;background:var(--gw-panel)}
+.b3-workbar::-webkit-scrollbar{display:none}
+.b3-work-main{flex-wrap:nowrap;flex:0 1 auto;min-width:0}
+.b3-workbar button{display:inline-flex;align-items:center;gap:4px;min-height:26px;font-size:12px;padding:2px 6px;white-space:nowrap;flex-shrink:0}
 .b3-workbar button:disabled{opacity:.55;cursor:default}
 .b3-workbar button:disabled:hover{background:transparent;color:var(--gw-subtext)}
-.b3-record-scope{padding:2px;border:1px solid var(--gw-line);background:var(--gw-panel-hi);border-radius:4px;gap:2px}
-.b3-record-scope button{min-height:22px}
+.b3-record-scope{padding:2px;border:1px solid var(--gw-line);background:var(--gw-panel-hi);border-radius:4px;gap:2px;flex-shrink:0}
+.b3-record-scope button{min-height:22px;padding:1px 6px}
 .b3-record-scope button[aria-pressed="true"]{background:var(--gw-panel);color:var(--gw-attr-selection-counter);border-color:var(--gw-line);font-weight:700}
-.b3-command-group{padding-left:6px;border-left:1px solid var(--gw-line);margin-left:2px}
+.b3-command-group{padding-left:6px;border-left:1px solid var(--gw-line);margin-left:2px;flex-shrink:0}
 #b3-fields{border-color:var(--gw-line)}
-.b3-work-end{margin-left:auto}
-.b3-work-end .b3-icon-button{width:27px;min-width:27px;height:26px;background:transparent;border-color:transparent;padding:0}
-.b3-work-end #b3-more-trigger{width:auto;padding:0 5px;border-color:var(--gw-line)}
-.b3-find-box{height:27px;display:flex;align-items:center;gap:4px;width:160px;padding:0 6px;border:1px solid var(--gw-line);border-radius:4px;background:var(--gw-input);color:var(--gw-subtext)}
+.b3-work-end{margin-left:auto;flex-shrink:0}
+.b3-work-end .b3-icon-button{width:26px;min-width:26px;height:26px;background:transparent;border-color:transparent;padding:0;justify-content:center}
+.b3-work-end #b3-more-trigger{width:auto;padding:0 6px;border-color:var(--gw-line)}
+.b3-find-box{height:26px;display:flex;align-items:center;gap:4px;width:152px;padding:0 6px;border:1px solid var(--gw-line);border-radius:4px;background:var(--gw-input);color:var(--gw-subtext);flex-shrink:0}
 #b3-find{border:0!important;background:transparent!important;min-width:0;width:100%;height:100%;padding:0;color:var(--gw-text)!important;font-size:12px}
 .b3-find-box:focus-within{outline:2px solid var(--gw-attr-focus)}
 #b3-find-status,.b3-more-entry small{font-size:10px;white-space:nowrap;color:var(--gw-subtext)}
 .b3-dock.gw-attr-dock-expanded{height:100%!important;max-height:none!important}
 .center-work:has(.gw-attr-dock-expanded)>.map-stage{display:none}
-@container (max-width:920px){.b3-workbar .b3-work-end{margin-left:0}}
-@container (max-width:660px){
+@container (max-width:1240px){
+ .b3-workbar{gap:4px;padding:4px 6px 4px 8px}
+ .b3-workbar button{padding:2px 5px}
+ .b3-command-group{padding-left:4px;margin-left:1px}
+ .b3-workbar .b3-command-group button:is([data-attr-selection-action="locate"],[data-attr-selection-action="switch-selection"],[data-attr-selection-action="clear"]) span{display:none}
+ .b3-find-box{width:132px}
+}
+@container (max-width:1020px){
  .b3-workbar .b3-command-group button:is([data-attr-selection-action],[data-b3-pending]) span{display:none}
- .b3-find-box{width:130px}
+ .b3-find-box{width:120px}
+}
+@container (max-width:720px){
+ .b3-record-scope button{padding:1px 4px;font-size:11px}
+ .b3-find-box{width:96px}
 }

@@ -125,6 +125,7 @@ function pump(){
 GL.addProtocol("gw",(p,c)=>{
  const pre="gw://"+location.host;
  if(!p.url.startsWith(pre+"/api/gis-v2/tiles/"))return Promise.reject(Error("非法GIS瓦片URL"));
+ if(p.url.includes("gw_empty=1"))return Promise.resolve({data:new ArrayBuffer(0)});
  return requestTile(location.origin+p.url.slice(pre.length),c.signal);
 });
 GL.addProtocol("gwraster",async(p,c)=>{
@@ -250,24 +251,40 @@ clearLayers(){for(const x of this.arr)x.remove();this.arr=[];return this;}
 _mount(){this.arr.forEach(x=>x.addTo(this.map));}_unmount(){this.arr.forEach(x=>x.remove());}
 eachLayer(fn){this.arr.forEach(fn);}getBounds(){const b=new Bounds();this.arr.forEach(x=>b.extend(x.getBounds()));return b;}
 bringToFront(){this.arr.forEach(x=>x.bringToFront());return this;}}
-class Native extends Base{constructor(layer,data){super();this.layer=layer;this.source=data;this.id="native-"+layer.id.replace(/[^\w-]/g,"_");this.names=[];this.selected=new Set();this.paintedSelection=new Set();this.paintColor=layer.color;this.selectionRefresh=()=>this.paintSelection();}
+class Native extends Base{constructor(layer,data){super();this.layer=layer;this.source=data;this.id="native-"+layer.id.replace(/[^\w-]/g,"_");this.names=[];this.selected=new Set();this.paintedSelection=new Set();this.paintColor=layer.fillColor||layer.color;this.strokePaintColor=layer.strokeColor||layer.color;this.selectionRefresh=()=>this.paintSelection();}
 getBounds(){const b=this.source.layer.bounds;return Array.isArray(b)&&b.length===4?new Bounds([b[1],b[0]],[b[3],b[2]]):new Bounds();}
+_tileUrl(src){
+ const cnt=Number(src?.layer?.featureCount??this.layer?.sourceCount??this.layer?.count);
+ const empty=Number.isFinite(cnt)&&cnt<=0&&!this.layer?.graphicsStorage;
+ const base="gw://"+location.host+src.tileTemplate;
+ return empty?(base+(base.includes("?")?"&gw_empty=1":"?gw_empty=1")):base;
+}
+_sourceSpec(src){
+ const spec={type:"vector",tiles:[this._tileUrl(src)],minzoom:0,maxzoom:22};
+ const b=src?.layer?.bounds;
+ if(Array.isArray(b)&&b.length===4&&b.every(Number.isFinite)&&b[0]<b[2]&&b[1]<b[3]){
+  spec.bounds=[Math.max(-180,b[0]),Math.max(-85.0511,b[1]),Math.min(180,b[2]),Math.min(85.0511,b[3])];
+ }
+ return spec;
+}
 _mount(){const m=this.map?.raw;this.map?._readyDo(()=>{if(this.map?.raw!==m||m.getSource(this.id))return;const src=this.source;
-m.addSource(this.id,{type:"vector",tiles:["gw://"+location.host+src.tileTemplate],minzoom:0,maxzoom:22});
+const spec=this._sourceSpec(src);this._lastTileUrl=spec.tiles[0];
+m.addSource(this.id,spec);
 const base={source:this.id,"source-layer":"cadastre",minzoom:0};
  const opacity=Number.isFinite(this.layer.opacity)?Math.max(0,Math.min(1,this.layer.opacity)):.2;
  const width=Number.isFinite(this.layer.weight)?Math.max(.25,Math.min(16,this.layer.weight)):1.4;
  const radius=Number.isFinite(this.layer.radius)?Math.max(1,Math.min(30,this.layer.radius)):5.5;
 const defs=[];
 const highlight=["case",["boolean",["feature-state","selected"],false],"#ffba30",this.paintColor];
+const strokeHighlight=["case",["boolean",["feature-state","selected"],false],"#ffba30",this.strokePaintColor||this.paintColor];
 if(this.layer.graphicsStorage){
  const geometry=kind=>["==",["geometry-type"],kind];
  defs.push({id:this.id+"-fill",type:"fill",...base,filter:geometry("Polygon"),paint:{"fill-color":highlight,"fill-opacity":opacity}},
-  {id:this.id+"-line",type:"line",...base,filter:["in",["geometry-type"],["literal",["LineString","Polygon"]]],paint:{"line-color":highlight,"line-width":width}},
+  {id:this.id+"-line",type:"line",...base,filter:["in",["geometry-type"],["literal",["LineString","Polygon"]]],paint:{"line-color":strokeHighlight,"line-width":width}},
   {id:this.id+"-circle",type:"circle",...base,filter:geometry("Point"),paint:{"circle-color":highlight,"circle-radius":radius}});
 }
-else if(src.layer.kind==="polygon")defs.push({id:this.id+"-fill",type:"fill",...base,paint:{"fill-color":highlight,"fill-opacity":opacity}},{id:this.id+"-line",type:"line",...base,paint:{"line-color":highlight,"line-width":width}});
-else if(src.layer.kind==="line")defs.push({id:this.id+"-line",type:"line",...base,paint:{"line-color":highlight,"line-width":width,"line-opacity":opacity}});
+else if(src.layer.kind==="polygon")defs.push({id:this.id+"-fill",type:"fill",...base,paint:{"fill-color":highlight,"fill-opacity":opacity}},{id:this.id+"-line",type:"line",...base,paint:{"line-color":strokeHighlight,"line-width":width}});
+else if(src.layer.kind==="line")defs.push({id:this.id+"-line",type:"line",...base,paint:{"line-color":strokeHighlight,"line-width":width,"line-opacity":opacity}});
 else defs.push({id:this.id+"-circle",type:"circle",...base,paint:{"circle-color":highlight,"circle-radius":radius,"circle-opacity":opacity}});
  for(const d of defs){m.addLayer(d);this.names.push(d.id);}
   this.paintSelection();
@@ -279,29 +296,34 @@ _unmount(){const m=this.map?.raw;if(!m)return;
  this.map.clearTileFailures?.(this.id);
  for(const n of this.names)if(m.getLayer(n))m.removeLayer(n);this.names=[];
  window.GWDecor07?.dispose?.(this);if(m.getSource(this.id))m.removeSource(this.id);}
-bringToFront(){const m=this.map?.raw;if(m)for(const n of [...this.names,this.id+"-marker"])if(m.getLayer(n))m.moveLayer(n);return this;}
+bringToFront(){const m=this.map?.raw;if(m){const ordered=[];for(const n of this.names){ordered.push(n);if(n.endsWith("-fill"))ordered.push(this.id+"-pat");}ordered.push(this.id+"-marker");for(const n of ordered)if(m.getLayer(n))m.moveLayer(n);}return this;}
 setStyle(o){
  super.setStyle(o);
- if(typeof o.color==="string")this.layer.color=o.color;
- if(typeof o.color==="string"||Array.isArray(o.color))this.paintColor=o.color;
- const nextOpacity=o.fillOpacity??o.opacity;
- if(nextOpacity!=null)this.layer.opacity=nextOpacity;
-  if(typeof o.weight==="number")this.layer.weight=o.weight;
-  if(typeof o.radius==="number")this.layer.radius=o.radius;
+ const fillCol=o.fillColor??o.color;
+ const strokeCol=o.color??o.fillColor;
+ if(typeof fillCol==="string")this.layer.color=fillCol;
+ if(typeof fillCol==="string"||Array.isArray(fillCol))this.paintColor=fillCol;
+ if(typeof strokeCol==="string"||Array.isArray(strokeCol))this.strokePaintColor=strokeCol;
+ const fillOp=o.fillOpacity??o.opacity;
+ const lineOp=o.opacity??o.fillOpacity;
+ if(fillOp!=null&&this.layer.symbolFillOpacity===undefined)this.layer.opacity=fillOp;
+ if(typeof o.weight==="number")this.layer.weight=o.weight;
+ if(typeof o.radius==="number")this.layer.radius=o.radius;
  const m=this.map?.raw;
  if(m)for(const n of this.names){
   const type=m.getLayer(n)?.type;
   const prop=type==="fill"?"fill-color":type==="line"?"line-color":"circle-color";
+  const targetColor=type==="line"?(this.strokePaintColor||this.paintColor):this.paintColor;
   m.setPaintProperty(n,prop,n.endsWith("-overview")?this.layer.color:
-    ["case",["boolean",["feature-state","selected"],false],"#ffba30",this.paintColor]);
-  if(type==="fill"&&nextOpacity!=null)m.setPaintProperty(n,"fill-opacity",nextOpacity);
-  if(type==="line"&&this.source.layer.kind==="line"&&nextOpacity!=null)m.setPaintProperty(n,"line-opacity",nextOpacity);
-  if(type==="circle"&&!n.endsWith("-overview")&&nextOpacity!=null)m.setPaintProperty(n,"circle-opacity",nextOpacity);
+    ["case",["boolean",["feature-state","selected"],false],"#ffba30",targetColor]);
+  if(type==="fill"&&fillOp!=null)m.setPaintProperty(n,"fill-opacity",fillOp);
+  if(type==="line"&&lineOp!=null)m.setPaintProperty(n,"line-opacity",lineOp);
+  if(type==="circle"&&!n.endsWith("-overview")&&fillOp!=null)m.setPaintProperty(n,"circle-opacity",fillOp);
   if(type==="line"&&o.weight!=null)m.setPaintProperty(n,"line-width",o.weight);
-   if(type==="circle"&&o.radius!=null)m.setPaintProperty(n,"circle-radius",o.radius);
-  }
-  window.GWDecor07?.apply?.(this.layer,this);
-  return this;
+  if(type==="circle"&&o.radius!=null)m.setPaintProperty(n,"circle-radius",o.radius);
+ }
+ window.GWDecor07?.apply?.(this.layer,this);
+ return this;
 }
  updateRegistration(next){
   if(!next||typeof next.tileTemplate!=="string"||!next.id)throw Error("非法原生样式注册结果");
@@ -314,7 +336,8 @@ setStyle(o){
    if(active){
     if(reuse){
      active.clearTileFailures?.(this.id);
-     if(next.tileTemplate!==previous.tileTemplate)vector.setTiles(["gw://"+location.host+next.tileTemplate]);
+     const nextTileUrl=this._tileUrl(next);
+     if(nextTileUrl!==this._lastTileUrl){this._lastTileUrl=nextTileUrl;vector.setTiles([nextTileUrl]);}
      this.paintSelection(true);
      window.GWDecor07?.apply?.(this.layer,this);
     }else this._mount();

@@ -791,3 +791,265 @@ def export_layout(payload: dict[str, Any], default_output_dir: str | Path) -> di
         "primaryFile": str(atlas_dir) if (atlas_mode and fmt in ("png", "jpg", "svg")) else (written_files[0] if written_files else ""),
         "bytes": total_bytes,
     }
+
+
+def extract_raw_vector_features(
+    source_path: str,
+    source_layer: str = "",
+    bounds: list[float] | tuple[float, ...] | None = None,
+    field: str = "",
+    max_features: int = 120000,
+) -> dict[str, Any]:
+    """Extract UNSIMPLIFIED original vector geometries in EPSG:3857 clipped to WGS84 bounds
+    directly via local GDAL ogr2ogr for true high-DPI (300/600 DPI) cartographic export."""
+    import json
+    import subprocess
+    import gdal_bridge
+
+    src = str(source_path or "").strip()
+    if not src:
+        raise ValueError("缺少数据源路径")
+    if not gdal_bridge.available():
+        raise ValueError("本机 GDAL 引擎不可用")
+    if not isinstance(bounds, (list, tuple)) or len(bounds) != 4:
+        raise ValueError("缺少有效的地图框地理范围 bounds")
+    west, south, east, north = [float(v) for v in bounds]
+    if not (math.isfinite(west) and math.isfinite(south) and math.isfinite(east) and math.isfinite(north)):
+        raise ValueError("地图框地理范围包含无效数值")
+    if east <= west or north <= south:
+        raise ValueError("地图框地理范围无效")
+
+    # Small margin (~1%) so polygons straddling the map frame border are never clipped prematurely
+    pad_x = max(1e-5, (east - west) * 0.015)
+    pad_y = max(1e-5, (north - south) * 0.015)
+    args = [
+        str(gdal_bridge.GDAL_BIN / "ogr2ogr.exe"),
+        "-f", "GeoJSONSeq",
+        "/vsistdout/",
+        src,
+    ]
+    lyr = str(source_layer or "").strip()
+    if lyr:
+        args.append(lyr)
+    args.extend([
+        "-spat",
+        f"{west - pad_x:.8f}",
+        f"{south - pad_y:.8f}",
+        f"{east + pad_x:.8f}",
+        f"{north + pad_y:.8f}",
+        "-spat_srs", "EPSG:4326",
+        "-t_srs", "EPSG:4326",
+        "-lco", "COORDINATE_PRECISION=7",
+    ])
+    fld = str(field or "").strip()
+    extra_fields = []
+    if isinstance(field, (list, tuple)):
+        extra_fields = [str(x).strip() for x in field if str(x).strip()]
+        fld = extra_fields[0] if extra_fields else ""
+    elif "," in fld:
+        extra_fields = [x.strip() for x in fld.split(",") if x.strip()]
+        fld = extra_fields[0] if extra_fields else ""
+    if extra_fields:
+        args.extend(["-select", ",".join(extra_fields)])
+    elif fld:
+        args.extend(["-select", fld])
+    else:
+        args.extend(["-select", ""])
+
+    MERC_MAX = 20037508.342789244
+    DEG_TO_RAD = math.pi / 180.0
+    LNG_SCALE = MERC_MAX / 180.0
+    LAT_SCALE = MERC_MAX / math.pi
+
+    def _to_merc_pt(pt: Any) -> list[float]:
+        lng = float(pt[0])
+        lat = max(-85.05112878, min(85.05112878, float(pt[1])))
+        return [
+            round(lng * LNG_SCALE, 2),
+            round(math.log(math.tan(math.pi * 0.25 + lat * DEG_TO_RAD * 0.5)) * LAT_SCALE, 2),
+        ]
+
+    def _to_merc_geom(g: dict[str, Any]) -> dict[str, Any] | None:
+        gt = g.get("type")
+        c = g.get("coordinates")
+        if not gt or c is None:
+            return None
+        if gt == "Polygon":
+            return {"type": gt, "coordinates": [[_to_merc_pt(p) for p in ring] for ring in c]}
+        if gt == "MultiPolygon":
+            return {"type": gt, "coordinates": [[[_to_merc_pt(p) for p in ring] for ring in poly] for poly in c]}
+        if gt == "LineString":
+            return {"type": gt, "coordinates": [_to_merc_pt(p) for p in c]}
+        if gt == "MultiLineString":
+            return {"type": gt, "coordinates": [[_to_merc_pt(p) for p in line] for line in c]}
+        if gt == "Point":
+            return {"type": gt, "coordinates": _to_merc_pt(c)}
+        if gt == "MultiPoint":
+            return {"type": gt, "coordinates": [_to_merc_pt(p) for p in c]}
+        return None
+
+    proc = subprocess.Popen(
+        args,
+        env=gdal_bridge.environment(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    features: list[dict[str, Any]] = []
+    truncated = False
+    cap = max(1000, min(250000, int(max_features or 120000)))
+    try:
+        assert proc.stdout is not None
+        for raw_line in proc.stdout:
+            line = raw_line.strip()
+            if not line:
+                continue
+            if line.startswith(b""):
+                line = line[1:].strip()
+            if not line:
+                continue
+            try:
+                feat = json.loads(line.decode("utf-8", errors="ignore"))
+            except Exception:
+                continue
+            geom = feat.get("geometry")
+            if not geom or not geom.get("type"):
+                continue
+            props = feat.get("properties") or {}
+            val = ""
+            if fld:
+                raw_v = props.get(fld)
+                if raw_v is None:
+                    # Case-insensitive fallback
+                    fld_cf = fld.casefold()
+                    for k, v in props.items():
+                        if str(k).casefold() == fld_cf:
+                            raw_v = v
+                            break
+                if raw_v is not None:
+                    val = str(raw_v)
+            merc_geom = _to_merc_geom(geom)
+            if not merc_geom:
+                continue
+            if extra_fields:
+                features.append({"v": val, "p": props, "g": merc_geom})
+            else:
+                features.append({"v": val, "g": merc_geom})
+            if len(features) >= cap:
+                truncated = True
+                proc.terminate()
+                break
+        _, err_bytes = proc.communicate(timeout=30)
+        if not truncated and proc.returncode not in (0, None):
+            err_msg = (err_bytes or b"").decode("utf-8", errors="ignore").strip()
+            raise ValueError(f"原始矢量提取失败: {err_msg[:260]}")
+    finally:
+        if proc.poll() is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+    return {
+        "ok": True,
+        "count": len(features),
+        "truncated": truncated,
+        "crs": "EPSG:3857",
+        "features": features,
+    }
+
+
+def get_visible_legend_values(
+    source_path: str,
+    source_layer: str,
+    bounds_wgs84: list[float],
+    field: str,
+    max_scan: int = 80000,
+) -> dict[str, Any]:
+    """Return distinct attribute values (and counts) intersecting a MapFrame's WGS84 bbox."""
+    import json
+    import subprocess
+    import gdal_bridge
+
+    src = str(source_path or "").strip()
+    fld = str(field or "").strip()
+    if not src or not Path(src).exists():
+        raise ValueError("矢量数据源路径不存在")
+    if not fld:
+        raise ValueError("缺少分类字段名")
+    if not isinstance(bounds_wgs84, (list, tuple)) or len(bounds_wgs84) != 4:
+        raise ValueError("无效的地图框范围")
+    west, south, east, north = [float(x) for x in bounds_wgs84]
+    ogr2ogr = gdal_bridge.GDAL_BIN / "ogr2ogr.exe"
+    if not ogr2ogr or not Path(ogr2ogr).exists():
+        raise ValueError("未找到内置 GDAL ogr2ogr 工具")
+
+    args = [
+        str(ogr2ogr),
+        "-f", "GeoJSONSeq",
+        "/vsistdout/",
+        src,
+    ]
+    lyr = str(source_layer or "").strip()
+    if lyr:
+        args.append(lyr)
+    args.extend([
+        "-spat", f"{west:.8f}", f"{south:.8f}", f"{east:.8f}", f"{north:.8f}",
+        "-spat_srs", "EPSG:4326",
+        "-select", fld,
+        "-nlt", "NONE",
+    ])
+    proc = subprocess.Popen(
+        args,
+        env=gdal_bridge.environment(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    counts: dict[str, int] = {}
+    scanned = 0
+    cap = max(1000, min(250000, int(max_scan or 80000)))
+    fld_cf = fld.casefold()
+    try:
+        assert proc.stdout is not None
+        for raw_line in proc.stdout:
+            line = raw_line.strip()
+            if not line:
+                continue
+            if line.startswith(b"\x1e"):
+                line = line[1:].strip()
+            if not line:
+                continue
+            try:
+                feat = json.loads(line.decode("utf-8", errors="ignore"))
+            except Exception:
+                continue
+            props = feat.get("properties") or {}
+            raw_v = props.get(fld)
+            if raw_v is None:
+                for k, v in props.items():
+                    if str(k).casefold() == fld_cf:
+                        raw_v = v
+                        break
+            if raw_v is not None:
+                sv = str(raw_v).strip()
+                if sv:
+                    counts[sv] = counts.get(sv, 0) + 1
+            scanned += 1
+            if scanned >= cap:
+                proc.terminate()
+                break
+        proc.communicate(timeout=20)
+    finally:
+        if proc.poll() is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+    ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    return {
+        "ok": True,
+        "field": fld,
+        "scanned": scanned,
+        "values": [k for k, _ in ordered],
+        "counts": dict(ordered),
+    }

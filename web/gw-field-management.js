@@ -292,7 +292,7 @@ function open({layer,getSession,isCurrent,submit}){
   find("[data-fields]").innerHTML=rows.map(row=>'<tr data-field-row="'+row.id+'" tabindex="'+(row.id===first?0:-1)+
    '" aria-selected="'+(row.id===draft.selected)+'"'+(row.removed?' class="is-deleted"':'')+'>'+
    [row.name||"未命名字段",label(row),tr[row.type]||row.type,row.width||"—",row.type==="Real"?row.precision:"—",
-    row.nullable?"是":"否",row.display.hidden?"否":"是",stateOf(row)].map(value=>'<td title="'+text(value)+'">'+text(value)+'</td>').join("")+'</tr>').join("")||
+    row.nullable?"是":"否",row.display.hidden?"否":"是",stateOf(row)].map(value=>'<td data-gw-tip-desc="'+text(value)+'">'+text(value)+'</td>').join("")+'</tr>').join("")||
     '<tr><td colspan="8">没有匹配的字段</td></tr>';
   find(".gw-field-count").textContent="显示 "+rows.length+" / "+draft.rows.length+" 个字段";
   find("[data-action=sort]").parentElement.setAttribute("aria-sort",sort===1?"ascending":sort===-1?"descending":"none");

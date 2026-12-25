@@ -1028,7 +1028,7 @@ function ensureIdentifyWindow(){
    '<div class="gw-identify-card gw-identify-scope-card"><label for="gw-identify-scope">识别范围</label><select id="gw-identify-scope" aria-label="识别范围"></select></div>'+
    '<div class="gw-identify-split" id="gw-identify-split">'+
     '<section class="gw-identify-card gw-identify-panel gw-identify-panel-top" id="gw-identify-result-panel"><header class="gw-identify-section-head"><span>命中要素</span><span class="gw-identify-badge" id="gw-identify-result-count">等待识别</span></header><div class="gw-identify-tree" id="gw-identify-tree" role="tree" aria-label="识别结果"></div></section>'+
-    '<div class="gw-identify-splitter" id="gw-identify-splitter" role="separator" aria-orientation="horizontal" title="拖动调整区域高度"></div>'+
+    '<div class="gw-identify-splitter" id="gw-identify-splitter" role="separator" aria-orientation="horizontal" data-gw-tip-desc="拖动调整区域高度"></div>'+
     '<section class="gw-identify-card gw-identify-panel gw-identify-panel-bottom" id="gw-identify-field-panel"><header class="gw-identify-section-head"><span>属性信息</span><span class="gw-identify-badge" id="gw-identify-field-count">0 个字段</span></header><div class="gw-identify-table-wrap"><table class="gw-identify-table" aria-label="识别字段"><thead><tr><th>字段</th><th>值</th></tr></thead><tbody id="gw-identify-fields-body"></tbody></table></div></section>'+
    '</div>'+
    '<footer class="gw-identify-card gw-identify-foot"><div class="gw-identify-coord" id="gw-identify-coord">位置：—</div><div class="gw-identify-status" id="gw-identify-status">点击地图查看要素信息</div></footer>'+
@@ -1131,7 +1131,11 @@ function byAttribute(preferredLayer=null){
  const state=s(),layers=state?.layers.filter(l=>l.kind!=="raster"&&l.kind!=="table")||[];
  if(!layers.length)return g().toast("请先加载矢量图层",true);
   // Native MVT layers use the separate read-only OGRSQL/FID search endpoint.
- const initial=layers.includes(preferredLayer)?preferredLayer:layers.includes(state.layer)?state.layer:layers[0];
+  const isNonEmptyLayer=l=>{
+   const c=Number.isFinite(l?.sourceCount)?l.sourceCount:(Number.isFinite(l?.featureCount)?l.featureCount:(l?.features?.length||0));
+   return c>0;
+  };
+ const initial=layers.includes(preferredLayer)?preferredLayer:(layers.includes(state.layer)&&isNonEmptyLayer(state.layer)?state.layer:(layers.find(isNonEmptyLayer)||(layers.includes(state.layer)?state.layer:layers[0])));
  const form=overlay("按属性选择",'<p class="gw-hint">按参考工作站的选择语义，可指定图层、字段、比较方式以及与现有选中集的合并模式。</p>'+
  '<div class="gw-grid2"><label class="gw-field">选择图层<select id="gw-query-layer">'+layers.map(l=>'<option value="'+esc(l.id)+'"'+(l===initial?' selected':'')+'>'+esc(l.name)+'</option>').join("")+'</select></label>'+
  '<label class="gw-field">字段<select id="gw-query-field"></select></label>'+
@@ -1205,21 +1209,37 @@ function byAttribute(preferredLayer=null){
  const fillFields=async()=>{
   const layer=layers.find(l=>l.id===$("gw-query-layer").value)||initial;
   const ticket=++fieldQueryTicket;
+  const selEl=$("gw-query-field");
   let fields=[...new Set(layer.features.flatMap(f=>Object.keys(f.properties||{})))];
-  if(layer.nativeMvt){
-   $("gw-query-field").replaceChildren();
+  if(!fields.length&&Array.isArray(layer.fields)&&layer.fields.length){
+   fields=layer.fields.map(x=>typeof x==="string"?x:x?.name).filter(Boolean);
+  }
+  if(layer.nativeMvt&&!fields.length){
+   selEl.replaceChildren();
+   const loadingOpt=document.createElement("option");
+   loadingOpt.value="";loadingOpt.disabled=true;loadingOpt.selected=true;loadingOpt.textContent="正在读取字段…";
+   selEl.append(loadingOpt);
    try{
     const meta=await api("/api/catalog/describe",{method:"POST",
       data:{path:layer.sourcePath,layer:layer.sourceLayer}});
     if(ticket!==fieldQueryTicket||$("gw-query-layer")?.value!==layer.id)return;
-    fields=(meta.layers?.[0]?.fields||[]).map(x=>x.name);
+    const metaLayer=(meta.layers||[]).find(x=>x.name===layer.sourceLayer)||meta.layers?.[0];
+    const rawFields=metaLayer?.fields||[];
+    fields=rawFields.map(x=>x.name).filter(Boolean);
+    if(fields.length&&(!Array.isArray(layer.fields)||!layer.fields.length))layer.fields=rawFields;
    }catch(error){
     if(ticket!==fieldQueryTicket)return;
     g().toast("读取图层字段失败："+error.message,true);
    }
   }
-  $("gw-query-field").replaceChildren();
-  fields.forEach(field=>{const opt=document.createElement("option");opt.value=field;opt.textContent=field;$("gw-query-field").append(opt);});
+  selEl.replaceChildren();
+  if(!fields.length){
+   const emptyOpt=document.createElement("option");
+   emptyOpt.value="";emptyOpt.disabled=true;emptyOpt.selected=true;emptyOpt.textContent="（该图层无可用属性字段）";
+   selEl.append(emptyOpt);
+   return;
+  }
+  fields.forEach(field=>{const opt=document.createElement("option");opt.value=field;opt.textContent=field;selEl.append(opt);});
  };
  const refreshQueryStatus=()=>{
   const opEl=$("gw-query-op"),opVal=opEl?.value||"contains",noVal=["empty","notempty","is_null","is_not_null"].includes(opVal);
@@ -1289,9 +1309,10 @@ async function byLocation(preferredLayer=null){
    g().toast(items.length?"空间选择："+items.length+" 条匹配，当前选中 "+selected.length+" 条":"没有匹配到任何要素，请调整空间条件后重试（当前选中 "+selected.length+" 条）",!items.length);
   }catch(ex){g().toast(ex.message,true);}
  }}]);
- const initialTarget=preferredLayer||(layers.includes(s()?.layer)?s().layer:layers[0]);
+ const nonEmptyLoc=l=>(Number.isFinite(l?.sourceCount)?l.sourceCount:(Number.isFinite(l?.featureCount)?l.featureCount:(l?.features?.length||0)))>0;
+ const initialTarget=preferredLayer||(layers.includes(s()?.layer)&&nonEmptyLoc(s().layer)?s().layer:(layers.find(nonEmptyLoc)||(layers.includes(s()?.layer)?s().layer:layers[0])));
  if($("gw-spatial-target")&&initialTarget)$("gw-spatial-target").value=initialTarget.id;
- if(layers.length>1){$("gw-spatial-ref").value=(layers.find(l=>l!==initialTarget)||layers[0]).id;}
+ if(layers.length>1){$("gw-spatial-ref").value=(layers.find(l=>l!==initialTarget&&nonEmptyLoc(l))||layers.find(l=>l!==initialTarget)||layers[0]).id;}
  const refreshSpatialStatus=()=>{
   const t=layers.find(l=>l.id===$("gw-spatial-target")?.value)||initialTarget;
   const r=layers.find(l=>l.id===$("gw-spatial-ref")?.value)||layers[0];
@@ -1684,6 +1705,7 @@ function editMarker(id){
  window.GWInteraction?.dialogOpened("markerManage");shell.querySelector("#gw-marker-name")?.focus();
 }
 function symbolLibrary(){
+  if(window.GWSymbolWorkbench?.open)return window.GWSymbolWorkbench.open();
   if(window.GWStyle07?.open)return window.GWStyle07.open();
   if(window.GWSymbology?.open)return window.GWSymbology.open();
  if(!s()?.layers.length)return g().toast("先加载图层",true);

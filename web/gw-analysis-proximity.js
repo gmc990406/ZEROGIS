@@ -219,6 +219,7 @@
   activeBackdrop = null;
   node.remove();
   window.GWInteraction?.dialogClosed?.();
+  document.dispatchEvent(new CustomEvent("gw:dialog-closed"));
  }
 
  function openDialog(mode) {
@@ -235,8 +236,9 @@
   closeActiveDialog();
   window.GWInteraction?.dialogOpened?.(meta.cmdId);
 
-  const activeLayer = g()?.state?.layers?.find(l => l.id === g()?.state?.activeId && !l.missing && l.kind !== "raster" && l.sourcePath) || layers[0];
-  const defaultTarget = layers.find(l => l.id !== activeLayer.id) || activeLayer;
+  const curActiveId = g()?.state?.layer?.id || g()?.state?.activeId;
+  const activeLayer = layers.find(l => l.id === curActiveId) || layers.find(l => Number(l.count ?? l.featureCount ?? l.sourceCount ?? 0) > 0) || layers[0];
+  const defaultTarget = layers.find(l => l.id !== activeLayer.id && Number(l.count ?? l.featureCount ?? l.sourceCount ?? 0) > 0) || layers.find(l => l.id !== activeLayer.id) || activeLayer;
 
   const state = {
    mode,
@@ -307,7 +309,7 @@
        <div class="gw-extract-subtitle">${esc(meta.subtitle)}</div>
       </div>
      </div>
-     <button type="button" class="gw-x" data-act="close" title="关闭">✕</button>
+     <button type="button" class="gw-x" data-act="close" data-gw-tip-desc="关闭">✕</button>
     </div>
     <div class="gw-dialog-body gw-extract-body" data-slot="body"></div>
     <div class="gw-dialog-foot gw-extract-foot">
@@ -371,7 +373,7 @@
     const typeText = f.typeName || f.type || "";
     return `<button type="button" class="gw-field-list-row" data-insert-key="${esc(key)}" data-insert-val="${esc(`"${f.name}"`)}">
      <span class="gw-extract-uv-dot" aria-hidden="true"></span>
-     <span class="gw-field-list-name" title="${esc(f.name)}">${esc(f.name)}</span>
+     <span class="gw-field-list-name" data-gw-tip-desc="${esc(f.name)}">${esc(f.name)}</span>
      ${typeText ? `<span class="gw-field-list-type">${esc(typeText)}</span>` : ""}
     </button>`;
    }).join("");
@@ -401,7 +403,7 @@
     const typeText = f.typeName || f.type || "";
     return `<label class="gw-field-list-row ${checked ? "is-checked" : ""}">
      <input type="checkbox" data-copy-cb="1" data-field-name="${esc(f.name)}" ${checked ? "checked" : ""} />
-     <span class="gw-field-list-name" title="${esc(f.name)}">${esc(f.name)}</span>
+     <span class="gw-field-list-name" data-gw-tip-desc="${esc(f.name)}">${esc(f.name)}</span>
      ${typeText ? `<span class="gw-field-list-type">${esc(typeText)}</span>` : ""}
     </label>`;
    }).join("");
@@ -844,7 +846,7 @@
       <label class="gw-field">
        <span>输出文件路径</span>
        <div class="gw-path-row">
-        <input type="text" data-bind="outputPath" value="${esc(state.outputPath)}" title="${esc(state.outputPath)}" placeholder="选择或输入输出文件绝对路径" />
+        <input type="text" data-bind="outputPath" value="${esc(state.outputPath)}" data-gw-tip-desc="${esc(state.outputPath)}" placeholder="选择或输入输出文件绝对路径" />
         <button type="button" class="gw-btn gw-extract-path-btn" data-act="pick-output">浏览…</button>
        </div>
       </label>
@@ -854,7 +856,7 @@
         <label class="gw-field">
          <span>未匹配要素输出路径</span>
          <div class="gw-path-row">
-          <input type="text" data-bind="unmatchedPath" value="${esc(state.unmatchedPath)}" title="${esc(state.unmatchedPath)}" placeholder="留空则不导出未匹配要素" />
+          <input type="text" data-bind="unmatchedPath" value="${esc(state.unmatchedPath)}" data-gw-tip-desc="${esc(state.unmatchedPath)}" placeholder="留空则不导出未匹配要素" />
           <button type="button" class="gw-btn gw-extract-path-btn" data-act="pick-unmatched">浏览…</button>
          </div>
         </label>
@@ -1045,11 +1047,11 @@
    });
    bodyEl.querySelector('[data-bind="outputPath"]')?.addEventListener("input", e => {
     state.outputPath = e.target.value;
-    e.target.title = state.outputPath;
+    e.target.setAttribute("data-gw-tip-desc", state.outputPath || "");
    });
    bodyEl.querySelector('[data-bind="unmatchedPath"]')?.addEventListener("input", e => {
     state.unmatchedPath = e.target.value;
-    e.target.title = state.unmatchedPath;
+    e.target.setAttribute("data-gw-tip-desc", state.unmatchedPath || "");
    });
    bodyEl.querySelector('[data-bind="overwrite"]')?.addEventListener("change", e => { state.overwrite = e.target.checked; });
    bodyEl.querySelector('[data-act="pick-output"]')?.addEventListener("click", async () => {

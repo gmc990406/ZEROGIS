@@ -528,7 +528,7 @@
     let left = rect.left;
     let top = rect.bottom + 6;
     if (left + pr.width > window.innerWidth - 10) left = Math.max(10, window.innerWidth - pr.width - 10);
-    if (top + pr.height > window.innerHeight - 10) top = Math.max(10, rect.top - pr.height - 6);
+    if (top + pr.height > window.innerHeight - 10) top = Math.max(10, Math.min(rect.top - pr.height - 6, window.innerHeight - pr.height - 10));
     pop.style.left = `${Math.round(left)}px`;
     pop.style.top = `${Math.round(top)}px`;
   }

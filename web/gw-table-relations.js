@@ -397,8 +397,8 @@ async function openAddRelateDialog(current=window.GWAttributeTable?.activeLayer?
   <div class="gw-rel-form" data-rel-kind="relate">
    <div class="gw-field"><span>关联方向</span>
     <div class="gw-rel-dir-group" role="radiogroup">
-     <label title="当前图层（${esc(current.name)}）作为主表 → 关联目标"><input type="radio" name="gw-rel-dir" value="current_parent" checked/><span>当前图层（${esc(current.name)}）为主表 →</span></label>
-     <label title="关联图层作为主表 → 当前图层（${esc(current.name)}）"><input type="radio" name="gw-rel-dir" value="other_parent"/><span>关联目标为主表 → 当前图层</span></label>
+     <label data-gw-tip-desc="当前图层（${esc(current.name)}）作为主表 → 关联目标"><input type="radio" name="gw-rel-dir" value="current_parent" checked/><span>当前图层（${esc(current.name)}）为主表 →</span></label>
+     <label data-gw-tip-desc="关联图层作为主表 → 当前图层（${esc(current.name)}）"><input type="radio" name="gw-rel-dir" value="other_parent"/><span>关联目标为主表 → 当前图层</span></label>
     </div>
    </div>
    <div class="gw-grid2">

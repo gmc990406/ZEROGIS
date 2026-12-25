@@ -688,15 +688,15 @@
 
     bar.innerHTML = `
       <span class="gw-series-bar-tag">地图系列预览</span>
-      <button type="button" data-sp="first" title="第一页"${cur <= 0 ? " disabled" : ""}>⏮</button>
-      <button type="button" data-sp="prev" title="上一页 (PageUp)"${cur <= 0 ? " disabled" : ""}>◀</button>
+      <button type="button" data-sp="first" data-gw-tip-desc="第一页"${cur <= 0 ? " disabled" : ""}>⏮</button>
+      <button type="button" data-sp="prev" data-gw-tip-desc="上一页 (PageUp)"${cur <= 0 ? " disabled" : ""}>◀</button>
       <select class="gw-series-bar-sel" data-sp="jump"${!items.length ? " disabled" : ""}>${opts}</select>
-      <button type="button" data-sp="next" title="下一页 (PageDown)"${cur >= items.length - 1 ? " disabled" : ""}>▶</button>
-      <button type="button" data-sp="last" title="最后一页"${cur >= items.length - 1 ? " disabled" : ""}>⏭</button>
+      <button type="button" data-sp="next" data-gw-tip-desc="下一页 (PageDown)"${cur >= items.length - 1 ? " disabled" : ""}>▶</button>
+      <button type="button" data-sp="last" data-gw-tip-desc="最后一页"${cur >= items.length - 1 ? " disabled" : ""}>⏭</button>
       <span class="gw-series-bar-sep"></span>
       <button type="button" data-sp="config">设置</button>
       <button type="button" class="is-accent" data-sp="export"${!items.length ? " disabled" : ""}>导出地图册</button>
-      <button type="button" data-sp="close" title="退出预览">✕</button>
+      <button type="button" data-sp="close" data-gw-tip-desc="退出预览">✕</button>
     `;
 
     bar.querySelector('[data-sp="first"]')?.addEventListener("click", () => applySeriesIndex(layout, 0));

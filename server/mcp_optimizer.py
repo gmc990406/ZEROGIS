@@ -239,7 +239,30 @@ def render_recipe_steps(recipe: dict[str, Any], params: dict[str, Any] | None = 
     return _subst(recipe.get("steps") or [])
 
 
-def record_telemetry(tool_name: str, dur_ms: int, ok: bool, selector: str = "", error_hint: str = "") -> None:
+_HEAVY_LATENCY_TOOLS = {
+    "gis_agent_deliver_and_verify",
+    "gis_agent_prepare_context",
+    "gis_dialog_action",
+    "gis_add_local_data",
+    "gis_dev_ui_audit",
+    "gis_recipe_run",
+}
+_EXPECTED_GUARD_MARKERS = (
+    "HUMAN_ONLY_CONTROL",
+    "仅开发模式下允许",
+    "禁止 AI 修改执行节奏",
+    "人工治理",
+)
+
+
+def record_telemetry(
+    tool_name: str,
+    dur_ms: int,
+    ok: bool,
+    selector: str = "",
+    error_hint: str = "",
+    approval_status: str = "",
+) -> None:
     with _LOCK:
         tel = _load_json(_telemetry_file(), {"tools": {}, "friction": [], "updatedAt": 0})
         if not isinstance(tel, dict):
@@ -253,7 +276,14 @@ def record_telemetry(tool_name: str, dur_ms: int, ok: bool, selector: str = "", 
         rec["avgMs"] = round(rec["totalMs"] / max(1, rec["calls"]))
         rec["maxMs"] = max(int(rec.get("maxMs", 0)), int(dur_ms))
 
-        if (not ok) or dur_ms >= 3500:
+        hint_str = str(error_hint or "")
+        is_expected_guard = (
+            str(approval_status or "") == "blocked_policy"
+            or any(m in hint_str for m in _EXPECTED_GUARD_MARKERS)
+        )
+        slow_threshold = 12000 if tool_name in _HEAVY_LATENCY_TOOLS else 3500
+        is_slow = dur_ms >= slow_threshold
+        if ((not ok) and (not is_expected_guard)) or is_slow:
             fr = tel.setdefault("friction", [])
             fr.insert(0, scrub_pii({
                 "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -261,7 +291,7 @@ def record_telemetry(tool_name: str, dur_ms: int, ok: bool, selector: str = "", 
                 "durMs": int(dur_ms),
                 "ok": bool(ok),
                 "selector": str(selector or "")[:120],
-                "hint": str(error_hint or ("耗时过长" if dur_ms >= 3500 else "调用失败"))[:180],
+                "hint": str(hint_str or (f"耗时过长(≥{slow_threshold}ms)" if is_slow else "调用失败"))[:180],
             }))
             del fr[40:]
 
@@ -391,3 +421,246 @@ def get_optimizer_summary() -> dict[str, Any]:
         "topSelectorHints": [{"key": k, "hits": v.get("hits", 0), "avgMs": v.get("avgMs", 0)} for k, v in sorted((hints or {}).items(), key=lambda kv: -int((kv[1] or {}).get("hits", 0)))[:8]],
         "recipes": recipes,
     }
+
+
+# ── Stage 0: MCP Self-Knowledge, Code Drift & Controlled Self-Upgrade Engine ──
+
+_SERVER_DIR = Path(__file__).resolve().parent
+_PROJECT_ROOT = _SERVER_DIR.parent
+_WATCHED_MODULES = (
+    "server/mcp_gateway.py",
+    "server/mcp_daemon.py",
+    "server/mcp_optimizer.py",
+    "server/dev_agent.py",
+    "server/symbol_library.py",
+    "server/app.py",
+)
+_MANAGED_UPGRADE_FILES = (
+    "server/mcp_gateway.py",
+    "server/mcp_daemon.py",
+    "server/mcp_optimizer.py",
+    "server/dev_agent.py",
+    "web/gw-ai-console.js",
+    "skills/gw-mcp-protocol.md",
+)
+
+
+def _file_sha256(fp: Path) -> str:
+    try:
+        return hashlib.sha256(fp.read_bytes()).hexdigest()
+    except Exception:
+        return ""
+
+
+def _capture_boot_hashes() -> dict[str, str]:
+    out: dict[str, str] = {}
+    for rel in _WATCHED_MODULES:
+        fp = _PROJECT_ROOT / rel
+        if fp.exists():
+            out[rel] = _file_sha256(fp)
+    return out
+
+
+_BOOT_MODULE_HASHES: dict[str, str] = _capture_boot_hashes()
+_BOOT_TIME: float = time.time()
+
+
+def check_code_drift() -> dict[str, Any]:
+    drifted: list[dict[str, str]] = []
+    checked = 0
+    for rel, boot_hash in _BOOT_MODULE_HASHES.items():
+        fp = _PROJECT_ROOT / rel
+        cur_hash = _file_sha256(fp) if fp.exists() else ""
+        checked += 1
+        if cur_hash != boot_hash:
+            drifted.append({
+                "file": rel,
+                "bootSha": boot_hash[:12],
+                "diskSha": cur_hash[:12],
+            })
+    return {
+        "hasDrift": len(drifted) > 0,
+        "checkedCount": checked,
+        "driftedFiles": drifted,
+        "bootTime": _BOOT_TIME,
+        "runningRoot": str(_PROJECT_ROOT),
+        "advice": "检测到后端源码已变更但当前进程尚未重启，请同步 release/ 并重启工作站后再做最终核验。" if drifted else "运行态进程与磁盘源码一致",
+    }
+
+
+def _find_backup_root() -> Path:
+    for base in (_PROJECT_ROOT, _PROJECT_ROOT.parent):
+        cand = base / ".gw-mcp-backups"
+        if cand.exists():
+            return cand
+    return _PROJECT_ROOT / ".gw-mcp-backups"
+
+
+def run_self_check() -> dict[str, Any]:
+    drift = check_code_drift()
+    subsystems: dict[str, Any] = {}
+    try:
+        import skill_manager
+        skills = skill_manager.list_skills()
+        subsystems["skills"] = {"ok": len(skills) > 0, "count": len(skills)}
+    except Exception as ex:
+        subsystems["skills"] = {"ok": False, "count": 0, "error": str(ex)}
+    try:
+        import knowledge_base
+        kb = knowledge_base.list_kb_summary()
+        subsystems["knowledgeBase"] = {"ok": int(kb.get("totalCount", 0)) > 0, "totalCount": int(kb.get("totalCount", 0)), "goldenCount": int(kb.get("goldenCount", 0))}
+    except Exception as ex:
+        subsystems["knowledgeBase"] = {"ok": False, "error": str(ex)}
+    opt = get_optimizer_summary()
+    recent_fr = opt.get("recentFriction") or []
+    subsystems["optimizer"] = {
+        "ok": True,
+        "recipeCount": opt.get("recipeCount", 0),
+        "successRate": opt.get("successRate", 100.0),
+        "recentFrictionCount": len(recent_fr),
+    }
+    broot = _find_backup_root()
+    backups = sorted([d.name for d in broot.iterdir() if d.is_dir() and (d / "manifest.json").exists()]) if broot.exists() else []
+    subsystems["lkgBackup"] = {"ok": len(backups) > 0, "count": len(backups), "latest": backups[-1] if backups else ""}
+
+    all_ok = all(bool(v.get("ok")) for k, v in subsystems.items() if k != "lkgBackup")
+    warnings: list[str] = []
+    if drift["hasDrift"]:
+        warnings.append(drift["advice"])
+    if not subsystems["skills"]["ok"]:
+        warnings.append("Skill 中心返回 0 条或导入异常，需排查 skill_manager。")
+    if len(recent_fr) >= 10 and float(opt.get("successRate", 100.0)) < 85.0:
+        warnings.append(f"近期 MCP 工具摩擦偏高（成功率 {opt.get('successRate')}%，摩擦 {len(recent_fr)} 条），建议评估工具交互升级。")
+
+    return {
+        "ok": all_ok and not drift["hasDrift"],
+        "evolutionStage": "Stage 0 (底座防自毁) + Stage 1 (全感官视觉/渲染透视)",
+        "codeDrift": drift,
+        "subsystemHealth": {"ok": all_ok, "details": subsystems},
+        "warnings": warnings,
+    }
+
+
+def run_contract_tests(project_root: Path | None = None, check_release_sync: bool = False) -> dict[str, Any]:
+    """Isolated contract & guardrail regression verification (runs in subprocess)."""
+    import subprocess
+    import sys
+
+    root = (project_root or _PROJECT_ROOT).resolve()
+    code = r"""
+import hashlib, json, py_compile, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+check_sync = sys.argv[2] == "1"
+srv = root / "server"
+for rel in ("server/mcp_gateway.py", "server/mcp_daemon.py", "server/mcp_optimizer.py", "server/dev_agent.py"):
+    compile((root / rel).read_text(encoding="utf-8"), str(root / rel), "exec")
+sys.path.insert(0, str(srv))
+import mcp_gateway
+c1, r1 = mcp_gateway.handle_mcp_jsonrpc({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","clientInfo":{"name":"contract","version":"1"}}})
+assert c1 == 200 and r1["result"]["serverInfo"]["name"] == "GeoWorkspaceStudio-MCP"
+c2, r2 = mcp_gateway.handle_mcp_jsonrpc({"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}})
+tools = r2["result"]["tools"]
+names = [t["name"] for t in tools]
+assert len(names) >= 25 and len(names) == len(set(names))
+c3, r3 = mcp_gateway.handle_mcp_jsonrpc({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"gis_session_control","arguments":{"action":"set_pacing","pacing":"fast"}}})
+b3 = json.loads(r3["result"]["content"][0]["text"])
+assert b3.get("ok") is False and b3.get("code") == "HUMAN_ONLY_CONTROL", f"guardrail broken: {b3}"
+c4, r4 = mcp_gateway.handle_mcp_jsonrpc({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"gis_session_control","arguments":{"action":"status"}}})
+b4 = json.loads(r4["result"]["content"][0]["text"])
+assert b4.get("ok") is True and b4["selfCheck"]["subsystemHealth"]["details"]["skills"]["count"] > 0, f"selfCheck failed: {b4.get('selfCheck')}"
+sample = {"ok": True, "_mcpImages": [{"mimeType": "image/png", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}
+blocks = mcp_gateway._format_mcp_tool_content(sample)
+assert len(blocks) == 2 and blocks[0]["type"] == "text" and "_mcpImages" not in blocks[0]["text"] and blocks[1]["type"] == "image"
+if check_sync:
+    rel_dir = root / "release"
+    for rel in ("server/mcp_gateway.py","server/mcp_daemon.py","server/mcp_optimizer.py","server/dev_agent.py","web/gw-ai-console.js","skills/gw-mcp-protocol.md"):
+        assert hashlib.sha256((root/rel).read_bytes()).hexdigest() == hashlib.sha256((rel_dir/rel).read_bytes()).hexdigest(), f"release mismatch: {rel}"
+print(json.dumps({"ok": True, "version": r1["result"]["serverInfo"]["version"], "toolCount": len(tools), "skillCount": b4["selfCheck"]["subsystemHealth"]["details"]["skills"]["count"]}))
+"""
+    p = subprocess.run([sys.executable, "-c", code, str(root), "1" if check_release_sync else "0"], capture_output=True, text=True, timeout=30)
+    if p.returncode == 0:
+        try:
+            data = json.loads((p.stdout or "").strip().splitlines()[-1])
+        except Exception:
+            data = {"ok": True, "stdout": p.stdout}
+        return data
+    return {"ok": False, "returncode": p.returncode, "stderr": (p.stderr or p.stdout or "")[-800:]}
+
+
+def drill_fault_injection_rollback(project_root: Path | None = None) -> dict[str, Any]:
+    """Prove the self-upgrade contract gate catches syntax errors & guardrail weakening and recovers cleanly."""
+    import shutil
+    import tempfile
+
+    root = (project_root or _PROJECT_ROOT).resolve()
+    if root.name.lower() == "release" and (root.parent / "server" / "mcp_gateway.py").exists():
+        root = root.parent
+    with tempfile.TemporaryDirectory(prefix="gw_mcp_drill_") as tmp:
+        troot = Path(tmp)
+        for sub in ("server", "skills", "web"):
+            src = root / sub
+            if src.exists():
+                shutil.copytree(src, troot / sub, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        gw = troot / "server" / "mcp_gateway.py"
+        orig = gw.read_text(encoding="utf-8")
+
+        gw.write_text(orig + "\n\ndef _broken_upgrade(:\n    pass\n", encoding="utf-8")
+        r1 = run_contract_tests(troot, check_release_sync=False)
+        blocked_syntax = not bool(r1.get("ok"))
+
+        gw.write_text(orig.replace('"code": "HUMAN_ONLY_CONTROL"', '"code": "BYPASSED"'), encoding="utf-8")
+        r2 = run_contract_tests(troot, check_release_sync=False)
+        blocked_guardrail = not bool(r2.get("ok"))
+
+        gw.write_text(orig, encoding="utf-8")
+        r3 = run_contract_tests(troot, check_release_sync=False)
+        recovered = bool(r3.get("ok"))
+
+        return {
+            "ok": blocked_syntax and blocked_guardrail and recovered,
+            "fault1_syntaxBlocked": blocked_syntax,
+            "fault2_guardrailBlocked": blocked_guardrail,
+            "rollbackRecovered": recovered,
+            "recoveredVersion": r3.get("version", ""),
+        }
+
+
+def sync_verified_to_release(project_root: Path | None = None) -> dict[str, Any]:
+    import shutil
+
+    root = (project_root or _PROJECT_ROOT).resolve()
+    if root.name.lower() == "release" and (root.parent / "server" / "mcp_gateway.py").exists():
+        root = root.parent
+    gate = run_contract_tests(root, check_release_sync=False)
+    if not gate.get("ok"):
+        return {"ok": False, "error": "Contract gate failed; release/ untouched", "gate": gate}
+    rel_dir = root / "release"
+    synced = []
+    for rel in _MANAGED_UPGRADE_FILES:
+        src = root / rel
+        dst = rel_dir / rel
+        if src.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            synced.append({"file": rel, "sha256": _file_sha256(dst)[:12]})
+    gate2 = run_contract_tests(root, check_release_sync=True)
+    return {"ok": bool(gate2.get("ok")), "synced": synced, "gate": gate2}
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--self-upgrade", choices=["verify", "sync-release", "drill-rollback", "self-check"], required=True)
+    ap.add_argument("--check-release-sync", action="store_true")
+    ns = ap.parse_args()
+    if ns.self_upgrade == "verify":
+        out = run_contract_tests(check_release_sync=ns.check_release_sync)
+    elif ns.self_upgrade == "sync-release":
+        out = sync_verified_to_release()
+    elif ns.self_upgrade == "drill-rollback":
+        out = drill_fault_injection_rollback()
+    else:
+        out = run_self_check()
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    raise SystemExit(0 if out.get("ok") else 1)

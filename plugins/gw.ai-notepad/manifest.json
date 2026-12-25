@@ -1,0 +1,72 @@
+{
+  "apiVersion": 1,
+  "id": "gw.ai-notepad",
+  "name": "记事本",
+  "version": "1.0.0",
+  "category": "开发助手",
+  "description": "可拖拽非模态浮动窗口，实时展示外接旗舰大模型对开发人员的通俗中文思考过程，支持跨 UI 刷新与软件重启持久化打开状态。",
+  "author": "GeoWorkspaceStudio Dev Assistant",
+  "uiSlot": "window.detached",
+  "entry": "plugin.js",
+  "styles": [
+    "plugin.css"
+  ],
+  "backend": "backend.py",
+  "capabilities": [
+    "ui.commands",
+    "ui.ribbon"
+  ],
+  "requires": [],
+  "commands": [
+    {
+      "id": "gw.ai-notepad.open",
+      "title": "记事本",
+      "category": "开发助手",
+      "icon": "sparkles",
+      "status": "ready",
+      "description": "打开可拖拽非模态「AI 实时思考记事本」浮动窗口（不阻塞主地图与弹窗，刷新 UI 或重启软件后保持打开，手动关闭后保持关闭）。"
+    },
+    {
+      "id": "gw.ai-notepad.close",
+      "title": "关闭记事本",
+      "category": "开发助手",
+      "icon": "sparkles",
+      "status": "ready",
+      "description": "手动关闭「AI 实时思考记事本」窗口并持久化关闭状态。"
+    },
+    {
+      "id": "gw.ai-notepad.write",
+      "title": "写入AI思考",
+      "category": "开发助手",
+      "icon": "sparkles",
+      "status": "ready",
+      "description": "外接大模型向记事本实时写入一条通俗易懂的中文思考记录；仅在记事本窗口处于打开状态时写入，未打开时自动跳过。"
+    },
+    {
+      "id": "gw.ai-notepad.status",
+      "title": "查询记事本状态",
+      "category": "开发助手",
+      "icon": "sparkles",
+      "status": "ready",
+      "description": "只读查询记事本浮动窗口当前是否处于打开状态及已记录条数。"
+    },
+    {
+      "id": "gw.ai-notepad.clear",
+      "title": "清空记事本",
+      "category": "开发助手",
+      "icon": "sparkles",
+      "status": "ready",
+      "description": "清空记事本中的历史 AI 思考记录。"
+    }
+  ],
+  "ribbon": [
+    {
+      "tab": "拓展",
+      "group": "开发助手",
+      "command": "gw.ai-notepad.open",
+      "icon": "sparkles",
+      "status": "ready"
+    }
+  ],
+  "enabled": true
+}

@@ -580,10 +580,10 @@
     for (let i = start; i < end; i++) {
       const r = visibleRecords[i];
       const isSel = r.key === vs.selectedKey;
-      html += `<div class="gw-eattr-item${isSel ? " active" : ""}" data-eattr-key="${esc(r.key)}" role="option" aria-selected="${isSel}" tabindex="0" title="单击查看详情 · 双击地图定位闪烁">
+      html += `<div class="gw-eattr-item${isSel ? " active" : ""}" data-eattr-key="${esc(r.key)}" role="option" aria-selected="${isSel}" tabindex="0" data-gw-tip-desc="单击查看详情 · 双击地图定位闪烁">
         <span class="gw-eattr-item-dot" style="background:${esc(r.color)}"></span>
         <span class="gw-eattr-item-fid">FID ${esc(r.fidKey)}</span>
-        <span class="gw-eattr-item-layer" title="${esc(r.layerName)}">${esc(r.layerName)}</span>
+        <span class="gw-eattr-item-layer" data-gw-tip-desc="${esc(r.layerName)}">${esc(r.layerName)}</span>
         ${r.editable ? '<span class="gw-eattr-item-edit-tag">编辑中</span>' : ""}
       </div>`;
     }
@@ -598,13 +598,13 @@
     bar.innerHTML = `
       ${cur ? `
         <span class="gw-eattr-item-dot" style="background:${esc(cur.color)}"></span>
-        <span class="gw-eattr-id-fid" title="双击定位到地图">FID ${esc(cur.fidKey)}</span>
+        <span class="gw-eattr-id-fid" data-gw-tip-desc="双击定位到地图">FID ${esc(cur.fidKey)}</span>
         <span class="gw-eattr-id-rank">${(curIdx + 1).toLocaleString()}/${visibleRecords.length.toLocaleString()}</span>
-        <span class="gw-eattr-id-layer" title="${esc(cur.layerName)}">${esc(cur.layerName)}</span>
+        <span class="gw-eattr-id-layer" data-gw-tip-desc="${esc(cur.layerName)}">${esc(cur.layerName)}</span>
       ` : `<span class="gw-eattr-id-layer">未选择当前要素</span>`}
       <div class="gw-eattr-nav">
-        <button type="button" id="gw-eattr-prev" title="上一条 (Alt+↑)"${curIdx > 0 ? "" : " disabled"}>‹</button>
-        <button type="button" id="gw-eattr-next" title="下一条 (Alt+↓)"${curIdx >= 0 && curIdx < visibleRecords.length - 1 ? "" : " disabled"}>›</button>
+        <button type="button" id="gw-eattr-prev" data-gw-tip-desc="上一条 (Alt+↑)"${curIdx > 0 ? "" : " disabled"}>‹</button>
+        <button type="button" id="gw-eattr-next" data-gw-tip-desc="下一条 (Alt+↓)"${curIdx >= 0 && curIdx < visibleRecords.length - 1 ? "" : " disabled"}>›</button>
       </div>
     `;
     $("gw-eattr-prev")?.addEventListener("click", () => navigate(-1));
@@ -632,7 +632,7 @@
          <span class="gw-eattr-chip-name">全部</span><span class="gw-eattr-chip-cnt">${records.length.toLocaleString()}</span>
        </button>`,
       ...[...groups.values()].map(gr =>
-        `<button type="button" class="gw-eattr-chip${vs.activeLayerId === gr.id ? " active" : ""}" data-eattr-layer="${esc(gr.id)}" title="${esc(gr.name)}：${gr.count.toLocaleString()} 条">
+        `<button type="button" class="gw-eattr-chip${vs.activeLayerId === gr.id ? " active" : ""}" data-eattr-layer="${esc(gr.id)}" data-gw-tip-desc="${esc(gr.name)}：${gr.count.toLocaleString()} 条">
            <span class="gw-eattr-chip-dot" style="background:${esc(gr.color)}"></span>
            <span class="gw-eattr-chip-name">${esc(gr.name)}</span>
            <span class="gw-eattr-chip-cnt">${gr.count.toLocaleString()}</span>
@@ -650,9 +650,9 @@
           <header class="gw-eattr-head">
             <span class="gw-eattr-accent"></span>
             <span class="gw-eattr-title">选中要素</span>
-            <span class="gw-eattr-badge" title="当前选中要素总数">共 ${records.length.toLocaleString()} 条</span>
+            <span class="gw-eattr-badge" data-gw-tip-desc="当前选中要素总数">共 ${records.length.toLocaleString()} 条</span>
             <span class="gw-eattr-layers-meta">${layerCount} 个图层</span>
-            <button type="button" class="gw-eattr-icon-btn" id="gw-eattr-refresh" title="刷新选中要素" aria-label="刷新选中要素">
+            <button type="button" class="gw-eattr-icon-btn" id="gw-eattr-refresh" data-gw-tip-desc="刷新选中要素" aria-label="刷新选中要素">
               <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
             </button>
           </header>
@@ -660,9 +660,9 @@
             <div class="gw-eattr-search-wrap">
               <span class="gw-eattr-search-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
               <input type="text" class="gw-eattr-search" id="gw-eattr-search" value="${esc(vs.searchTerm)}" placeholder="搜索要素 FID…" aria-label="搜索要素 FID"/>
-              <button type="button" class="gw-eattr-search-clear" id="gw-eattr-search-clear" title="清空搜索"${vs.searchTerm ? "" : " hidden"}>×</button>
+              <button type="button" class="gw-eattr-search-clear" id="gw-eattr-search-clear" data-gw-tip-desc="清空搜索"${vs.searchTerm ? "" : " hidden"}>×</button>
             </div>
-            <div class="gw-eattr-chips" id="gw-eattr-chips" title="滚轮可左右浏览图层">${chipsHtml}</div>
+            <div class="gw-eattr-chips" id="gw-eattr-chips" data-gw-tip-desc="滚轮可左右浏览图层">${chipsHtml}</div>
           </div>
           <div class="gw-eattr-list-wrap" id="gw-eattr-list" role="listbox" aria-label="选中要素列表">${listBodyHtml}</div>
           <footer class="gw-eattr-list-foot">
@@ -675,7 +675,7 @@
           </footer>
         </section>
 
-        <div class="gw-eattr-splitter" id="gw-eattr-splitter" title="拖动调整上下区域高度"></div>
+        <div class="gw-eattr-splitter" id="gw-eattr-splitter" data-gw-tip-desc="拖动调整上下区域高度"></div>
 
         <section class="gw-eattr-bottom">
           <header class="gw-eattr-identity" id="gw-eattr-identity"></header>
@@ -1038,13 +1038,13 @@
           if (vs.editMode && !f.readonly) {
             const rawVal = f.value === null || f.value === undefined ? "" : String(f.value);
             return `<tr>
-              <td class="gw-eattr-field-name" title="${esc(f.name)}">${esc(f.name)}</td>
-              <td><input type="text" class="gw-eattr-inline-input" data-eattr-field="${esc(f.name)}" data-eattr-type="${esc(f.type)}" aria-label="${esc(f.name)}" value="${esc(rawVal)}" placeholder="${f.nullable ? "<空>" : "必填"}"/></td>
+              <td class="gw-eattr-field-name" data-gw-tip-desc="${esc(f.name)}">${esc(f.name)}</td>
+              <td><input type="text" class="gw-eattr-inline-input" data-eattr-field="${esc(f.name)}" data-eattr-type="${esc(f.type)}" data-eattr-orig="${esc(rawVal)}" aria-label="${esc(f.name)}" value="${esc(rawVal)}" placeholder="${f.nullable ? "<空>" : "必填"}"/></td>
             </tr>`;
           }
           return `<tr>
-            <td class="gw-eattr-field-name" title="${esc(f.name)}">${esc(f.name)}</td>
-            <td class="gw-eattr-field-val${fv.empty ? " is-empty" : ""}" data-eattr-copy="${esc(fv.empty ? "" : fv.text)}" title="${esc(fv.text)}">${esc(fv.text)}</td>
+            <td class="gw-eattr-field-name" data-gw-tip-desc="${esc(f.name)}">${esc(f.name)}</td>
+            <td class="gw-eattr-field-val${fv.empty ? " is-empty" : ""}" data-eattr-copy="${esc(fv.empty ? "" : fv.text)}" data-gw-tip-desc="${esc(fv.text)}">${esc(fv.text)}</td>
           </tr>`;
         }).join("")}</tbody>
       </table>`;
@@ -1072,6 +1072,8 @@
             const name = inp.dataset.eattrField;
             const ftype = (inp.dataset.eattrType || "string").toLowerCase();
             const txt = inp.value;
+            const origTxt = inp.dataset.eattrOrig ?? "";
+            if (txt === origTxt) return;
             let nextVal;
             if (txt === "") {
               nextVal = null;
@@ -1151,10 +1153,10 @@
     body.innerHTML = `<table class="gw-eattr-table gw-eattr-table-geom">
       <thead><tr><th>#</th><th>X${unitSuffix}</th><th>Y${unitSuffix}</th></tr></thead>
       <tbody>${vertices.map((v, i) => `
-        <tr data-eattr-vidx="${i}" class="${i === vs.selectedVertexIdx ? "selected" : ""}" title="单击高亮节点 · 双击地图定位闪烁">
+        <tr data-eattr-vidx="${i}" class="${i === vs.selectedVertexIdx ? "selected" : ""}" data-gw-tip-desc="单击高亮节点 · 双击地图定位闪烁">
           <td>${v.display}</td>
-          <td title="${formatCoord(v.x)}">${formatCoord(v.x)}</td>
-          <td title="${formatCoord(v.y)}">${formatCoord(v.y)}</td>
+          <td data-gw-tip-desc="${formatCoord(v.x)}">${formatCoord(v.x)}</td>
+          <td data-gw-tip-desc="${formatCoord(v.y)}">${formatCoord(v.y)}</td>
         </tr>`).join("")}
       </tbody>
     </table>`;
@@ -1204,7 +1206,16 @@
   }
 
   document.addEventListener("keydown", e => {
-    if (!isOpen() || !e.altKey) return;
+    if (!isOpen()) return;
+    if (e.key === "Escape") {
+      const vs = viewStateFor();
+      if (vs?.editMode && !savingEdit) {
+        e.preventDefault();
+        $("gw-eattr-edit-cancel")?.click();
+      }
+      return;
+    }
+    if (!e.altKey) return;
     if (e.key === "ArrowUp") { e.preventDefault(); navigate(-1); }
     else if (e.key === "ArrowDown") { e.preventDefault(); navigate(1); }
   });

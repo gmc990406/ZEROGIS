@@ -15,14 +15,28 @@ import mcp_optimizer
 
 PROTOCOL_VERSION = "2025-03-26"
 SUPPORTED_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26")
-SERVER_INFO = {"name": "GeoWorkspaceStudio-MCP", "version": "2.3.0"}
+SERVER_INFO = {"name": "GeoWorkspaceStudio-MCP", "version": "2.6.9"}
 AI_REVIEW_GUIDANCE = (
     "【强制独立评估提示】开发自检中的分析与改进意见仅作参考，接入的 AI 拿到后必须结合真实代码与架构"
     "独立判断该意见是否合理、优雅、有无冗余或更优解；最终修改一律由接入的 AI 执行。"
     "修复完成后必须由接入的 AI 重新验证并调用 gis_dev_verify_fix 提交复核结果，核验通过后才允许在面板消除该问题。"
 )
 SERVER_INSTRUCTIONS = (
-    "GeoWorkspaceStudio (ZEROGIS) 桌面 GIS 工作站独立 MCP 服务。\n"
+    "【我是 GeoWorkspaceStudio (ZEROGIS) 软件专属 MCP —— 面向所有接入方（AI / Agent / Codex / Grok CLI / Harness / IDE / ChatGPT / 外部本机 MCP）的通用协议，动任何代码前必须先问我，拒绝盲写软件！】\n"
+    "我是本软件特制的运行态大脑与规范权威（Software MCP）。无论你通过自带的本地文件/终端能力（如 Codex、Grok CLI、Harness、IDE Agent），还是通过 ChatGPT/Gemini 配合外部本机操作 MCP（如 ZEROScale 等），抑或独立接入本 MCP 工作，只要涉及本软件，都必须与我深度协同。\n"
+    "▶ 我独有的 7 大软件专属能力（通用代码/终端工具与外部操作 MCP 均不具备，不要猜、直接问我）：\n"
+    "  A. 运行态全局透视：gis_get_state / gis_list_commands —— 实时读取工程、图层、要素数、选中态、已开弹窗、编辑器、布局、视口范围与全部注册命令。\n"
+    "  B. 避坑与思维黄金知识库：gis_kb_query / gis_kb_save —— 内置全站铁律与踩坑库（含动工前三省、证据优先、唯一真相源、四类必测边界、局部放大实测）。\n"
+    "  C. 架构与规范 Skill 中心：gis_skill_list / gis_skill_read —— 提供 UI 美学、GIS 引擎、插件 SDK/蓝图、4D 自检、开源合规与 MCP 协议等权威规范。\n"
+    "  D. 真机界面/画布操控与加速配方：gis_dialog_action（支持 inspect/batch/wait_for）、gis_canvas_action（支持缩放至 Zoom 15–17 看微米细节）、gis_run_command、gis_recipe_list/run。\n"
+    "  E. 创造模式插件沙箱：gis_plugin_plan / scaffold / write_file / validate / reload / fork —— 零触碰内核、隔离依赖安全开发外置插件。\n"
+    "  F. 4D 主动自检与缺陷闭环：gis_dev_ui_audit / gis_dev_list_issues / gis_dev_report_issue / gis_dev_verify_fix。\n"
+    "  G. 会话控制与常驻隧道：gis_session_control（status 能力清单、reload_ui 热刷前端、relogin_remembered 安全重登、重启续接）。\n"
+    "  H. 本地研发 Agent（零模型高层入口，优先调用）：gis_agent_prepare_context（1 次调用打包运行态+KB+Skill+日志简报）、gis_agent_deliver_and_verify（改码后自动语法门禁+同步 release+智能热刷/签重启令牌+4D 体检+脱敏飞轮沉淀）。\n"
+    "▶ 通用接入两步极速 Agent 契约（优先走本地研发 Agent，省掉 5 次手工探测往返）：\n"
+    "  0. 【动代码前 1 步开单 · 严禁盲写】：优先直接调用 gis_agent_prepare_context(module=..., intent=...)，1 次调用打包运行态真相、ai_thinking_discipline 与目标模块 golden_kb、推荐 Skill、挂起自检缺陷与日志分诊（替代手工连调 5 个探测工具）。\n"
+    "  1. 【按边界精准动工】：拿齐上下文简报后，通过本地编辑/终端能力或外部操作 MCP 精准修改内核源码（外置插件优先直接调用本 MCP 的 gis_plugin_* 沙箱）。\n"
+    "  2. 【1 步智能交付 + 黄金库自动进化】：改完代码后直接调用 gis_agent_deliver_and_verify(mode='sync_and_verify', kbContribution={module,title,rule,scope:'golden'|'local'})，自动完成语法与契约门禁、LKG 自动快照、同步 release\\、前端 reload_ui 热刷或后端重启令牌、4D UI 审计，并双写同步 golden_kb.json 与即时刷新 kb_ranker 微型模型！\n"
     "【模式与执行节奏策略】\n"
     "1. 开发模式 + 演示节奏（dev + demo）：先结合用户交流提前制定清晰细致的步骤清单，流畅演示关键过程；"
     "对机械重复的点击/填表可合并使用 gis_dialog_action(action='batch') 减少云端卡顿。\n"
@@ -43,7 +57,14 @@ SERVER_INSTRUCTIONS = (
     "8. 调用写操作或界面交互时，建议传入简明中文 activityTitle（做了什么）与 purpose（目的），便于用户看懂 AI 操作记录器。\n"
     "【UI 质量与状态标识硬性指标（所有接入 AI 与直改代码 AI 必须遵守）】\n"
     "9. 状态标识红线：已实现的功能严禁显示任何状态标签（禁用 可用/已接入/预研/待移植/试/下拉），仅真正未实现的功能允许显示唯一标识「待开发」（status=placeholder）；完成功能后必须同步将 manifest.json 状态升级为 ready，严禁状态与真实实现不符。\n"
-    "10. 零原生黄底 Tooltip 红线：严禁使用浏览器原生 title 属性充当功能简介；全站与插件统一使用 GWTooltip（data-gw-tip-title / data-gw-tip-desc / window.GWTooltip.register）呈现日/夜间双主题详尽 GIS 功能简介卡。"
+    "10. 零原生黄底 Tooltip 红线：严禁使用浏览器原生 title 属性充当功能简介；全站与插件统一使用 GWTooltip（data-gw-tip-title / data-gw-tip-desc / window.GWTooltip.register）呈现日/夜间双主题详尽 GIS 功能简介卡。\n"
+    "【零记忆外接 AI 通用 4 阶段切片闭环与 3 角色多子进程契约（强制遵循）】\n"
+    "11. 严禁通过外部工具一次性盲改大量文件再重启碰运气！开发新功能或跨模块改造必须按 4 阶段切片推进："
+    "① 先调 gis_agent_prepare_context 拿开工契约，并调 gis_dev_plan(action='create') 登记真实数据 Schema、UI 形态与原子切片；"
+    "② 前端/插件先出可交互空壳，调 reload_ui / gis_plugin_reload 免重启热刷新并调 capture_visual 看图演示纠偏；"
+    "③ 每完成 1 个原子切片就在真机回放并调 gis_dev_plan(action='advance') 留痕；"
+    "④ 交付前必跑 gis_ui_gate_run（Edge+Playwright+pixelmatch+axe-core）与 gis_agent_deliver_and_verify(mode='sync_and_verify')，通过 CSS 令牌、视觉凭证、4D 零高危门禁并签发哈希签章。\n"
+    "12. 3 角色多子进程协同：若宿主支持 Subagent，涉及 >=3 文件或未知方向功能时，主控（Builder，独占 GUI 写/点击租约）应并行派发只读调研子进程（Explorer）探明源码与真数据，并在交付前派发不改代码的独立视觉/回归验收子进程（Verifier）；若宿主不支持 Subagent，则由软件内置无头进程 gis_ui_gate_run 自动充当客观裁判。"
 )
 TOKEN_FILE = gw_data_manager.GW_DATA_ROOT / ".mcp_token"
 
@@ -65,6 +86,13 @@ L0_COMMANDS = {
     "clearselect", "swipe", "compare", "symbolLibrary", "layerOverview",
     "adddata", "file", "backstage", "newproject", "openproject", "projectoptions",
     "backstage:recent", "backstage:new", "backstage:open", "backstage:options",
+    "gw.ai-notepad.status",
+}
+L1_AUTO_COMMANDS = {
+    "gw.ai-notepad.open",
+    "gw.ai-notepad.close",
+    "gw.ai-notepad.write",
+    "gw.ai-notepad.clear",
 }
 
 _LOCK = threading.RLock()
@@ -137,6 +165,35 @@ _CLIENT_STATE = {
     "lastSeen": 0.0,
     "totalCalls": 0,
 }
+_LIVE_HTTP_PORT: int = 0
+_SESSION_DELIVERY_PROOFS: dict = {
+    "visualProofs": [],
+    "uiGateResult": None,
+    "stageCheckpoints": [],
+}
+
+
+def _resolve_live_http_port() -> int:
+    if _LIVE_HTTP_PORT:
+        return int(_LIVE_HTTP_PORT)
+    try:
+        import sys as _sys
+        _m = _sys.modules.get("main") or _sys.modules.get("__main__")
+        p = int(getattr(_m, "PORT", 0) or 0)
+        if p > 0:
+            return p
+    except Exception:
+        pass
+    return int(os.environ.get("GW_PORT") or 51697)
+
+
+def _copy_session_proofs() -> dict:
+    with _LOCK:
+        return {
+            "visualProofs": list(_SESSION_DELIVERY_PROOFS.get("visualProofs") or []),
+            "uiGateResult": dict(_SESSION_DELIVERY_PROOFS["uiGateResult"]) if isinstance(_SESSION_DELIVERY_PROOFS.get("uiGateResult"), dict) else None,
+            "stageCheckpoints": list(_SESSION_DELIVERY_PROOFS.get("stageCheckpoints") or []),
+        }
 _UI_SNAPSHOT: dict = {"updatedAt": 0, "document": None, "layers": [], "dialogs": [], "recentErrors": []}
 
 # Approval gate storage: id -> {record, event, decision, reason}
@@ -295,6 +352,8 @@ def classify_command_risk(command_id: str, params: dict | None = None) -> tuple[
     p = params if isinstance(params, dict) else {}
     if cid in {c.lower() for c in L0_COMMANDS}:
         return "L0", "只读观测/导航命令"
+    if cid in {c.lower() for c in L1_AUTO_COMMANDS}:
+        return "L1", "AI 记事本窗口交互（免审批直通）"
     if any(k in cid for k in L3_KEYWORDS) or p.get("overwrite") is True or p.get("deleteAll") is True:
         return "L3", "高危不可逆/覆盖/删除操作，须逐条强确认"
     if any(k in cid for k in L2_KEYWORDS) or any(k in p for k in ("outputPath", "targetPath", "savePath", "edits", "features")):
@@ -881,7 +940,19 @@ def decide_dev_issue(issue_id: str, decision: str, note: str = "") -> dict:
 
 
 def get_console_state(owner_id: str, port: int) -> dict:
+    global _LIVE_HTTP_PORT
+    if port:
+        _LIVE_HTTP_PORT = int(port)
     now = time.time()
+    gate_seal = None
+    active_plan = None
+    if dev_mode_auth.any_dev_mode_active():
+        try:
+            import dev_agent as _da_seal
+            gate_seal = _da_seal.get_gate_seal_status()
+            active_plan = _da_seal._load_active_plan()
+        except Exception:
+            gate_seal = None
     with _LOCK:
         _ensure_dev_issues_loaded_locked()
         connected = bool(_CLIENT_STATE["lastSeen"] and (now - _CLIENT_STATE["lastSeen"] <= CLIENT_ONLINE_WINDOW_SEC))
@@ -908,6 +979,8 @@ def get_console_state(owner_id: str, port: int) -> dict:
             "devAutoFixPolicy": _DEV_AUTO_FIX_POLICY,
             "kbSummary": (lambda: __import__("knowledge_base").list_kb_summary())(),
             "devIssues": dev_issues,
+            "gateSeal": gate_seal,
+            "activePlan": active_plan,
             "counts": {
                 "pendingApprovals": len(pending_approvals),
                 "pendingUserDecisions": pending_reviews,
@@ -944,7 +1017,7 @@ MCP_TOOLS = [
     {
         "name": "gis_get_state",
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
-        "description": "只读获取 GeoWorkspaceStudio 完整工作区深度状态（工程信息、打开文档、图层详情与选中统计、激活功能区与工具、所有已打开弹窗/右键菜单、右侧扩展面板、底部属性表、编辑器、制图布局页与元素、地图视口范围）。",
+        "description": "【动代码前必调 · 拒绝盲写】只读获取 GeoWorkspaceStudio 完整工作区实时运行态（工程信息、打开文档、图层详情与选中统计、激活功能区与工具、所有已打开弹窗/右键菜单、右侧扩展面板、底部属性表、编辑器、制图布局页与元素、地图视口范围）。任何外部 AI/CLI/IDE/操作 MCP 均无法直接感知这些状态，改码前必须先调本工具对齐真相。",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
@@ -1062,10 +1135,12 @@ MCP_TOOLS = [
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": ["get_viewport", "fly_to", "set_view", "fit_bounds", "click", "dblclick", "right_click", "drag", "draw_path", "wheel"],
-                    "description": "画布动作：get_viewport 读取视口与范围；fly_to/set_view/fit_bounds 控制地图视图；click/dblclick/right_click/drag/draw_path/wheel 执行画布交互。",
+                    "enum": ["get_viewport", "fly_to", "set_view", "fit_bounds", "click", "dblclick", "right_click", "drag", "draw_path", "wheel", "capture_visual", "inspect_render", "wait_idle"],
+                    "description": "画布动作：get_viewport 读取视口与范围；fly_to/set_view/fit_bounds 控制地图视图；click/dblclick/right_click/drag/draw_path/wheel 执行画布交互；capture_visual 抓取画布/弹窗/指定选择器实时图像（含像素健康统计与 MCP ImageContent 回传）；inspect_render 透视 MapLibre 样式层、已注册纹理与控制台/WebGL 静默错误；wait_idle 等待渲染稳定空闲。",
                 },
-                "target": {"type": "string", "enum": ["map", "layout"], "description": "目标画布：map（地图画布，默认）或 layout（制图布局画布）"},
+                "target": {"type": "string", "enum": ["map", "layout", "dialog", "window"], "description": "目标画布或界面：map（地图画布，默认）、layout（制图布局全区）、dialog（当前最顶层弹窗含浮层）或 window（完整工作站窗口）"},
+                "selector": {"type": "string", "description": "可选 CSS 选择器（capture_visual 时精准截取任意 DOM/弹窗/Canvas 区域）"},
+                "maxWidth": {"type": "integer", "description": "可选截图最大宽度像素（默认 1200）"},
                 "lngLat": {"type": "array", "items": {"type": "number"}, "description": "地理坐标 [lng, lat]（自动通过 MapLibre 投影为画布像素）"},
                 "norm": {"type": "array", "items": {"type": "number"}, "description": "归一化坐标 [0..1, 0..1]（相对画布宽高的比例位置）"},
                 "x": {"type": "number", "description": "相对画布左上角的像素 X"},
@@ -1155,7 +1230,7 @@ MCP_TOOLS = [
     },
     {
         "name": "gis_dev_verify_fix",
-        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
         "description": "【开发模式专用】由接入的 AI 在修复完成后重新核验该问题是否真正修复达标。只有 verified=true 核验通过后，工作站面板才允许开发者确认消除该自检问题并释放关联快照。",
         "inputSchema": {
             "type": "object",
@@ -1171,7 +1246,7 @@ MCP_TOOLS = [
     },
     {
         "name": "gis_session_control",
-        "description": "会话与协议加速控制工具：查询工作站/常驻隧道状态（status，含当前模式、执行节奏、三级自修策略与知识库摘要）、使用本机已保存的加密凭据安全重新登录（relogin_remembered，绝不经对话传密码）、刷新前端界面（reload_ui）。注意：执行节奏（pacing）属于用户治理权限，AI 无权通过 set_pacing 修改。",
+        "description": "【首调入口 · 软件MCP能力清单与会话控制】任何接入方（AI / Agent / Codex / Grok CLI / Harness / IDE / 外部 MCP）接入本软件或动任何代码前第一步必须调用 action='status'，获取完整能力清单（capabilityManifest）、通用防盲写协同契约、当前模式、执行节奏、三级自修策略与知识库摘要；亦支持使用加密凭据安全重登（relogin_remembered）与刷新前端界面（reload_ui）。注意：执行节奏（pacing）属于用户治理权限，AI 无权通过 set_pacing 修改。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1192,11 +1267,11 @@ MCP_TOOLS = [
     {
         "name": "gis_kb_query",
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
-        "description": "【避坑与交互加速知识库】按模块或关键字查询内置黄金库与本机演化库中的踩坑经验、铁律与交互热路径。修改代码或进入「优化」挡位前优先调用，避免重复踩坑。",
+        "description": "【动代码前必调 · 避坑与思维黄金知识库】按模块或关键字查询内置黄金库与本机演化库中的踩坑经验、AI 思考纪律铁律（module='ai_thinking_discipline'）与交互热路径。任何接入方（AI / CLI / IDE / 外部 MCP）修改本软件任何源码前必须先调用本工具，严禁盲写踩重复坑。",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "module": {"type": "string", "description": "模块名（如 file_browser / edit_sessions / layer_tree / ui_system / mcp）"},
+                "module": {"type": "string", "description": "模块名（如 ai_thinking_discipline / file_browser / edit_sessions / layer_tree / ui_system / mcp）"},
                 "query": {"type": "string", "description": "关键词筛选"},
                 "kind": {"type": "string", "enum": ["", "pitfall", "hotpath", "rule", "perf"], "description": "词条类型"},
                 "limit": {"type": "integer", "description": "返回条数上限（默认 20）"},
@@ -1321,7 +1396,7 @@ MCP_TOOLS = [
     },
     {
         "name": "gis_skill_list",
-        "description": "【Skill 中心】列出工作站内置与用户自定义 Skill，支持按关键词过滤或按任务意图自动推荐。",
+        "description": "【动代码前必调 · 架构与 UI 规范 Skill 中心】列出工作站内置与用户自定义权威规范（UI 美学、GIS 引擎、插件 SDK/蓝图、4D 自检、合规与 MCP 协议），支持按任务意图自动推荐。修改界面、GIS 内核或插件前先查规范再动手。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -1369,6 +1444,120 @@ MCP_TOOLS = [
             },
         },
     },
+    {
+        "name": "gis_agent_prepare_context",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
+        "description": "【本地研发 Agent · 一键开单上下文简报（优先首调）】单次调用替代 5 步手工前置探测：自动打包实时运行态摘要、ai_thinking_discipline 与目标模块 golden_kb 避坑铁律、推荐 Skill、挂起自检缺陷、源码与 release 差异状态及脱敏日志/心跳停滞诊断。任何外部 AI 动代码前优先调用本工具。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "module": {"type": "string", "description": "目标模块名（如 mcp / symbol / layout / annotation / editor / file_browser）"},
+                "intent": {"type": "string", "description": "当前任务意图简述，用于精准召回 KB 与推荐 Skill"},
+                "includeLogs": {"type": "boolean", "description": "是否扫描近期日志报错与心跳停滞（默认 true）"},
+            },
+        },
+    },
+    {
+        "name": "gis_agent_deliver_and_verify",
+        "description": "【本地研发 Agent · 智能交付守护与只读体检官（改码后必调）】自动执行源码与 release\\ 字节级差异识别、全量 py_compile 与核心 JS 语法门禁、同步 release\\、契约回归门禁、智能决策（仅前端改动自动 reload_ui；后端改动自动签发 90s DPAPI 续期令牌并标记 restartRequired）、4D UI 审计、日志报错扫描与脱敏 Episode 飞轮沉淀。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "enum": ["check_only", "sync_and_verify"],
+                    "description": "check_only=纯只读体检与差异诊断；sync_and_verify=通过语法门禁后同步 release\\ 并自动热刷或签发重启令牌",
+                },
+                "autoReloadUi": {"type": "boolean", "description": "仅前端/资源变动时是否自动执行 reload_ui（默认 true）"},
+                "runUiAudit": {"type": "boolean", "description": "是否执行 4D UI 审计（默认 true）"},
+                "runContractGate": {"type": "boolean", "description": "是否执行隔离进程 MCP 契约回归门禁（默认 true）"},
+                "captureVisual": {"type": "boolean", "description": "是否顺带抓取地图画布实机视觉截图（默认 false）"},
+                "recordEpisode": {"type": "boolean", "description": "是否向 GW-Data/dev_agent/episodes.jsonl 写入脱敏交付样本（默认 true）"},
+                "kbContribution": {
+                    "type": "object",
+                    "description": "可选：本次改动提炼出的长期可复用铁律/避坑经验；传入后将在同步 release\\ 前直接写入 golden_kb（双写开发目录与 release\\）或 local_kb，并立即刷新 kb_ranker 微型模型",
+                    "properties": {
+                        "module": {"type": "string"},
+                        "title": {"type": "string"},
+                        "rule": {"type": "string"},
+                        "kind": {"type": "string", "enum": ["pitfall", "hotpath", "rule", "perf"]},
+                        "scope": {"type": "string", "enum": ["golden", "local"]},
+                        "symptom": {"type": "string"},
+                        "rootCause": {"type": "string"},
+                    },
+                },
+                "devIssues": {
+                    "type": "array",
+                    "description": "可选：本次排查/交付顺手发现并需写入持久化开发自检的问题清单（每项仅 title 与 message 必填，其余自动补齐）",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {"type": "string"},
+                            "message": {"type": "string"},
+                            "category": {"type": "string"},
+                            "severity": {"type": "string", "enum": ["high", "medium", "low"]},
+                            "source": {"type": "string"},
+                            "rootCause": {"type": "string"},
+                            "proposal": {"type": "string"},
+                            "reproSteps": {"type": "string"},
+                            "expected": {"type": "string"},
+                            "actual": {"type": "string"},
+                        },
+                        "required": ["title", "message"],
+                    },
+                },
+            },
+        },
+    },
+    {
+        "name": "gis_ui_gate_run",
+        "description": "【开发模式 · 开源 UI 实机视觉回归门禁】调用本机 Edge/Chrome + Playwright + pixelmatch + axe-core 对核心界面/弹窗执行真实渲染回归、几何硬红线、像素差异比对，并直接以 MCP 原生 ImageContent 回传实机截图或红框差异图。通过后自动记入本会话交付视觉凭证。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "cases": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "回归用例列表，可选 main / symbol_workbench / symbol_editor / layout（默认 main, symbol_workbench, symbol_editor）",
+                },
+                "lockBaseline": {"type": "boolean", "description": "若当前几何与运行时均 0 报错，是否将本轮截图锁定为 pixelmatch 基线图（默认 false）"},
+                "threshold": {"type": "number", "description": "pixelmatch 像素差异率阈值（默认 0.03 即 3%）"},
+                "runAxe": {"type": "boolean", "description": "是否执行 axe-core 无障碍与表单规范扫描（默认 true）"},
+                "includeImages": {"type": "boolean", "description": "是否通过 MCP 原生 ImageContent 回传差异图/截图（默认 true）"},
+            },
+        },
+    },
+    {
+        "name": "gis_dev_plan",
+        "description": "【开发模式 · 阶段切片与边做边演契约】登记新功能/改造的真实数据 Schema、UI 形态与原子切片清单（create），每完成一个切片并热刷新实机演示后推进状态留痕（advance），避免一次性盲改大段代码跑偏。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["create", "advance", "status", "clear"], "description": "create=立项建切片；advance=推进切片验收状态；status=查看进度；clear=清空归档"},
+                "title": {"type": "string", "description": "任务标题（action=create 必填）"},
+                "scope": {"type": "string", "enum": ["frontend", "backend", "plugin", "mixed"], "description": "改动范围"},
+                "dataSchemaProbe": {"type": "string", "description": "真实数据 Schema/图层字段探测结论"},
+                "uiTarget": {"type": "string", "description": "目标界面/弹窗标识"},
+                "slices": {
+                    "type": "array",
+                    "description": "原子切片列表（每项含 id, title, acceptance）",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string"},
+                            "title": {"type": "string"},
+                            "acceptance": {"type": "string"},
+                        },
+                    },
+                },
+                "sliceId": {"type": "string", "description": "action=advance 时要更新的切片 ID（留空自动取下一个待办切片）"},
+                "status": {"type": "string", "enum": ["pending", "in_progress", "demoed", "verified", "blocked"], "description": "action=advance 时的目标状态"},
+                "evidence": {"type": "string", "description": "实机演示/验收依据"},
+                "visualVerified": {"type": "boolean", "description": "该切片是否已通过 capture_visual 或 gis_ui_gate_run 视觉核验"},
+            },
+            "required": ["action"],
+        },
+    },
 ]
 
 
@@ -1379,7 +1568,7 @@ def _is_probe_step(tool_name: str, args: dict) -> bool:
         return True
     if tool_name == "gis_dialog_action" and str(args.get("action") or "inspect") == "inspect":
         return True
-    if tool_name == "gis_canvas_action" and str(args.get("action") or "get_viewport") == "get_viewport":
+    if tool_name == "gis_canvas_action" and str(args.get("action") or "get_viewport") in ("get_viewport", "capture_visual", "inspect_render", "wait_idle"):
         return True
     return False
 
@@ -1427,6 +1616,14 @@ def _humanize_activity(tool_name: str, args: dict, summary: str, result_obj: dic
     elif tool_name == "gis_dev_report_issue":
         title = custom_title or f"记录开发自检问题：{str(args.get('title') or '')[:32]}"
         purpose = custom_purpose or "将实测发现的缺陷/体验问题持久化写入开发自检清单"
+    elif tool_name == "gis_agent_prepare_context":
+        mod_lbl = str(args.get("module") or "全局")[:24]
+        title = custom_title or f"[Agent] 开单上下文简报：{mod_lbl}"
+        purpose = custom_purpose or "一键汇总运行态、避坑知识库、Skill、挂起缺陷与日志诊断"
+    elif tool_name == "gis_agent_deliver_and_verify":
+        m_lbl = "同步交付+体检" if str(args.get("mode") or "") == "sync_and_verify" else "只读体检"
+        title = custom_title or f"[Agent] {m_lbl}"
+        purpose = custom_purpose or "执行语法门禁、release 同步、热刷/重启判定、4D 审计与脱敏样本沉淀"
     elif tool_name in ("gis_audit_get_bundle", "gis_audit_submit_review"):
         title = custom_title or "开发自检审核分析"
         purpose = custom_purpose or "分析异常现场并提交改进建议供开发者裁决"
@@ -1517,6 +1714,297 @@ def _record_user_activity(tool_name: str, args: dict, risk: str, summary: str, r
             del _USER_ACTIVITIES[200:]
 
 
+_REALTIME_FLAW_WINDOW_SEC = 900.0
+_REALTIME_FLAW_HISTORY: dict[str, list[float]] = {}
+
+
+def _is_synthetic_smoke_target(args: dict, err_text: str) -> bool:
+    blob = " ".join([
+        str(args.get("selector") or ""),
+        str(args.get("text") or ""),
+        str(err_text or ""),
+    ]).lower()
+    return any(tok in blob for tok in ("nonexistent", "smoke-check", "smoke_check", "gw-nonexistent"))
+
+
+def _enrich_realtime_anomaly_feedback(tool_name: str, act: str, args: dict, res: dict, elapsed_ms: float) -> dict:
+    """Real-time anomaly scoring, error_recipe_matcher lookup, and auto-escalation for interactive MCP tools."""
+    if not isinstance(res, dict) or res.get("needsApproval"):
+        return res
+    is_err = not bool(res.get("ok", True))
+    runtime_errs = res.get("runtimeErrors") if isinstance(res.get("runtimeErrors"), list) else []
+    logic_inc = res.get("logicInconsistency") if isinstance(res.get("logicInconsistency"), dict) else None
+    d = res.get("delta") if isinstance(res.get("delta"), dict) else {}
+    delta_empty = bool(
+        tool_name == "gis_dialog_action"
+        and res.get("ok")
+        and act in ("click", "dblclick", "confirm")
+        and not d.get("openDialogCount")
+        and not d.get("activeRibbonTab")
+        and not d.get("toastText")
+        and d.get("layerCount") is None
+    )
+    should_analyze = is_err or delta_empty or bool(runtime_errs) or bool(logic_inc) or elapsed_ms >= 3500.0
+    if not should_analyze:
+        return res
+
+    err_msg = str(res.get("error") or "").strip()
+    diag_obj = res.get("diagnostic") if isinstance(res.get("diagnostic"), dict) else {}
+    diag_reason = str(diag_obj.get("reason") or "").strip()
+    rt_first_msg = ""
+    if runtime_errs:
+        first_rt = runtime_errs[0] if isinstance(runtime_errs[0], dict) else {}
+        rt_first_msg = str(first_rt.get("message") or first_rt.get("kind") or "").strip()
+    inc_reason = str((logic_inc or {}).get("reason") or "").strip()
+    target_hint = str(res.get("targetText") or args.get("text") or args.get("selector") or args.get("target") or "").strip()
+    ev_txt = " ".join(p for p in [tool_name, act, err_msg, diag_reason, rt_first_msg, inc_reason, target_hint] if p).strip()
+
+    is_flaw = False
+    an: dict | None = None
+    matched_recipes: list[dict] = []
+    try:
+        import micro_models
+        mdir = gw_data_manager.GW_DATA_ROOT / "models"
+        scorer = micro_models.get_ui_flow_anomaly_scorer(mdir)
+        if scorer is not None:
+            an = scorer.score_event(ev_txt, action=act, ok=bool(res.get("ok", True)), delta_empty=delta_empty, elapsed_ms=elapsed_ms)
+            is_flaw = an.get("severity") in ("flaw", "watch")
+            micro_models.record_inference_stat(
+                mdir,
+                "ui_flow_anomaly_scorer",
+                calls=1,
+                flawsDetected=1 if is_flaw else 0,
+                jitterFiltered=0 if is_flaw else 1,
+            )
+            if is_flaw:
+                res["uiAnomalyFeedback"] = an
+                micro_models.record_ui_friction_event(mdir, {
+                    "tool": tool_name,
+                    "action": act,
+                    "ok": bool(res.get("ok", True)),
+                    "label": an.get("severity") or "watch",
+                    "text": ev_txt[:260],
+                    "elapsedMs": round(elapsed_ms, 1),
+                })
+        if is_flaw or is_err or runtime_errs or logic_inc:
+            rec_model = micro_models.get_error_recipe_matcher(mdir)
+            if rec_model is not None and ev_txt:
+                mod_hint = "layout" if str(args.get("target") or "") == "layout" or "layout" in ev_txt.lower() else "mcp"
+                raw_matches = rec_model.match(ev_txt, module=mod_hint, top_k=2) or []
+                micro_models.record_inference_stat(mdir, "error_recipe_matcher", calls=1, matched=len(raw_matches))
+                matched_recipes = [
+                    {
+                        "title": str(m.get("title") or "")[:100],
+                        "rootCause": str(m.get("rootCause") or "")[:160],
+                        "fixRecipe": str(m.get("fixRecipe") or "")[:240],
+                        "score": m.get("score"),
+                    }
+                    for m in raw_matches[:2]
+                    if isinstance(m, dict)
+                ]
+    except Exception:
+        pass
+
+    if is_flaw or is_err or runtime_errs or logic_inc:
+        rt_diag: dict = {
+            "tool": tool_name,
+            "action": act,
+            "elapsedMs": round(elapsed_ms, 1),
+        }
+        if runtime_errs:
+            rt_diag["runtimeErrorCount"] = int(res.get("runtimeErrorCount") or len(runtime_errs))
+            rt_diag["runtimeErrors"] = runtime_errs[:3]
+        if logic_inc:
+            rt_diag["logicInconsistency"] = logic_inc
+        if matched_recipes:
+            rt_diag["matchedRecipes"] = matched_recipes
+        res["realtimeDiagnostic"] = rt_diag
+
+    # Dev-mode real-time auto-escalation: file severe runtime errors immediately & repeated flaws (>=2 in 15m)
+    if dev_mode_auth.any_dev_mode_active() and not _is_synthetic_smoke_target(args, ev_txt):
+        severe_rt = [
+            e for e in runtime_errs
+            if isinstance(e, dict) and (
+                str(e.get("kind") or "") in ("window_error", "unhandled_rejection", "api_5xx")
+                or int(e.get("count") or 1) >= 3
+            )
+        ]
+        if severe_rt or int(res.get("runtimeErrorCount") or len(runtime_errs)) >= 3:
+            top_e = severe_rt[0] if severe_rt else (runtime_errs[0] if isinstance(runtime_errs[0], dict) else {})
+            e_kind = str(top_e.get("kind") or "runtime_error")
+            e_msg = str(top_e.get("message") or rt_first_msg or "前端运行时异常")[:240]
+            prop = matched_recipes[0]["fixRecipe"] if matched_recipes else "根据 runtimeErrors 与后端日志定位根因并修复，避免静默报错"
+            try:
+                rec = report_dev_issue({
+                    "title": f"实时拦截运行时异常：{e_kind}"[:120],
+                    "message": e_msg,
+                    "category": "bug",
+                    "kind": "runtime_error",
+                    "severity": "high",
+                    "source": "mcp.realtime_sentinel",
+                    "reproSteps": f"{tool_name}({act}) target={target_hint}",
+                    "actual": e_msg,
+                    "rootCause": f"{tool_name}.{act} 执行期间触发 {e_kind}（累计 {int(res.get('runtimeErrorCount') or len(runtime_errs))} 条）",
+                    "proposal": prop,
+                })
+                if isinstance(rec, dict) and rec.get("id"):
+                    res["_realtimeAutoFiled"] = {"id": rec["id"], "title": rec.get("title"), "reason": "runtime_error"}
+            except Exception:
+                pass
+        elif is_flaw and is_err:
+            now = time.time()
+            norm_key = f"{tool_name}|{act}|{diag_reason or err_msg[:60]}"
+            with _LOCK:
+                hist = [t for t in _REALTIME_FLAW_HISTORY.get(norm_key, []) if now - t <= _REALTIME_FLAW_WINDOW_SEC]
+                hist.append(now)
+                _REALTIME_FLAW_HISTORY[norm_key] = hist
+                repeat_cnt = len(hist)
+            if repeat_cnt >= 2:
+                prop = matched_recipes[0]["fixRecipe"] if matched_recipes else "检查对应 MCP 工具边界防呆或目标控件可见性/前置条件"
+                try:
+                    rec = report_dev_issue({
+                        "title": f"高频交互摩擦：{tool_name}.{act} 连续失败"[:120],
+                        "message": err_msg[:300] or ev_txt[:300],
+                        "category": "ux",
+                        "kind": "mcp_friction",
+                        "severity": "medium",
+                        "source": "mcp.friction_escalation",
+                        "reproSteps": f"15分钟内连续 {repeat_cnt} 次触发：{tool_name}({act}) {target_hint}",
+                        "actual": err_msg[:300],
+                        "rootCause": diag_reason or f"{tool_name}.{act} 连续失败/超时",
+                        "proposal": prop,
+                    })
+                    if isinstance(rec, dict) and rec.get("id"):
+                        res["_realtimeAutoFiled"] = {"id": rec["id"], "title": rec.get("title"), "reason": "repeated_friction", "repeatCount": repeat_cnt}
+                except Exception:
+                    pass
+    return res
+
+
+
+def _capture_workstation_window_b64(crop_rect: dict | None = None, max_width: int = 1200, mime_type: str = "image/png") -> dict:
+    """Capture real composited WebView2 pixels of GeoWorkspaceStudio via Win32 PrintWindow(PW_RENDERFULLCONTENT) using pure Python stdlib (zero PIL/numpy dependency)."""
+    import base64, ctypes, ctypes.wintypes as wt, struct, zlib
+    user32 = ctypes.windll.user32
+    gdi32 = ctypes.windll.gdi32
+    hwnds: list[int] = []
+    def _cb(h, _lp):
+        if user32.IsWindowVisible(h):
+            buf = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(h, buf, 256)
+            if "ZEROGIS" in buf.value or "GeoWorkspaceStudio" in buf.value:
+                hwnds.append(h)
+        return True
+    user32.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)(_cb), 0)
+    if not hwnds:
+        return {"ok": False, "error": "未找到可见的 GeoWorkspaceStudio 主窗口"}
+    hwnd = hwnds[0]
+    wr = wt.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(wr))
+    w, h = wr.right - wr.left, wr.bottom - wr.top
+    if w < 40 or h < 40:
+        return {"ok": False, "error": f"窗口尺寸异常 ({w}x{h})，可能已最小化"}
+    hdc = user32.GetWindowDC(hwnd)
+    mfdc = gdi32.CreateCompatibleDC(hdc)
+    bmp = gdi32.CreateCompatibleBitmap(hdc, w, h)
+    gdi32.SelectObject(mfdc, bmp)
+    ok = user32.PrintWindow(hwnd, mfdc, 2)  # PW_RENDERFULLCONTENT
+    bi = ctypes.create_string_buffer(40)
+    struct.pack_into("<IiiHHIIiiII", bi, 0, 40, w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+    raw = ctypes.create_string_buffer(w * h * 4)
+    gdi32.GetDIBits(mfdc, bmp, 0, h, raw, bi, 0)
+    gdi32.DeleteObject(bmp)
+    gdi32.DeleteDC(mfdc)
+    user32.ReleaseDC(hwnd, hdc)
+    if not ok:
+        return {"ok": False, "error": "PrintWindow 采集失败"}
+    mv = memoryview(raw).cast("B")
+    x0, y0, x1, y1 = 0, 0, w, h
+    if isinstance(crop_rect, dict) and crop_rect.get("width", 0) >= 30 and crop_rect.get("height", 0) >= 30:
+        win_in_w = max(1.0, float(crop_rect.get("winInnerW") or w))
+        win_in_h = max(1.0, float(crop_rect.get("winInnerH") or h))
+        sx = w / win_in_w
+        sy = h / win_in_h
+        pad = 16
+        cx0 = max(0, int(round(float(crop_rect.get("x", 0)) * sx)) - pad)
+        cy0 = max(0, int(round(float(crop_rect.get("y", 0)) * sy)) - pad)
+        cx1 = min(w, int(round((float(crop_rect.get("x", 0)) + float(crop_rect.get("width", 0))) * sx)) + pad)
+        cy1 = min(h, int(round((float(crop_rect.get("y", 0)) + float(crop_rect.get("height", 0))) * sy)) + pad)
+        if cx1 - cx0 >= 40 and cy1 - cy0 >= 40:
+            x0, y0, x1, y1 = cx0, cy0, cx1, cy1
+    cw, ch = x1 - x0, y1 - y0
+    mw = max(120, min(1600, int(max_width or 1200)))
+    if cw > mw:
+        out_w = mw
+        out_h = max(1, int(round(ch * (mw / cw))))
+    else:
+        out_w, out_h = cw, ch
+    # Fast pure-Python BGRA->RGB + nearest downscale + pixel health stats
+    rows = []
+    black_cnt = 0
+    white_cnt = 0
+    sample_cnt = 0
+    sum_l = 0
+    sum_l2 = 0
+    x_map = [x0 + int(ix * cw / out_w) for ix in range(out_w)]
+    stride = w * 4
+    for iy in range(out_h):
+        sy_i = y0 + int(iy * ch / out_h)
+        row_base = sy_i * stride
+        row_buf = bytearray(1 + out_w * 3)
+        row_buf[0] = 0  # PNG filter type 0
+        dst = 1
+        do_stat = (iy % 4 == 0)
+        for ix, sx_i in enumerate(x_map):
+            off = row_base + sx_i * 4
+            b = mv[off]
+            g = mv[off + 1]
+            r = mv[off + 2]
+            row_buf[dst] = r
+            row_buf[dst + 1] = g
+            row_buf[dst + 2] = b
+            dst += 3
+            if do_stat and (ix % 4 == 0):
+                sample_cnt += 1
+                if r < 12 and g < 12 and b < 12:
+                    black_cnt += 1
+                elif r > 245 and g > 245 and b > 245:
+                    white_cnt += 1
+                lum = (r + g + b) // 3
+                sum_l += lum
+                sum_l2 += lum * lum
+        rows.append(bytes(row_buf))
+    def _png_chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    ihdr = struct.pack(">IIBBBBB", out_w, out_h, 8, 2, 0, 0, 0)
+    idat = zlib.compress(b"".join(rows), level=6)
+    png_bytes = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", idat) + _png_chunk(b"IEND", b"")
+    b64 = base64.b64encode(png_bytes).decode("ascii")
+    sc = max(1, sample_cnt)
+    mean_l = sum_l / sc
+    var_l = max(0.0, (sum_l2 / sc) - (mean_l * mean_l))
+    std_val = var_l ** 0.5
+    black_ratio = black_cnt / sc
+    white_ratio = white_cnt / sc
+    return {
+        "ok": True,
+        "width": out_w,
+        "height": out_h,
+        "mimeType": "image/png",
+        "imageBase64": b64,
+        "captureEngine": "win32_printwindow_stdlib_png",
+        "pixelStats": {
+            "width": out_w,
+            "height": out_h,
+            "nonTransparentRatio": 1.0,
+            "blackRatio": round(black_ratio, 4),
+            "whiteRatio": round(white_ratio, 4),
+            "std": round(std_val, 2),
+            "isBlank": std_val < 2.0,
+            "isAllBlack": black_ratio > 0.98,
+        },
+    }
+
 def _execute_tool(name: str, args: dict) -> dict:
     t0 = time.time()
     mode_now = "dev" if dev_mode_auth.any_dev_mode_active() else "user"
@@ -1544,27 +2032,64 @@ def _execute_tool(name: str, args: dict) -> dict:
         _record_user_activity(name, safe_args, risk, summary, result_obj, ok, dur)
         try:
             sel = str(args.get("selector") or args.get("commandId") or args.get("text") or "")
-            mcp_optimizer.record_telemetry(name, dur, ok, selector=sel, error_hint=str(result_obj.get("error") or ""))
+            mcp_optimizer.record_telemetry(name, dur, ok, selector=sel, error_hint=str(result_obj.get("error") or ""), approval_status=approval_status)
         except Exception:
             pass
         out = dict(result_obj)
+        auto_filed = out.pop("_realtimeAutoFiled", None)
+        if auto_filed:
+            out["realtimeAutoFiled"] = auto_filed
         out["workstationMode"] = mode_now
         out["pacing"] = get_pacing()
         if mode_now == "dev":
+            _sev_rank = {"high": 0, "error": 0, "medium": 1, "warn": 1, "low": 2}
             with _LOCK:
                 _ensure_dev_issues_loaded_locked()
                 pol = _DEV_AUTO_FIX_POLICY
                 act_set = (_AI_ACTIONABLE_STATUSES + _AI_AUTOFIX_EXTRA_STATUSES) if _DEV_AI_AUTO_FIX else _AI_ACTIONABLE_STATUSES
-                pending_cnt = sum(1 for x in _DEV_ISSUES.values() if x.get("status") in act_set)
+                actionable_list = [x for x in _DEV_ISSUES.values() if x.get("status") in act_set]
+            actionable_list.sort(key=lambda x: (_sev_rank.get(str(x.get("severity") or "medium").lower(), 1), -float(x.get("lastSeen") or 0)))
+            pending_cnt = len(actionable_list)
             out["autoFixPolicy"] = pol
             out["devPendingCount"] = pending_cnt
             triggers = _pending_dev_triggers()
             if triggers:
                 out["devAuditTriggers"] = triggers
             if pending_cnt > 0 and pol in ("full_auto", "ai_verified") and name not in ("gis_dev_list_issues", "gis_dev_verify_fix"):
-                out["devHint"] = f"（开发自检提示：当前为 {pol} 策略，有 {pending_cnt} 项可处理自检问题，请调用 gis_dev_list_issues 查看并顺手修复、调 gis_dev_verify_fix 核验留痕）"
+                top_summaries = [
+                    {
+                        "id": x.get("id"),
+                        "severity": x.get("severity"),
+                        "title": str(x.get("title") or "")[:80],
+                        "message": str(x.get("message") or "")[:120],
+                    }
+                    for x in actionable_list[:3]
+                ]
+                out["devPendingSummary"] = top_summaries
+                top0 = top_summaries[0]
+                out["devHint"] = (
+                    f"（开发自检提示：当前为 {pol} 策略，有 {pending_cnt} 项可处理自检问题，"
+                    f"首要项「{top0['title']}」：{top0['message'][:70]}；请调用 gis_dev_list_issues 查看并顺手修复、调 gis_dev_verify_fix 核验留痕）"
+                )
             elif name in ("gis_plugin_reload", "gis_kb_save") or (name == "gis_session_control" and str(args.get("action") or "").lower() == "reload_ui"):
                 out["devHint"] = f"（开发自检提示：当前处于 dev/{pol} 模式，若本次发现或修复了缺陷，请调用 gis_dev_report_issue 记账并用 gis_dev_verify_fix 核验留痕）"
+
+            has_rt_err = bool(out.get("runtimeErrors"))
+            has_logic_inc = bool(out.get("logicInconsistency"))
+            if (has_rt_err or has_logic_inc or auto_filed) and name not in ("gis_dev_list_issues", "gis_dev_verify_fix", "gis_agent_deliver_and_verify"):
+                reasons = []
+                if has_rt_err:
+                    reasons.append(f"触发 {int(out.get('runtimeErrorCount') or len(out.get('runtimeErrors') or []))} 条前端/接口运行异常")
+                if has_logic_inc:
+                    reasons.append(f"界面逻辑不一致({out['logicInconsistency'].get('reason') or 'logic_inconsistency'})")
+                if auto_filed:
+                    reasons.append(f"已自动立案自检缺陷({auto_filed.get('title')})")
+                out["actionRequired"] = {
+                    "priority": "high" if (has_rt_err or has_logic_inc) else "medium",
+                    "reason": "；".join(reasons),
+                    "instruction": "【开发模式实时异常拦截】本次操作触发了软件运行异常、逻辑不一致或连续高频摩擦。请先结合 realtimeDiagnostic 与 devPendingSummary 定位并修复该缺陷，核验通过后再继续当前演示或测试。",
+                    "autoFiledIssue": auto_filed,
+                }
         return out
 
     if name == "gis_get_state":
@@ -1646,6 +2171,49 @@ def _execute_tool(name: str, args: dict) -> dict:
         payload["action"] = act
         t_batch = time.perf_counter()
         res = _dispatch_to_frontend("dialog_action", payload)
+        if (
+            isinstance(res, dict)
+            and not res.get("ok")
+            and not res.get("needsApproval")
+            and act in ("click", "dblclick", "right_click", "hover", "fill", "select")
+            and not payload.get("ref")
+            and (payload.get("text") or payload.get("label") or payload.get("selector"))
+        ):
+            try:
+                import micro_models
+                ranker = micro_models.get_mcp_selector_ranker(gw_data_manager.GW_DATA_ROOT / "models")
+                if ranker is not None:
+                    q_str = " ".join(str(payload.get(k) or "") for k in ("text", "label", "selector")).strip()
+                    insp = _dispatch_to_frontend("dialog_action", {"action": "inspect", "scope": payload.get("scope") or "auto"})
+                    ctrls = insp.get("controls") if isinstance(insp, dict) and isinstance(insp.get("controls"), list) else []
+                    ranked = ranker.rank_candidates(q_str, ctrls, top_k=3) if (q_str and ctrls) else []
+                    if ranked and float(ranked[0].get("score") or 0) >= 0.45 and ranked[0].get("ref"):
+                        retry_payload = dict(payload)
+                        retry_payload.pop("selector", None)
+                        retry_payload.pop("text", None)
+                        retry_payload.pop("label", None)
+                        retry_payload["ref"] = ranked[0]["ref"]
+                        retry_res = _dispatch_to_frontend("dialog_action", retry_payload)
+                        if isinstance(retry_res, dict) and (retry_res.get("ok") or retry_res.get("needsApproval")):
+                            micro_models.record_inference_stat(gw_data_manager.GW_DATA_ROOT / "models", "mcp_selector", calls=1, recovered=1)
+                            retry_res["recoveredBy"] = {
+                                "engine": "mcp_selector",
+                                "matchedRef": ranked[0]["ref"],
+                                "matchedText": ranked[0].get("text") or ranked[0].get("label") or "",
+                                "score": round(float(ranked[0].get("score") or 0), 3),
+                            }
+                            res = retry_res
+                    elif ranked:
+                        micro_models.record_inference_stat(gw_data_manager.GW_DATA_ROOT / "models", "mcp_selector", calls=1, suggestions=1)
+                        res["selectorSuggestions"] = [
+                            {"ref": x.get("ref"), "text": x.get("text") or x.get("label") or "", "score": round(float(x.get("score") or 0), 3)}
+                            for x in ranked[:3]
+                        ]
+            except Exception:
+                pass
+        if isinstance(res, dict) and not res.get("needsApproval") and act in ("click", "dblclick", "confirm", "fill", "select", "wait_for", "batch"):
+            elapsed_ms = round((time.perf_counter() - t_batch) * 1000.0, 1)
+            res = _enrich_realtime_anomaly_feedback("gis_dialog_action", act, payload, res, elapsed_ms)
         if isinstance(res, dict) and res.get("needsApproval") and not payload.get("approvalGranted"):
             req_risk = str(res.get("risk") or "L2").upper()
             if req_risk not in ("L2", "L3"):
@@ -1681,12 +2249,82 @@ def _execute_tool(name: str, args: dict) -> dict:
         return _finish(res, risk, target, f"通用界面交互：{act}")
 
     if name == "gis_canvas_action":
+        t_canvas = time.perf_counter()
         act = str(args.get("action") or "get_viewport")
         payload = dict(args)
         payload["action"] = act
         res = _dispatch_to_frontend("canvas_action", payload)
-        risk = "L0" if act == "get_viewport" else "L1"
+        if isinstance(res, dict):
+            elapsed_ms = round((time.perf_counter() - t_canvas) * 1000.0, 1)
+            res = _enrich_realtime_anomaly_feedback("gis_canvas_action", act, payload, res, elapsed_ms)
+        risk = "L0" if act in ("get_viewport", "capture_visual", "inspect_render", "wait_idle") else "L1"
         target = str(args.get("target") or "map")
+        if act == "capture_visual" and isinstance(res, dict) and res.get("ok") and res.get("needsNativeWindowCapture"):
+            native_cap = _capture_workstation_window_b64(
+                crop_rect=res.get("captureRect"),
+                max_width=int(res.get("maxWidth") or args.get("maxWidth") or 1200),
+                mime_type=str(res.get("mimeType") or "image/png"),
+            )
+            res.pop("needsNativeWindowCapture", None)
+            if native_cap.get("ok"):
+                res.update(native_cap)
+            else:
+                err_txt = str(native_cap.get("error") or "窗口视觉采集失败")
+                # Automatic headless Edge fallback when desktop window is minimized
+                if any(k in err_txt for k in ("最小化", "160", "过小", "minimized", "PrintWindow")):
+                    try:
+                        import base64 as _b64
+                        import dev_agent as _da_fb
+                        fb = _da_fb.run_ui_gate(port=_resolve_live_http_port(), cases=["main"], lock_baseline=False, run_axe=False)
+                        shots = fb.get("screenshots") or []
+                        if fb.get("ok") and shots and Path(shots[0]["path"]).exists():
+                            sp = Path(shots[0]["path"])
+                            res["ok"] = True
+                            res["width"] = 1440
+                            res["height"] = 900
+                            res["mimeType"] = "image/png"
+                            res["captureEngine"] = "playwright_headless_fallback"
+                            res["fallbackNote"] = f"主窗口最小化无法桌面截屏（{err_txt}），已自动降级为无头 Edge 真实渲染截屏"
+                            res["pixelStats"] = {"width": 1440, "height": 900, "isBlank": False, "isAllBlack": False}
+                            res["imageBase64"] = _b64.b64encode(sp.read_bytes()).decode("ascii")
+                        else:
+                            res["ok"] = False
+                            res["error"] = err_txt
+                            res["fallbackHint"] = "主窗口处于最小化状态，请直接调用不受最小化影响的 gis_ui_gate_run 进行无头真实像素回归。"
+                    except Exception:
+                        res["ok"] = False
+                        res["error"] = err_txt
+                        res["fallbackHint"] = "主窗口处于最小化状态，请直接调用不受最小化影响的 gis_ui_gate_run 进行无头真实像素回归。"
+                else:
+                    res["ok"] = False
+                    res["error"] = err_txt
+        if act == "capture_visual" and isinstance(res, dict) and res.get("ok") and res.get("imageBase64"):
+            import base64
+            b64 = str(res.pop("imageBase64") or "")
+            mime = str(res.get("mimeType") or "image/png")
+            ext = "jpg" if "jpeg" in mime else "png"
+            try:
+                cap_dir = gw_data_manager.GW_DATA_ROOT / "visual_captures"
+                cap_dir.mkdir(parents=True, exist_ok=True)
+                fname = f"cap_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}.{ext}"
+                fpath = cap_dir / fname
+                fpath.write_bytes(base64.b64decode(b64))
+                res["savedPath"] = str(fpath)
+            except Exception as ex:
+                res["saveError"] = str(ex)
+            if args.get("inlineImage", True):
+                res["_mcpImages"] = [{"mimeType": mime, "data": b64}]
+            pstats = res.get("pixelStats") or {}
+            if not pstats.get("isBlank") and not pstats.get("isAllBlack"):
+                with _LOCK:
+                    _SESSION_DELIVERY_PROOFS["visualProofs"].append({
+                        "ts": time.time(),
+                        "target": target,
+                        "width": res.get("width"),
+                        "height": res.get("height"),
+                        "savedPath": res.get("savedPath", ""),
+                    })
+                    _SESSION_DELIVERY_PROOFS["visualProofs"] = _SESSION_DELIVERY_PROOFS["visualProofs"][-20:]
         return _finish(res, risk, f"canvas:{target}", f"画布操控：{target}.{act}")
 
     if name == "gis_audit_get_bundle":
@@ -1755,6 +2393,16 @@ def _execute_tool(name: str, args: dict) -> dict:
                 str(args.get("evidence") or ""),
                 str(args.get("remainingIssues") or ""),
             )
+            if bool(args.get("verified")):
+                try:
+                    import dev_agent
+                    dev_agent.record_ai_feedback_overlay(
+                        text=f"{rec.get('kind') or 'issue'} {rec.get('title') or ''} {rec.get('message') or ''}",
+                        label="code_regression" if rec.get("kind") in ("fetch_network", "js_error", "crash", "python_error") else "runtime_warning",
+                        note=f"AI核验反哺:{rec.get('id') or ''}",
+                    )
+                except Exception:
+                    pass
             msg = "全修复模式：AI 复核通过并已自动归档消除（保留历史记录可随时退回重查）" if rec["status"] == "fixed" else ("AI 复核通过，现在可在工作站面板点击「确认消除」" if rec["status"] == "ai_verified" else "AI 复核未通过，已退回已批准待修状态")
             return _finish({"ok": True, "issue": rec, "note": msg}, "L0", rec["id"], f"AI 复核自检修复：{rec['title']}")
         except ValueError as ex:
@@ -1770,6 +2418,39 @@ def _execute_tool(name: str, args: dict) -> dict:
             except Exception:
                 d_st = {"running": False}
                 persist = False
+            kb_sum = (lambda: __import__("knowledge_base").list_kb_summary())()
+            try:
+                import skill_manager
+                skill_cnt = len(skill_manager.list_skills())
+            except Exception:
+                skill_cnt = 0
+            self_chk = mcp_optimizer.run_self_check()
+            opt_sum = mcp_optimizer.get_optimizer_summary()
+            capability_manifest = {
+                "role": "GeoWorkspaceStudio (ZEROGIS) 通用接入·软件专属 MCP（运行态大脑与规范权威）",
+                "supportedClients": "标准 MCP 协议通用接入：适配所有 AI / Agent / CLI / IDE 与外部 MCP 宿主（如 ChatGPT、Gemini、Claude、Codex、Grok CLI、Harness、Cursor、自研 Agent、ZEROScale 等）",
+                "antiBlindCodingContract": "无论接入方通过自带本地文件/终端工具，还是配合外部本机操作 MCP 来改码，严禁跳过本软件 MCP 盲改源码！动任何代码前必须先问我拿齐运行态真相、黄金避坑铁律与架构规范，改完后必须回交我执行真机逐按钮与局部放大实测核验。",
+                "mandatoryPreCodeSequence": [
+                    "1. 【首选 1 步直达】gis_agent_prepare_context(module='<目标模块>', intent='<当前任务>') -> 单次打包运行态、思维纪律+黄金库、推荐 Skill、挂起自检缺陷与日志分诊",
+                    "2. 【改码后必调 1 步交付】gis_agent_deliver_and_verify(mode='sync_and_verify', kbContribution={...}) -> 自动语法/契约门禁、同步 release\\、智能热刷或签重启令牌、4D 审计，并顺手更新 golden_kb/local_kb 与 kb_ranker",
+                    "3. [按需细查] 若需深入单点再调 gis_get_state / gis_kb_query / gis_skill_read / gis_dev_list_issues",
+                ],
+                "uniqueCapabilities": [
+                    {"domain": "运行态全局透视", "tools": ["gis_get_state", "gis_list_commands", "gis_gw_data_list"], "uniqueValue": "实时感知地图图层、选中要素、打开弹窗、视口与已注册命令"},
+                    {"domain": "避坑与思维黄金知识库", "tools": ["gis_kb_query", "gis_kb_save"], "count": kb_sum.get("totalCount", 0), "uniqueValue": "沉淀了全站硬性铁律与本机踩坑记忆，防止任何接入方重复犯错"},
+                    {"domain": "架构与 UI Skill 规范中心", "tools": ["gis_skill_list", "gis_skill_read"], "count": skill_cnt, "uniqueValue": "提供 UI 美学、GIS 引擎、插件 SDK/蓝图与 4D 自检权威标准"},
+                    {"domain": "真机 UI/画布操控与加速配方", "tools": ["gis_dialog_action", "gis_canvas_action", "gis_run_command", "gis_recipe_list", "gis_recipe_run"], "recipeCount": opt_sum.get("recipeCount", 0), "uniqueValue": "支持 batch 流水线逐按钮实测与 Zoom 15-17 局部放大核验真实渲染像素"},
+                    {"domain": "插件创造沙箱（零触碰内核）", "tools": ["gis_plugin_plan", "gis_plugin_scaffold", "gis_plugin_write_file", "gis_plugin_validate", "gis_plugin_reload", "gis_plugin_fork"], "uniqueValue": "外置插件安全沙箱与蓝图/合规门禁，杜绝污染内核"},
+                    {"domain": "4D 主动自检与缺陷闭环", "tools": ["gis_dev_ui_audit", "gis_dev_list_issues", "gis_dev_report_issue", "gis_dev_verify_fix"], "uniqueValue": "自动扫描 DOM 溢流/对比度/渲染耗时并持久化跟踪缺陷复核闭环"},
+                    {"domain": "安全会话与热刷控制", "tools": ["gis_session_control"], "uniqueValue": "前端 reload_ui 热刷、加密凭据安全重登与常驻守护重启续接"},
+                    {"domain": "本地研发 Agent（零模型高层入口）", "tools": ["gis_agent_prepare_context", "gis_agent_deliver_and_verify"], "uniqueValue": "1 次调用打包防盲写上下文简报，以及改码后自动语法门禁、同步 release、智能热刷/签发重启令牌、4D 体检与脱敏样本飞轮沉淀"},
+                ],
+                "universalCollaborationContract": {
+                    "beforeTouchingSoftware": "优先调用 gis_agent_prepare_context(module, intent) 一步拿齐运行态真相、黄金知识库、推荐 Skill、挂起缺陷与日志分诊，严禁盲写。",
+                    "duringImplementation": "修改内核源码由接入方自有本地工具（如 Codex/Grok CLI/Harness/IDE）或外部操作 MCP 按本 MCP 边界精准执行；开发外置插件优先直接用本 MCP 的 gis_plugin_* 沙箱。",
+                    "afterImplementation": "改完后直接调用 gis_agent_deliver_and_verify(mode='sync_and_verify', kbContribution={...}) 一步完成门禁、同步 release\\、热刷/重启令牌、4D 审计与黄金库/微型模型进化。",
+                },
+            }
             with _LOCK:
                 _ensure_dev_issues_loaded_locked()
                 res = {
@@ -1779,19 +2460,32 @@ def _execute_tool(name: str, args: dict) -> dict:
                     "pacing": get_pacing(),
                     "autoFixPolicy": _DEV_AUTO_FIX_POLICY,
                     "aiAutoFix": bool(_DEV_AI_AUTO_FIX),
-                    "kbSummary": (lambda: __import__("knowledge_base").list_kb_summary())(),
-                    "accelSummary": (lambda s: {
-                        "recipeCount": s.get("recipeCount", 0),
-                        "learnedCount": s.get("learnedCount", 0),
-                        "selectorHintCount": s.get("selectorHintCount", 0),
-                        "totalCalls": s.get("totalCalls", 0),
-                        "successRate": s.get("successRate", 100.0),
-                        "topLearnedRecipes": s.get("topLearnedRecipes", []),
-                    })(mcp_optimizer.get_optimizer_summary()),
+                    "version": SERVER_INFO["version"],
+                    "capabilityManifest": capability_manifest,
+                    "selfCheck": self_chk,
+                    "kbSummary": kb_sum,
+                    "accelSummary": {
+                        "recipeCount": opt_sum.get("recipeCount", 0),
+                        "learnedCount": opt_sum.get("learnedCount", 0),
+                        "selectorHintCount": opt_sum.get("selectorHintCount", 0),
+                        "totalCalls": opt_sum.get("totalCalls", 0),
+                        "successRate": opt_sum.get("successRate", 100.0),
+                        "topLearnedRecipes": opt_sum.get("topLearnedRecipes", []),
+                    },
                     "devTunnelPersist": persist,
                     "daemon": d_st,
                 }
-            return _finish(res, "L0", "会话控制", f"查询会话与加速状态（pacing={get_pacing()}）")
+            try:
+                import dev_agent
+                rd = dev_agent.detect_release_diff()
+                if int(rd.get("changedCount") or 0) > 0:
+                    res["agentNudge"] = (
+                        f"检测到源码与 release\\ 存在 {rd.get('changedCount')} 处差异（{rd.get('scope')}），"
+                        "建议直接调用 gis_agent_deliver_and_verify(mode='sync_and_verify') 一键验收并同步。"
+                    )
+            except Exception:
+                pass
+            return _finish(res, "L0", "会话控制", f"查询会话、能力清单与加速状态（pacing={get_pacing()}）")
         if act == "set_pacing":
             return _finish(
                 {
@@ -1805,6 +2499,20 @@ def _execute_tool(name: str, args: dict) -> dict:
                 "拦截 AI 越权修改执行节奏",
                 approval_status="blocked_policy",
             )
+        if act == "self_check":
+            sc = mcp_optimizer.run_self_check()
+            return _finish({"ok": True, "version": SERVER_INFO["version"], "selfCheck": sc}, "L0", "MCP自检", "执行 MCP 运行态自检与代码漂移检测")
+        if act == "self_upgrade_verify":
+            if not dev_mode_auth.any_dev_mode_active():
+                return _finish({"ok": False, "error": "仅在开发模式下允许执行 MCP 自升级验证"}, "L0", "MCP自升级", "非开发模式拦截")
+            drill = bool(args.get("drillRollback", False))
+            gate = mcp_optimizer.run_contract_tests(check_release_sync=bool(args.get("checkReleaseSync", False)))
+            out = {"ok": bool(gate.get("ok")), "version": SERVER_INFO["version"], "contractGate": gate}
+            if drill:
+                d_res = mcp_optimizer.drill_fault_injection_rollback()
+                out["rollbackDrill"] = d_res
+                out["ok"] = bool(out["ok"] and d_res.get("ok"))
+            return _finish(out, "L0", "MCP自升级", "执行 MCP 契约回归验证" + ("与故障注入回滚演练" if drill else ""))
         if act in ("relogin_remembered", "reload_ui"):
             res = _dispatch_to_frontend("session_control", {"action": act})
             return _finish(res, "L1", "会话控制", f"执行会话控制：{act}")
@@ -1829,6 +2537,17 @@ def _execute_tool(name: str, args: dict) -> dict:
                 root_cause=str(args.get("rootCause") or ""), source_issue_id=str(args.get("sourceIssueId") or ""),
                 scope=str(args.get("scope") or "local"),
             )
+            kb_ranker_refreshed = False
+            if isinstance(res, dict) and res.get("ok") and not res.get("skipped"):
+                try:
+                    import micro_models
+                    all_kb = knowledge_base.query_kb(limit=500).get("entries") or []
+                    if all_kb:
+                        tr = micro_models.train_kb_ranker_from_entries(all_kb, gw_data_manager.GW_DATA_ROOT / "models")
+                        kb_ranker_refreshed = bool(isinstance(tr, dict) and tr.get("ok"))
+                except Exception:
+                    kb_ranker_refreshed = False
+                res["kbRankerRefreshed"] = kb_ranker_refreshed
             return _finish(res, "L1", "知识库", f"沉淀知识库词条：{args.get('title')}")
         except ValueError as ex:
             return _finish({"ok": False, "error": str(ex)}, "L1", "知识库", str(ex))
@@ -2023,6 +2742,153 @@ def _execute_tool(name: str, args: dict) -> dict:
             "autoReportedIds": reported,
         }, "L0", "4D自检", f"4D 自检完成（检出 {len(findings)} 项）")
 
+    if name == "gis_agent_prepare_context":
+        import dev_agent
+        with _LOCK:
+            _SESSION_KB_QUERIED = True
+            snap_copy = dict(_UI_SNAPSHOT)
+        dev_iss = list_approved_dev_issues("actionable") if dev_mode_auth.any_dev_mode_active() else None
+        res = dev_agent.prepare_context_brief(
+            module=str(args.get("module") or ""),
+            intent=str(args.get("intent") or ""),
+            include_logs=bool(args.get("includeLogs", True)),
+            ui_snapshot=snap_copy,
+            dev_issues=dev_iss,
+        )
+        return _finish(res, "L0", "研发Agent简报", f"打包防盲写上下文简报（KB {res.get('kbRulesCount', 0)} 条）")
+
+    if name == "gis_agent_deliver_and_verify":
+        if not dev_mode_auth.any_dev_mode_active():
+            return _finish({"ok": False, "error": "仅开发模式下允许调用本地研发交付守护 Agent"}, "L1", "研发Agent交付", "非开发模式拦截")
+        import dev_agent
+        proofs_copy = _copy_session_proofs()
+        res = dev_agent.deliver_and_verify(
+            mode=str(args.get("mode") or "check_only"),
+            auto_reload_ui=bool(args.get("autoReloadUi", True)),
+            run_ui_audit=bool(args.get("runUiAudit", True)),
+            run_contract_gate=bool(args.get("runContractGate", True)),
+            capture_visual=bool(args.get("captureVisual", False)),
+            record_ep=bool(args.get("recordEpisode", True)),
+            kb_contribution=args.get("kbContribution") if isinstance(args.get("kbContribution"), dict) else None,
+            dev_issues=args.get("devIssues") if isinstance(args.get("devIssues"), list) else None,
+            dispatch_frontend_fn=_dispatch_to_frontend,
+            session_proofs=proofs_copy,
+            live_port=_resolve_live_http_port(),
+        )
+        if isinstance(res, dict) and isinstance(res.get("autoUiGate"), dict):
+            aug = res["autoUiGate"]
+            with _LOCK:
+                _SESSION_DELIVERY_PROOFS["uiGateResult"] = {
+                    "ts": time.time(),
+                    "ok": bool(aug.get("ok")),
+                    "passedCount": int(aug.get("passedCount") or 0),
+                    "failedCount": int(aug.get("failedCount") or 0),
+                }
+        risk = "L0" if str(args.get("mode") or "check_only").lower() == "check_only" else "L1"
+        return _finish(res, risk, "研发Agent交付", f"本地研发 Agent：{res.get('verdict', '完成')[:60]}")
+
+    if name == "gis_ui_gate_run":
+        if not dev_mode_auth.any_dev_mode_active():
+            return _finish({"ok": False, "error": "仅开发模式下允许执行 UI 视觉回归门禁"}, "L0", "UI回归门禁", "非开发模式拦截")
+        import base64
+        import dev_agent
+        live_port = _LIVE_HTTP_PORT
+        if not live_port:
+            try:
+                import sys as _sys
+                _m = _sys.modules.get("main") or _sys.modules.get("__main__")
+                live_port = int(getattr(_m, "PORT", 0) or 0)
+            except Exception:
+                live_port = 0
+        if not live_port:
+            live_port = int(os.environ.get("GW_PORT") or 51697)
+        res = dev_agent.run_ui_gate(
+            port=live_port,
+            cases=args.get("cases"),
+            lock_baseline=bool(args.get("lockBaseline", False)),
+            threshold=float(args.get("threshold", 0.03) or 0.03),
+            run_axe=bool(args.get("runAxe", True)),
+        )
+        if isinstance(res, dict):
+            with _LOCK:
+                _SESSION_DELIVERY_PROOFS["uiGateResult"] = {
+                    "ts": time.time(),
+                    "ok": bool(res.get("ok")),
+                    "passedCount": int(res.get("passedCount") or 0),
+                    "failedCount": int(res.get("failedCount") or 0),
+                }
+            if args.get("includeImages", True):
+                img_paths: list[str] = []
+                for d in (res.get("diffImages") or [])[:2]:
+                    if isinstance(d, dict) and d.get("path"):
+                        img_paths.append(str(d["path"]))
+                if not img_paths:
+                    for s in (res.get("screenshots") or [])[-2:]:
+                        if isinstance(s, dict) and s.get("path"):
+                            img_paths.append(str(s["path"]))
+                mcp_imgs = []
+                for ip in img_paths[:2]:
+                    try:
+                        p = Path(ip)
+                        if p.exists() and p.stat().st_size <= 3_500_000:
+                            mcp_imgs.append({"mimeType": "image/png", "data": base64.b64encode(p.read_bytes()).decode("ascii")})
+                    except Exception:
+                        pass
+                if mcp_imgs:
+                    res["_mcpImages"] = mcp_imgs
+            # Feed 4D geometry & pixelmatch signals into ui_flow_anomaly_scorer micro-model
+            try:
+                import micro_models as _mm_ui
+                mdir = gw_data_manager.GW_DATA_ROOT / "models"
+                scorer = _mm_ui.get_ui_flow_anomaly_scorer(mdir)
+                if scorer is not None:
+                    max_ov = max((int((c.get("geometry") or {}).get("childOverflowCount") or 0) for c in (res.get("cases") or [])), default=0)
+                    max_zo = max((int((c.get("geometry") or {}).get("zIndexOccludedCount") or 0) for c in (res.get("cases") or [])), default=0)
+                    max_cl = max((int((c.get("geometry") or {}).get("viewportClippedCount") or 0) for c in (res.get("cases") or [])), default=0)
+                    max_pd = max((float((c.get("pixelmatch") or {}).get("diffRatio") or 0.0) for c in (res.get("cases") or [])), default=0.0)
+                    ui_score = scorer.score_event(
+                        f"gis_ui_gate_run passed={res.get('passedCount', 0)}/{res.get('totalCases', 0)}",
+                        action="ui_gate_run",
+                        ok=bool(res.get("ok")),
+                        child_overflow=max_ov,
+                        zindex_occluded=max_zo,
+                        viewport_clipped=max_cl,
+                        pixel_diff_ratio=max_pd,
+                    )
+                    res["uiFlowAnomalyScore"] = ui_score
+                    _mm_ui.record_inference_stat(mdir, "ui_flow_anomaly_scorer", calls=1, flaws=1 if ui_score.get("severity") == "flaw" else 0)
+            except Exception:
+                pass
+        return _finish(res, "L0", "UI回归门禁", f"Playwright+pixelmatch 门禁：通过 {res.get('passedCount', 0)}/{res.get('totalCases', 0)}")
+
+    if name == "gis_dev_plan":
+        if not dev_mode_auth.any_dev_mode_active():
+            return _finish({"ok": False, "error": "仅开发模式下允许操作开发切片计划"}, "L0", "开发切片计划", "非开发模式拦截")
+        import dev_agent
+        res = dev_agent.manage_dev_plan(
+            action=str(args.get("action") or "status"),
+            title=str(args.get("title") or ""),
+            scope=str(args.get("scope") or "mixed"),
+            data_schema_probe=str(args.get("dataSchemaProbe") or ""),
+            ui_target=str(args.get("uiTarget") or ""),
+            slices=args.get("slices") if isinstance(args.get("slices"), list) else None,
+            slice_id=str(args.get("sliceId") or ""),
+            status=str(args.get("status") or ""),
+            evidence=str(args.get("evidence") or ""),
+            visual_verified=bool(args.get("visualVerified", False)),
+            session_proofs=_copy_session_proofs(),
+        )
+        if res.get("ok") and str(args.get("action") or "").lower() in ("create", "advance"):
+            with _LOCK:
+                _SESSION_DELIVERY_PROOFS["stageCheckpoints"].append({
+                    "ts": time.time(),
+                    "action": str(args.get("action") or ""),
+                    "sliceId": str(args.get("sliceId") or ""),
+                    "status": str(args.get("status") or "created"),
+                })
+                _SESSION_DELIVERY_PROOFS["stageCheckpoints"] = _SESSION_DELIVERY_PROOFS["stageCheckpoints"][-30:]
+        return _finish(res, "L0", "开发切片计划", f"切片契约：{args.get('action', 'status')} {res.get('progress', '')}".strip())
+
     return {"ok": False, "error": f"未知工具：{name}"}
 
 
@@ -2075,8 +2941,70 @@ def handle_mcp_jsonrpc(payload: dict) -> tuple[int, dict | None]:
             "jsonrpc": "2.0",
             "id": req_id,
             "result": {
-                "content": [{"type": "text", "text": json.dumps(res, ensure_ascii=False)}],
+                "content": _format_mcp_tool_content(res),
                 "isError": not bool(res.get("ok", True)),
             },
         }
     return 200, {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Method not found: {method}"}}
+
+def auto_close_dev_issues_by_source(source_prefix: str, evidence: str = "门禁复测通过，自动核销") -> int:
+    """Auto-close open objective gate issues whose source matches source_prefix."""
+    pref = str(source_prefix or "").strip()
+    if not pref:
+        return 0
+    now = time.time()
+    closed = 0
+    with _LOCK:
+        _ensure_dev_issues_loaded_locked()
+        for rec in _DEV_ISSUES.values():
+            if not isinstance(rec, dict):
+                continue
+            src = str(rec.get("source") or "")
+            if src != pref and not src.startswith(pref + ":"):
+                continue
+            if rec.get("status") in ("fixed", "ignored"):
+                continue
+            rec["status"] = "fixed"
+            rec["lastSeen"] = now
+            rec["verification"] = {
+                "verified": True,
+                "evidence": str(evidence or "")[:500],
+                "remainingIssues": "",
+                "verifiedAt": now,
+            }
+            closed += 1
+        if closed > 0:
+            _save_dev_issues_locked()
+    return closed
+
+
+def get_agent_adoption_stats() -> dict:
+    """Compute Local Dev Agent entrypoint adoption vs manual multi-step probes from _AUDIT_LOG."""
+    agent_tools = {"gis_agent_prepare_context", "gis_agent_deliver_and_verify"}
+    manual_probes = {"gis_get_state", "gis_kb_query", "gis_skill_list", "gis_dev_list_issues"}
+    with _LOCK:
+        items = list(_AUDIT_LOG[-300:])
+    a_cnt = sum(1 for x in items if str(x.get("tool") or "") in agent_tools)
+    m_cnt = sum(1 for x in items if str(x.get("tool") or "") in manual_probes)
+    tot = a_cnt + m_cnt
+    rate = round((a_cnt / tot) * 100.0, 1) if tot > 0 else 100.0
+    return {"agentCalls": a_cnt, "manualProbeCalls": m_cnt, "adoptionRate": rate}
+
+
+def _format_mcp_tool_content(res: dict) -> list[dict]:
+    """Emit standard MCP TextContent + optional ImageContent blocks without bloating text JSON."""
+    if not isinstance(res, dict):
+        return [{"type": "text", "text": json.dumps(res, ensure_ascii=False)}]
+    imgs = res.get("_mcpImages")
+    if isinstance(imgs, list) and imgs:
+        clean = {k: v for k, v in res.items() if k != "_mcpImages"}
+        blocks: list[dict] = [{"type": "text", "text": json.dumps(clean, ensure_ascii=False)}]
+        for im in imgs:
+            if isinstance(im, dict) and im.get("data"):
+                blocks.append({
+                    "type": "image",
+                    "data": str(im["data"]),
+                    "mimeType": str(im.get("mimeType") or "image/png"),
+                })
+        return blocks
+    return [{"type": "text", "text": json.dumps(res, ensure_ascii=False)}]

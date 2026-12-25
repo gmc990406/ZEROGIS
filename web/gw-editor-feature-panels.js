@@ -696,12 +696,12 @@
             const lk = geomKindOf(l);
             const active = activeLayer && l.id === activeLayer.id;
             const hiddenBadge = l.visible === false
-              ? `<button type="button" class="gw-efp-vis-btn" data-efp-show-layer="${esc(l.id)}" title="点击显示图层">显示</button>`
+              ? `<button type="button" class="gw-efp-vis-btn" data-efp-show-layer="${esc(l.id)}" data-gw-tip-desc="点击显示图层">显示</button>`
               : "";
             return `
               <div class="gw-efp-layer-item ${active ? "active" : ""}" data-efp-layer="${esc(l.id)}" role="option" aria-selected="${active}">
                 <span class="gw-efp-layer-dot" style="background:${esc(l.color || "#197cae")}"></span>
-                <span class="gw-efp-layer-name" title="${esc(l.name)}">${esc(l.name)}</span>
+                <span class="gw-efp-layer-name" data-gw-tip-desc="${esc(l.name)}">${esc(l.name)}</span>
                 ${hiddenBadge}
                 <span class="gw-efp-geom-tag">${geomLabel(lk)}</span>
               </div>`;
@@ -712,7 +712,7 @@
       const toolCardsHtml = tools.map(t => {
         const active = activeTool && t.id === activeTool.id;
         return `
-          <button type="button" class="gw-efp-tool-card ${active ? "active" : ""}" data-efp-tool="${esc(t.id)}" title="${esc(t.name + "：" + t.sub)}">
+          <button type="button" class="gw-efp-tool-card ${active ? "active" : ""}" data-efp-tool="${esc(t.id)}" data-gw-tip-desc="${esc(t.name + "：" + t.sub)}">
             <span class="gw-efp-tool-ico">${t.icon}</span>
             <span class="gw-efp-tool-meta">
               <span class="gw-efp-tool-name">${esc(t.name)}</span>
@@ -870,7 +870,7 @@
           <span class="gw-efp-title">创建要素</span>
           <span class="gw-efp-pill ${isLive ? "is-live" : ""}">${isLive ? "绘制中" : (isEditing ? "就绪" : "未编辑")}</span>
           <div class="gw-efp-head-right">
-            <button type="button" class="gw-efp-icon-btn" data-efp-refresh title="刷新图层列表">${ICO.refresh}</button>
+            <button type="button" class="gw-efp-icon-btn" data-efp-refresh data-gw-tip-desc="刷新图层列表">${ICO.refresh}</button>
           </div>
         </div>
         <div class="gw-efp-body">${bodyHtml}</div>
@@ -1154,7 +1154,7 @@
           <span class="gw-efp-title">修改要素</span>
           <span class="gw-efp-pill">${totalEditableSel > 0 ? `已选 ${totalEditableSel}` : (isEditing ? "就绪" : "未编辑")}</span>
           <div class="gw-efp-head-right">
-            <button type="button" class="gw-efp-icon-btn" data-efp-mod-refresh title="刷新状态">${ICO.refresh}</button>
+            <button type="button" class="gw-efp-icon-btn" data-efp-mod-refresh data-gw-tip-desc="刷新状态">${ICO.refresh}</button>
           </div>
         </div>
         <div class="gw-efp-body">${bodyHtml}</div>
